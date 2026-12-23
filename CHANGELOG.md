@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.27 — 2026-12-23
+
+- Make every sidebar row a single library scope (All Games, Installed, Favorites, each store, Hidden) with its own count, and remember the last one. Move Settings to its own window.
+- Replace the two permanent filter rows with one row that shows how many games each filter would leave. Offer sorting, reverse order, grouping, grid or list and three cover sizes from the toolbar in every scope, and add sorting by size.
+- Rebuild the library list as a native table with selection, sortable columns, favorites and row menus.
+- Add Hidden Games, where a game removed from the library can be restored.
+- Explain an empty scope, an empty search and empty filters separately, each with a matching action.
+- Show running, starting and installing games by their actual state, and keep text on covers legible in light appearance.
+- Add Refresh Library (⌘R) and Find (⌘F), remove the duplicate View menu, and repair the "Manage runtimes…" and console "Controller Settings" buttons.
+- Add over 240 missing Polish translations, mainly in the library, downloads, accounts, console mode, installation and game details.
+
 ## 1.0.26 — 2026-11-03
 
 - Load bundled Wine libraries during Sikarugir prefix creation and game launch.

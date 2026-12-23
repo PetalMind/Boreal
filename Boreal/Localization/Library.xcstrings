@@ -113,6 +113,24 @@
         }
       }
     },
+    "addGamesHelp" : {
+      "comment" : "Tooltip of the Add menu in the library toolbar.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add games to your Library"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj gry do biblioteki"
+          }
+        }
+      }
+    },
     "addItemToFavorites" : {
       "comment" : "Accessibility label for adding a library item to favorites.",
       "extractionState" : "manual",
@@ -492,6 +510,78 @@
         }
       }
     },
+    "cardSize" : {
+      "comment" : "Menu section for the size of covers in the grid.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover Size"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozmiar okładek"
+          }
+        }
+      }
+    },
+    "cardSizeLarge" : {
+      "comment" : "Large covers in the library grid.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duże"
+          }
+        }
+      }
+    },
+    "cardSizeMedium" : {
+      "comment" : "Medium covers in the library grid.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Średnie"
+          }
+        }
+      }
+    },
+    "cardSizeSmall" : {
+      "comment" : "Small covers in the library grid.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Małe"
+          }
+        }
+      }
+    },
     "Change the search or filter to see more content." : {
       "comment" : "GOG additional content interface.",
       "extractionState" : "manual",
@@ -506,6 +596,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zmień wyszukiwanie lub filtr, aby zobaczyć więcej treści."
+          }
+        }
+      }
+    },
+    "changeCover" : {
+      "comment" : "Context menu action that selects a custom cover.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Cover…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień okładkę…"
+          }
+        }
+      }
+    },
+    "changeCoverMessage" : {
+      "comment" : "Message in the open panel for a custom cover.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select an image to crop for this game’s cover."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz obraz do przycięcia na okładkę tej gry."
+          }
+        }
+      }
+    },
+    "changeCoverTitle" : {
+      "comment" : "Title of the custom cover panel.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Cover"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień okładkę"
           }
         }
       }
@@ -621,24 +765,6 @@
         }
       }
     },
-    "clearAll" : {
-      "comment" : "Action that clears all active library filters.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear All"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wyczyść wszystko"
-          }
-        }
-      }
-    },
     "clearFilters" : {
       "comment" : "Action that clears library filters.",
       "extractionState" : "manual",
@@ -711,24 +837,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Społeczność"
-          }
-        }
-      }
-    },
-    "compatibilityItemCount" : {
-      "comment" : "Accessibility count for a compatibility filter.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld games"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld gier"
           }
         }
       }
@@ -907,24 +1015,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kontynuuj %@"
-          }
-        }
-      }
-    },
-    "continuePlaying" : {
-      "comment" : "Label for the featured recently played game.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CONTINUE PLAYING"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KONTYNUUJ GRĘ"
           }
         }
       }
@@ -1302,6 +1392,42 @@
         }
       }
     },
+    "dropInstallerHint" : {
+      "comment" : "Hint below the empty library actions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can also drop an .exe or .msi file here"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możesz też upuścić tu plik .exe lub .msi"
+          }
+        }
+      }
+    },
+    "dropToInstall" : {
+      "comment" : "Shown over the library while a file is dragged above it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop an .exe or .msi file to install it"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upuść plik .exe lub .msi, aby go zainstalować"
+          }
+        }
+      }
+    },
     "duration" : {
       "comment" : "Activity session history duration column.",
       "extractionState" : "manual",
@@ -1316,6 +1442,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Czas trwania"
+          }
+        }
+      }
+    },
+    "editCover" : {
+      "comment" : "Context menu action that edits an existing custom cover.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Cover…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edytuj okładkę…"
           }
         }
       }
@@ -1513,6 +1657,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pliki"
+          }
+        }
+      }
+    },
+    "findInLibrary" : {
+      "comment" : "Menu command that moves focus to the search field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find in Library"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znajdź w bibliotece"
+          }
+        }
+      }
+    },
+    "findInstalledGames" : {
+      "comment" : "Action that scans disks for installed games.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find Installed Games…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znajdź zainstalowane gry…"
           }
         }
       }
@@ -1988,6 +2168,24 @@
         }
       }
     },
+    "importSteamLibrary" : {
+      "comment" : "Action that imports the Steam library.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Steam Library"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importuj bibliotekę Steam"
+          }
+        }
+      }
+    },
     "Inspect manifest files" : {
       "comment" : "A button that opens a new window to inspect the manifest files of a game.",
       "isCommentAutoGenerated" : true
@@ -2246,6 +2444,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zainstaluj wymagane zależności"
+          }
+        }
+      }
+    },
+    "installWindowsApp" : {
+      "comment" : "Action that opens a Windows installer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install Windows App…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zainstaluj aplikację Windows…"
           }
         }
       }
@@ -3046,38 +3262,110 @@
         }
       }
     },
-    "noGamesWithCompatibility" : {
-      "comment" : "Tooltip when a compatibility filter has no matching games.",
+    "noHiddenGames" : {
+      "comment" : "Empty state title of the hidden games list.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No games with this compatibility"
+            "value" : "No Hidden Games"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Brak gier o tej zgodności"
+            "value" : "Brak ukrytych gier"
           }
         }
       }
     },
-    "noItemsFromSource" : {
-      "comment" : "Tooltip when a library source has no items.",
+    "noHiddenGamesDescription" : {
+      "comment" : "Empty state description of the hidden games list.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No items from this source"
+            "value" : "Games you remove from the Library appear here and can be restored."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Brak elementów z tego źródła"
+            "value" : "Tu trafiają gry usunięte z biblioteki. Możesz je w każdej chwili przywrócić."
+          }
+        }
+      }
+    },
+    "noImportedGames" : {
+      "comment" : "Empty state title of the imported games list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Imported Games"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak zaimportowanych gier"
+          }
+        }
+      }
+    },
+    "noImportedGamesDescription" : {
+      "comment" : "Empty state description of the imported games list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install a Windows app or add a game that is already on this Mac."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zainstaluj aplikację Windows lub dodaj grę, która jest już na tym Macu."
+          }
+        }
+      }
+    },
+    "noInstalledGames" : {
+      "comment" : "Empty state title of the installed games list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Installed Games"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak zainstalowanych gier"
+          }
+        }
+      }
+    },
+    "noInstalledGamesDescription" : {
+      "comment" : "Empty state description of the installed games list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install a game from your Library and it will appear here."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zainstaluj grę z biblioteki, a pojawi się tutaj."
           }
         }
       }
@@ -3226,6 +3514,42 @@
         }
       }
     },
+    "noSourceGames" : {
+      "comment" : "Empty state title of a store. The argument is the store name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Games from %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak gier: %@"
+          }
+        }
+      }
+    },
+    "noSourceGamesDescription" : {
+      "comment" : "Empty state description of a store without games.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect the store or import its library to see your games here."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połącz sklep lub zaimportuj jego bibliotekę, aby zobaczyć tu swoje gry."
+          }
+        }
+      }
+    },
     "noStoreDescription" : {
       "comment" : "Shown when the product store has no description.",
       "extractionState" : "manual",
@@ -3330,24 +3654,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie uruchomiono"
-          }
-        }
-      }
-    },
-    "notPlayedYet" : {
-      "comment" : "Fallback for a recently played item that has no play date.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not played yet"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeszcze nie uruchomiono"
           }
         }
       }
@@ -3460,6 +3766,24 @@
         }
       }
     },
+    "openAccounts" : {
+      "comment" : "Action that opens the Accounts screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Accounts"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połącz konta"
+          }
+        }
+      }
+    },
     "openCDrive" : {
       "comment" : "Developer action that opens the Windows C drive.",
       "extractionState" : "manual",
@@ -3474,6 +3798,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otwórz dysk C:"
+          }
+        }
+      }
+    },
+    "openConsoleMode" : {
+      "comment" : "Toolbar action that starts the controller interface.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Console Mode"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz tryb konsolowy"
           }
         }
       }
@@ -4283,13 +4625,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The game will disappear from your Library. Its installed files and Boreal environment will stay on disk."
+            "value" : "The game will move to Hidden in the sidebar, where you can restore it. Its installed files and Boreal environment will stay on disk."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gra zniknie z biblioteki. Jej zainstalowane pliki i środowisko Boreal pozostaną na dysku."
+            "value" : "Gra trafi do sekcji Ukryte na pasku bocznym, skąd można ją przywrócić. Jej zainstalowane pliki i środowisko Boreal pozostaną na dysku."
           }
         }
       }
@@ -4402,6 +4744,42 @@
         }
       }
     },
+    "resetCover" : {
+      "comment" : "Context menu action that restores the default cover.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset Cover"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywróć domyślną okładkę"
+          }
+        }
+      }
+    },
+    "restoreToLibrary" : {
+      "comment" : "Action that shows a hidden game in the Library again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore to Library"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywróć do biblioteki"
+          }
+        }
+      }
+    },
     "retry" : {
       "comment" : "Action that retries a failed dependency installation.",
       "extractionState" : "manual",
@@ -4416,6 +4794,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ponów"
+          }
+        }
+      }
+    },
+    "reverseOrder" : {
+      "comment" : "Toggle that reverses the current sort order.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reverse Order"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odwróć kolejność"
           }
         }
       }
@@ -4528,6 +4924,24 @@
         }
       }
     },
+    "selectedFilterCount" : {
+      "comment" : "Title of a filter menu with several active filters.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld selected"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybrano: %lld"
+          }
+        }
+      }
+    },
     "sessionHistory" : {
       "comment" : "Activity session history card title.",
       "extractionState" : "manual",
@@ -4600,6 +5014,24 @@
         }
       }
     },
+    "showAllCount" : {
+      "comment" : "Action that shows every game requiring attention.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show All (%lld)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż wszystkie (%lld)"
+          }
+        }
+      }
+    },
     "showAllSessions" : {
       "comment" : "Action that expands the activity session history.",
       "extractionState" : "manual",
@@ -4618,20 +5050,38 @@
         }
       }
     },
-    "showCompatibilityGames" : {
-      "comment" : "Tooltip for showing games with a compatibility rating.",
+    "showAsGrid" : {
+      "comment" : "Menu command that shows the library as a grid.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show games with this compatibility"
+            "value" : "Library as Grid"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pokaż gry o tej zgodności"
+            "value" : "Biblioteka jako siatka"
+          }
+        }
+      }
+    },
+    "showAsList" : {
+      "comment" : "Menu command that shows the library as a list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Library as List"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteka jako lista"
           }
         }
       }
@@ -4730,24 +5180,6 @@
         }
       }
     },
-    "showSourceItems" : {
-      "comment" : "Tooltip for showing items from a library source.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show items from this source"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pokaż elementy z tego źródła"
-          }
-        }
-      }
-    },
     "snapshots" : {
       "comment" : "Product snapshots disk usage label.",
       "extractionState" : "manual",
@@ -4820,20 +5252,20 @@
         }
       }
     },
-    "sortGroupFilterHelp" : {
-      "comment" : "Tooltip describing the library view options.",
+    "sortGroupHelp" : {
+      "comment" : "Tooltip of the library view options.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sort, group, and filter the Library"
+            "value" : "Sort and group the Library"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sortuj, grupuj i filtruj bibliotekę"
+            "value" : "Sortuj i grupuj bibliotekę"
           }
         }
       }
@@ -4910,6 +5342,24 @@
         }
       }
     },
+    "sortSize" : {
+      "comment" : "Sort order and column for space used on disk.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozmiar"
+          }
+        }
+      }
+    },
     "source" : {
       "comment" : "Product source metric label.",
       "extractionState" : "manual",
@@ -4924,24 +5374,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Źródło"
-          }
-        }
-      }
-    },
-    "sourceItemCount" : {
-      "comment" : "Accessibility count for a library source filter.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld items"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld elementów"
           }
         }
       }
@@ -5452,24 +5884,6 @@
         }
       }
     },
-    "viewOptionsCount" : {
-      "comment" : "Button that shows the number of active library filters.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View Options %lld"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opcje widoku %lld"
-          }
-        }
-      }
-    },
     "viewSteamStorePage" : {
       "comment" : "Action that opens the product Steam page.",
       "extractionState" : "manual",
@@ -5591,24 +6005,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wine (WineD3D)"
-          }
-        }
-      }
-    },
-    "yourMostRecentGames" : {
-      "comment" : "Subtitle for the recently played library section.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your most recent games"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ostatnio uruchamiane gry"
           }
         }
       }

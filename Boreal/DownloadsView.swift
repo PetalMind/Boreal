@@ -39,7 +39,7 @@ struct DownloadsView: View {
                         }
                     }
                 } else {
-                    gameOperations
+                    emptyQueue
                 }
                 componentsSection
             }
@@ -89,7 +89,6 @@ struct DownloadsView: View {
                 game: operation.game,
                 state: operation.state,
                 record: store.storeDownloadRecord(for: operation.game),
-                presentation: .active,
                 onPause: { store.cancelStoreGameOperation(operation.game) },
                 onResume: { store.resumeStoreGameOperation(operation.game) },
                 onRemove: { store.clearStoreGameOperation(for: operation.game) }
@@ -223,79 +222,14 @@ struct DownloadsView: View {
         runtime.source == .installed
     }
 
-    private var gameOperations: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Game Downloads").font(.title3.bold())
-                    Text(downloadQueueSummary)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if store.hasPausableStoreGameOperations {
-                    Button("Pause All", systemImage: "pause.fill") { store.pauseAllStoreGameOperations() }
-                        .buttonStyle(.plain)
-                }
-                if store.hasResumableStoreGameOperations {
-                    Button("Resume All", systemImage: "play.fill") { store.resumeAllStoreGameOperations() }
-                        .buttonStyle(.bordered)
-                }
-            }
-            if activeGameOperations.isEmpty && queuedGameOperations.isEmpty {
-                ContentUnavailableView {
-                    Label("No Game Downloads", systemImage: "arrow.down.circle")
-                } description: {
-                    Text("Games started from Steam, Epic Games, or GOG will appear here with their current status and controls.")
-                }
-                .frame(maxWidth: .infinity, minHeight: 190)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(.separator.opacity(0.55)) }
-            } else {
-                ForEach(activeGameOperations, id: \.game.id) { operation in
-                    DownloadOperationCard(
-                        game: operation.game,
-                        state: operation.state,
-                        record: store.storeDownloadRecord(for: operation.game),
-                        presentation: .active,
-                        onPause: { store.cancelStoreGameOperation(operation.game) },
-                        onResume: { store.resumeStoreGameOperation(operation.game) },
-                        onRemove: { store.clearStoreGameOperation(for: operation.game) }
-                    )
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-                }
-                if !queuedGameOperations.isEmpty {
-                    HStack {
-                        Text("Queue").font(.headline)
-                        Text("\(queuedGameOperations.count)")
-                            .font(.caption.bold().monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(.background.secondary, in: Capsule())
-                        Spacer()
-                    }
-                    .padding(.top, activeGameOperations.isEmpty ? 0 : 6)
-                    ForEach(queuedGameOperations, id: \.game.id) { operation in
-                        DownloadOperationCard(
-                            game: operation.game,
-                            state: operation.state,
-                            record: store.storeDownloadRecord(for: operation.game),
-                            presentation: .queued,
-                            onPause: { store.cancelStoreGameOperation(operation.game) },
-                            onResume: { store.resumeStoreGameOperation(operation.game) },
-                            onRemove: { store.clearStoreGameOperation(for: operation.game) }
-                        )
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-                    }
-                }
-            }
+    private var emptyQueue: some View {
+        ContentUnavailableView {
+            Label("No Game Downloads", systemImage: "arrow.down.circle")
+        } description: {
+            Text("Games started from Steam, Epic Games, or GOG will appear here with their current status and controls.")
         }
-        .animation(motion.stateChange, value: operationLayoutKey)
-    }
-
-    private var operationLayoutKey: [String] {
-        sortedGameOperations.map { "\($0.game.id.uuidString)-\($0.state.isCancellable)" }
+        .frame(maxWidth: .infinity, minHeight: 190)
+        .borealSurface(cornerRadius: 18)
     }
 
     private var downloadQueueSummary: String {
@@ -339,10 +273,6 @@ struct DownloadsView: View {
 
     private var activeGameOperations: [(game: StoreLibraryGame, state: StoreGameOperationState)] {
         sortedGameOperations.filter { $0.state.isCancellable }
-    }
-
-    private var queuedGameOperations: [(game: StoreLibraryGame, state: StoreGameOperationState)] {
-        sortedGameOperations.filter { !$0.state.isCancellable }
     }
 
     private var runtimeList: some View {
@@ -734,15 +664,9 @@ struct DownloadsView: View {
 }
 
 private struct DownloadOperationCard: View {
-    enum Presentation: Equatable {
-        case active
-        case queued
-    }
-
     let game: StoreLibraryGame
     let state: StoreGameOperationState
     let record: StoreDownloadRecord?
-    let presentation: Presentation
     let onPause: () -> Void
     let onResume: () -> Void
     let onRemove: () -> Void
@@ -758,17 +682,15 @@ private struct DownloadOperationCard: View {
 
             if let progress {
                 progressSection(progress)
-                if presentation == .active {
-                    metrics(progress)
-                    transferChart
-                }
+                metrics(progress)
+                transferChart
                 footer(progress)
             } else {
                 stateMessage
                 footer(nil)
             }
         }
-        .padding(presentation == .active ? 20 : 16)
+        .padding(20)
         .borealSurface(cornerRadius: 18)
     }
 

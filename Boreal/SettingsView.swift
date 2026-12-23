@@ -4,11 +4,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct BorealSettingsView: View {
-    @State private var selection: SettingsCategory? = .general
+    @AppStorage(SettingsCategory.selectionKey) private var selection = SettingsCategory.general
 
     var body: some View {
         NavigationSplitView {
-            List(SettingsCategory.allCases, selection: $selection) { category in
+            List(SettingsCategory.allCases, selection: listSelection) { category in
                 Label {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(category.title)
@@ -35,16 +35,17 @@ struct BorealSettingsView: View {
         } detail: {
             settingsContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .navigationTitle(Text((selection ?? .general).title))
+                .navigationTitle(Text(selection.title))
         }
         .frame(minWidth: 760, idealWidth: 1040, minHeight: 560, idealHeight: 720)
-        .onReceive(NotificationCenter.default.publisher(for: .borealOpenRuntimeSettings)) { _ in
-            selection = .runtime
-        }
+    }
+
+    private var listSelection: Binding<SettingsCategory?> {
+        Binding(get: { selection }, set: { if let category = $0 { selection = category } })
     }
 
     @ViewBuilder private var settingsContent: some View {
-        switch selection ?? .general {
+        switch selection {
         case .general: GeneralSettingsView()
         case .downloads: DownloadSettingsView()
         case .storage: StorageSettingsView()

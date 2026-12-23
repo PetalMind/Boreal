@@ -419,7 +419,7 @@ struct NativeMacOSBadge: View {
     var compact = false
 
     var body: some View {
-        Label("Natywna", systemImage: "apple.logo")
+        Label(.Compatibility.nativeTitle, systemImage: "apple.logo")
             .font(compact ? .caption2.weight(.semibold) : .callout.weight(.semibold))
             .foregroundStyle(.green)
             .padding(.horizontal, compact ? 7 : 9)
@@ -427,7 +427,7 @@ struct NativeMacOSBadge: View {
             .background(.ultraThinMaterial, in: Capsule())
             .overlay { Capsule().stroke(Color.green.opacity(0.45), lineWidth: 1) }
             .shadow(color: .black.opacity(compact ? 0.25 : 0), radius: 5, y: 2)
-            .accessibilityLabel("Natywna wersja macOS")
+            .accessibilityLabel(Text(.Library.nativeMacOS))
     }
 }
 
@@ -505,7 +505,7 @@ struct ApplicationStatusLabel: View {
 
     var body: some View {
         Label {
-            Text(status.rawValue)
+            Text(title)
         } icon: {
             if status.isBusy {
                 ProgressView().controlSize(.mini)
@@ -516,7 +516,12 @@ struct ApplicationStatusLabel: View {
         }
         .font(subtle ? .caption : .callout)
         .foregroundStyle(color)
-        .accessibilityLabel("Status: \(status.rawValue)")
+        .accessibilityLabel(Text(.Library.status))
+        .accessibilityValue(Text(title))
+    }
+
+    private var title: LocalizedStringResource {
+        LibraryStatus.application(status, installerOnly: false).title
     }
 
     private var symbol: String {
@@ -603,21 +608,21 @@ struct DetailRow: View {
 struct BorealEmptyState: View {
     let action: () -> Void
     let steamAction: () -> Void
+    let accountsAction: () -> Void
     var body: some View {
         ContentUnavailableView {
-            Label("Boreal", systemImage: "sparkles.rectangle.stack")
+            Label(.Library.emptyTitle, systemImage: "sparkles.rectangle.stack")
         } description: {
-            VStack(spacing: 6) {
-                Text("Windows apps. At home on your Mac.")
-                Text("Import your Steam Library or install a Windows app.")
-            }
+            Text(.Library.emptyDescription)
         } actions: {
             HStack {
-                Button("Import Steam Library", systemImage: "arrow.triangle.2.circlepath", action: steamAction)
-                    .buttonStyle(.borderedProminent).controlSize(.large)
-                Button("Install App", systemImage: "plus", action: action).controlSize(.large)
+                Button(.Library.importSteamLibrary, systemImage: "arrow.triangle.2.circlepath", action: steamAction)
+                    .buttonStyle(.borderedProminent)
+                Button(.Library.openAccounts, systemImage: "person.crop.circle", action: accountsAction)
+                Button(.Library.installWindowsApp, systemImage: "shippingbox", action: action)
             }
-            Text("You can also drop an .exe or .msi file here").font(.caption).foregroundStyle(.secondary)
+            .controlSize(.large)
+            Text(.Library.dropInstallerHint).font(.caption).foregroundStyle(.secondary)
         }
     }
 }

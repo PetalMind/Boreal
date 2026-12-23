@@ -1768,6 +1768,11 @@ final class BorealStore {
         save()
     }
 
+    func restoreToLibrary(key: String) {
+        guard hiddenLibraryKeys.remove(key) != nil else { return }
+        save()
+    }
+
     func setCustomArtwork(from sourceURL: URL, for applicationID: UUID) {
         do {
             let data = try Data(contentsOf: sourceURL)

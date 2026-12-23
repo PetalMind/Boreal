@@ -1,14 +1,12 @@
 import Foundation
 
-struct LibraryProjectionRequest: Equatable {
-    var searchText: String
-    var sources: Set<LibrarySourceFilter>
-    var availability: Set<LibraryAvailabilityFilter>
-    var compatibility: Set<LibraryCompatibilityFilter>
-    var sort: LibrarySort
-    var producer: String
-    var favorites: Set<String>
-    var favoritesOnly: Bool
+nonisolated struct LibraryProjectionRequest: Equatable, Sendable {
+    var scope: LibraryScope = .all
+    var searchText = ""
+    var refinements = LibraryRefinements()
+    var sort: LibrarySort = .nameAscending
+    var reversed = false
+    var favorites: Set<String> = []
 }
 
 enum ConsoleLibraryScope: Equatable {

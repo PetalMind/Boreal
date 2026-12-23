@@ -1613,7 +1613,9 @@ nonisolated enum GameStorage {
 }
 
 enum SidebarDestination: Hashable {
-    case library, discovery, favorites, accounts, environments, downloads, controllers, settings
+    case discovery
+    case library(LibraryScope)
+    case accounts, environments, downloads, controllers
 }
 
 enum LibraryRoute: Hashable {

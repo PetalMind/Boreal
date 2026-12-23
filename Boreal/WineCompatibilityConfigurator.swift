@@ -178,6 +178,7 @@ struct WineCompatibilityConfigurator: View {
 
     @Environment(BorealStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openSettings) private var openSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let application: WindowsApplication
     @State private var profile: WineCompatibilityProfile
@@ -906,10 +907,8 @@ struct WineCompatibilityConfigurator: View {
         return "Automatic · \(compatibilityLocalizedPrefixModeName(environmentPrefixMode))"
     }
     private func openRuntimeManager() {
-        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-            NotificationCenter.default.post(name: .borealOpenRuntimeSettings, object: nil)
-        }
+        UserDefaults.standard.set(SettingsCategory.runtime.rawValue, forKey: SettingsCategory.selectionKey)
+        openSettings()
     }
     private var prefixModeBinding: Binding<WinePrefixMode> {
         Binding(

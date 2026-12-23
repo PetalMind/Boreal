@@ -924,20 +924,19 @@ struct DiscoveryGameTile: View {
 
 struct SavedDiscoveryGamesView: View {
     @Environment(BorealStore.self) private var store
-    var searchText: String
     @State private var selectedGame: AppleGamingWikiGame?
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Saved from Discovery").font(.headline)
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 12) {
-                    ForEach(store.savedDiscoveryGames.filter { searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText) }) { game in
+                    ForEach(store.savedDiscoveryGames) { game in
                         DiscoveryGameTile(game: game, horizontal: true) { selectedGame = game }.frame(width: 320)
                     }
                 }
             }
-        }.padding(.horizontal, 24).padding(.vertical, 12)
-            .sheet(item: $selectedGame) { DiscoveryGameDetailView(game: $0) }
+        }
+        .sheet(item: $selectedGame) { DiscoveryGameDetailView(game: $0) }
     }
 }
 

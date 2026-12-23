@@ -37,6 +37,24 @@
       },
       "extractionState": "manual"
     },
+    "allGamesTitle": {
+      "comment": "Sidebar destination that shows the whole library.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Games"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie gry"
+          }
+        }
+      }
+    },
     "controllerSettingsTitle": {
       "comment": "Sidebar destination for controller settings.",
       "localizations": {
@@ -68,24 +86,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Biblioteka"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "discoverySubtitle": {
-      "comment": "Sidebar subtitle for game discovery.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Explore games for your Mac"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odkrywaj gry na Maca"
           }
         }
       },
@@ -145,24 +145,6 @@
       },
       "extractionState": "manual"
     },
-    "favoritesSubtitle": {
-      "comment": "Sidebar subtitle for favorite games.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your collection"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Twoja kolekcja"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
     "favoritesTitle": {
       "comment": "Sidebar destination for favorite games.",
       "localizations": {
@@ -181,59 +163,23 @@
       },
       "extractionState": "manual"
     },
-    "homeSubtitle": {
-      "comment": "Sidebar subtitle for the complete library.",
+    "hiddenTitle": {
+      "comment": "Sidebar destination for games removed from the library.",
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All your games"
+            "value": "Hidden"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wszystkie gry"
+            "value": "Ukryte"
           }
         }
-      },
-      "extractionState": "manual"
-    },
-    "homeTitle": {
-      "comment": "Sidebar destination for the complete library.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Główna"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "installedSubtitle": {
-      "comment": "Sidebar subtitle for installed games.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready on this Mac"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gotowe na tym Macu"
-          }
-        }
-      },
-      "extractionState": "manual"
+      }
     },
     "installedTitle": {
       "comment": "Sidebar destination for installed games.",
@@ -320,24 +266,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Źródła"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "developerSectionTitle": {
-      "comment": "Sidebar section containing developer destinations.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Developer"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deweloper"
           }
         }
       },
