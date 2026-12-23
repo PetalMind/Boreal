@@ -602,7 +602,7 @@ nonisolated extension RuntimeManaging {
     }
 }
 
-private extension Array where Element: Equatable {
+private nonisolated extension Array where Element: Equatable {
     func deduplicated() -> [Element] {
         reduce(into: []) { result, element in
             if !result.contains(element) { result.append(element) }

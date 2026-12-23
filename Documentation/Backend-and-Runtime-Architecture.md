@@ -51,7 +51,7 @@ Boreal/BorealApp.swift tworzy główny BorealStore, przekazuje go do SwiftUI i u
 
 ### 2.2. BorealStore
 
-Boreal/BorealStore.swift jest jednocześnie MainActor i Observable. Jest właścicielem stanu UI, ale długie operacje deleguje do usług.
+Boreal/BorealStore.swift jest jednocześnie MainActor i Observable. Plik główny zawiera stan i inicjalizację, a metody są podzielone tematycznie na pliki Boreal/BorealStore+*.swift. Jest właścicielem stanu UI, ale długie operacje deleguje do usług.
 
 Odpowiada za:
 

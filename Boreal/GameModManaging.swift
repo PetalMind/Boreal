@@ -26,7 +26,7 @@ nonisolated extension GameModManaging {
     }
 }
 
-extension ModManager: GameModManaging {
+nonisolated extension ModManager: GameModManaging {
     var adapter: ModGameAdapter { .skyrimSpecialEdition }
 
     func repairRuntime(gameRoot: URL?) throws -> ModRuntimeState? { nil }

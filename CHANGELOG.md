@@ -11,7 +11,7 @@
 - Fix deadlocks of external tools with long output, follow Steam game processes reliably, and repair DLSS and OptiScaler installation and rollback.
 - Store the IsThereAnyDeal API key in the keychain instead of the preferences file.
 - Show progress and check the free space when Boreal data moves to another disk.
-- Build and test every push with Xcode 27.
+- Build and test every push with Xcode 27, check concurrency more strictly, and split the 10,900-line store into files by topic.
 
 ## 1.0.26 — 2026-11-03
 

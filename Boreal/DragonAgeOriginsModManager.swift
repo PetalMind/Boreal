@@ -847,13 +847,13 @@ private extension DragonAgeOriginsModManager {
         DragonAgeOriginsAdapter.append(relativePath, to: root)
     }
 
-    enum PackageKind {
+    nonisolated enum PackageKind {
         case dazip(manifest: URL, contents: URL)
         case override(URL)
         case manual
     }
 
-    struct PackageAnalysis {
+    nonisolated struct PackageAnalysis {
         let kind: PackageKind
         let sourceFiles: [URL]
         let detectedRoot: String
@@ -908,7 +908,7 @@ private extension DragonAgeOriginsModManager {
         let originalHash: String?
     }
 
-    struct ManagedAddInState: Codable {
+    nonisolated struct ManagedAddInState: Codable {
         var uids: [String]
     }
 

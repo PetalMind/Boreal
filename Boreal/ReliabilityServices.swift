@@ -644,7 +644,7 @@ nonisolated struct DependencyRequirement: Codable, Hashable, Sendable, Identifia
     }
 }
 
-private func mediaEvidenceDetail(
+private nonisolated func mediaEvidenceDetail(
     extension mediaExtension: String,
     fileName: String,
     hasMediaFoundationImports: Bool,
@@ -2628,7 +2628,7 @@ nonisolated struct ManagedGameModification: Codable, Identifiable, Hashable, Sen
 
 // MARK: - Small collection helpers
 
-private extension Array where Element == URL {
+private nonisolated extension Array where Element == URL {
     var deduplicatedURLs: [URL] {
         var seen = Set<String>()
         return filter { seen.insert($0.standardizedFileURL.path).inserted }

@@ -383,7 +383,7 @@ actor WindowsProcessRunner: WindowsProcessRunning {
            temporalPlan.requested.optiScaler.enabled {
             let gameExecutable = launchPlan.processExecutablePath.map(URL.init(fileURLWithPath:))
                 ?? launchPlan.executable
-            OptiScalerProxyResolver.applyWineOverride(
+            _ = OptiScalerProxyResolver.applyWineOverride(
                 to: &processEnvironment,
                 gameExecutable: gameExecutable,
                 strategy: temporalPlan.requested.optiScaler.proxyStrategy

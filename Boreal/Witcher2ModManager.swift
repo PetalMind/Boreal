@@ -774,7 +774,7 @@ private extension WitcherModManager {
     static let userConfigPath = "UserConfig/UserContent.ini"
     static let witcher3SettingsPath = "UserConfig/mods.settings"
 
-    struct PackageAnalysis {
+    nonisolated struct PackageAnalysis {
         let root: URL
         let sourceFiles: [URL]
         let detectedRoot: String

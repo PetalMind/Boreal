@@ -420,7 +420,7 @@ nonisolated struct GTASAModManager: GameModManaging, Sendable {
         let deploymentURL = gameDirectory.appending(path: "deployment.json")
         let old = try ModProfileStorage.loadDeployment(at: deploymentURL, gameID: state.gameID)
         let generatedProfile = profileText(for: state)
-        let generatedHash = try RuntimeSecurity.sha256(data: Data(generatedProfile.utf8))
+        let generatedHash = RuntimeSecurity.sha256(data: Data(generatedProfile.utf8))
         var resolved = try resolvedFiles(for: state.mods, gameDirectory: gameDirectory)
         resolved[Self.profilePath] = ResolvedFile(
             path: Self.profilePath,

@@ -163,7 +163,7 @@ actor PerformanceSessionRecorder {
     }
 }
 
-private extension JSONEncoder {
+private nonisolated extension JSONEncoder {
     static var boreal: JSONEncoder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -172,7 +172,7 @@ private extension JSONEncoder {
     }
 }
 
-private extension JSONDecoder {
+private nonisolated extension JSONDecoder {
     static var boreal: JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601

@@ -450,7 +450,7 @@ nonisolated enum GameDiscoveryService {
                 for manifest in manifests where manifest.lastPathComponent.hasPrefix("appmanifest_") && manifest.pathExtension.caseInsensitiveCompare("acf") == .orderedSame {
                     guard let root = try? ValveKeyValueDecoder.decode(url: manifest),
                           let state = root.object("AppState"),
-                          let appID = state.string("appid") ?? manifest.lastPathComponent.split(separator: "_").last.map { $0.dropLast(4) }.map(String.init),
+                          let appID = state.string("appid") ?? manifest.lastPathComponent.split(separator: "_").last.map({ String($0.dropLast(4)) }),
                           let installDirectory = state.string("installdir"),
                           !installDirectory.isEmpty else { continue }
                     let installURL = library.appending(path: "common/\(installDirectory)", directoryHint: .isDirectory).standardizedFileURL

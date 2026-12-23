@@ -556,7 +556,7 @@ nonisolated enum GameGraphicsProfiles {
             }
         }
         if let requiredFile = option.requiredFile {
-            let directory = gameDirectory ?? configured.workingDirectory ?? configured.executable.deletingLastPathComponent()
+            let directory = gameDirectory ?? configured.workingDirectory
             let file = directory.appending(path: requiredFile)
             guard fileManager.isReadableFile(atPath: file.path) else {
                 throw NSError(

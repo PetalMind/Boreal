@@ -14,7 +14,7 @@ nonisolated protocol SteamWindowsProviding: Sendable {
 
 extension SteamWindowsProviding {
     func prepareClient(poolKey: String, progress: @escaping @Sendable (InstallationStage) async -> Void) async throws -> SteamWindowsClientCommit {
-        var result = try await prepareClient(progress: progress)
+        let result = try await prepareClient(progress: progress)
         return SteamWindowsClientCommit(installation: result.installation, steamExecutable: result.steamExecutable, poolKey: poolKey)
     }
 }
