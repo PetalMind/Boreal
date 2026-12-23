@@ -88,7 +88,7 @@ struct BorealApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
                     DiscordPresence.shared.shutdown()
                     ControllerManager.shared.shutdown()
-                    store.pauseAllStoreGameOperations()
+                    store.prepareForTermination()
                 }
         }
         .defaultSize(width: 1040, height: 680)

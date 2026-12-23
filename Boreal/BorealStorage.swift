@@ -905,6 +905,8 @@ nonisolated struct LibraryDatabase: Codable, Sendable {
     var applications: [LibraryApplicationRecord]
     var games: [LibraryGameRecord]
     var installations: [GameInstallation]
+    /// Records this build could not read. Never written.
+    var droppedRecordCount = 0
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, applications, games, installations
@@ -925,11 +927,16 @@ nonisolated struct LibraryDatabase: Codable, Sendable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
-        applications = try container.decodeIfPresent([LibraryApplicationRecord].self, forKey: .applications) ?? []
-        games = try container.decodeIfPresent([LibraryGameRecord].self, forKey: .games) ?? []
+        let decodedApplications = try container.decodeIfPresent(LossyArray<LibraryApplicationRecord>.self, forKey: .applications)
+        let decodedGames = try container.decodeIfPresent(LossyArray<LibraryGameRecord>.self, forKey: .games)
+        applications = decodedApplications?.elements ?? []
+        games = decodedGames?.elements ?? []
         // Version 1 could contain only catalog/application records. Missing
         // installations are migrated from the legacy UI models by the loader.
-        installations = try container.decodeIfPresent([GameInstallation].self, forKey: .installations) ?? []
+        let decodedInstallations = try container.decodeIfPresent(LossyArray<GameInstallation>.self, forKey: .installations)
+        installations = decodedInstallations?.elements ?? []
+        droppedRecordCount = (decodedApplications?.droppedCount ?? 0)
+            + (decodedGames?.droppedCount ?? 0) + (decodedInstallations?.droppedCount ?? 0)
     }
 }
 
@@ -949,11 +956,43 @@ nonisolated struct SessionsDatabase: Codable, Sendable {
 
     var schemaVersion: Int
     var records: [Record]
+    var droppedRecordCount = 0
+
+    private enum CodingKeys: String, CodingKey { case schemaVersion, records }
+
+    init(schemaVersion: Int, records: [Record]) {
+        self.schemaVersion = schemaVersion
+        self.records = records
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        let decoded = try container.decode(LossyArray<Record>.self, forKey: .records)
+        records = decoded.elements
+        droppedRecordCount = decoded.droppedCount
+    }
 }
 
 nonisolated struct DownloadsDatabase: Codable, Sendable {
     var schemaVersion: Int
     var records: [String: StoreDownloadRecord]
+    var droppedRecordCount = 0
+
+    private enum CodingKeys: String, CodingKey { case schemaVersion, records }
+
+    init(schemaVersion: Int, records: [String: StoreDownloadRecord]) {
+        self.schemaVersion = schemaVersion
+        self.records = records
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        let decoded = try container.decode(LossyDictionary<StoreDownloadRecord>.self, forKey: .records)
+        records = decoded.values
+        droppedRecordCount = decoded.droppedCount
+    }
 }
 
 nonisolated struct AppStateDatabase: Codable, Sendable {
@@ -999,52 +1038,40 @@ nonisolated enum StoragePathResolver {
 
 // MARK: - Serialized repositories
 
-/// All writes for one JSON document pass through an actor. `BorealStore` can
-/// keep its UI-facing synchronous mutations while the repositories serialize
-/// snapshots and prevent interleaved writes from different tasks.
-actor JSONStore<Value: Codable & Sendable> {
-    private let url: URL
-    private let fileManager: FileManager
+/// Writes the library documents. Every snapshot carries a revision, so one
+/// that arrives late can never replace a newer state, and a lock instead of an
+/// actor lets the app write the last state synchronously while it quits.
+nonisolated final class LibraryRepository: @unchecked Sendable {
+    private let layout: BorealStorageLayout
+    private let lock = NSLock()
+    private var lastRevision = 0
+    private var writtenData: [URL: Data] = [:]
 
-    init(url: URL, fileManager: FileManager = .default) {
-        self.url = url
-        self.fileManager = fileManager
+    init(layout: BorealStorageLayout) { self.layout = layout }
+
+    /// Returns false when a newer revision has been written already.
+    @discardableResult
+    func save(_ snapshot: BorealStorageSnapshot, revision: Int) throws -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard revision > lastRevision else { return false }
+        try write(snapshot.library, to: layout.libraryURL)
+        try write(snapshot.favorites, to: layout.favoritesURL)
+        try write(snapshot.sessions, to: layout.sessionsURL)
+        try write(snapshot.downloads, to: layout.downloadsURL)
+        try write(snapshot.appState, to: layout.appStateURL)
+        lastRevision = revision
+        return true
     }
 
-    func save(_ value: Value) throws {
-        try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    private func write<Value: Encodable>(_ value: Value, to url: URL) throws {
         let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .deferredToDate
-        try encoder.encode(value).write(to: url, options: .atomic)
-    }
-
-    func load() throws -> Value {
-        let data = try Data(contentsOf: url)
-        return try JSONDecoder().decode(Value.self, from: data)
-    }
-}
-
-actor LibraryRepository {
-    private let library: JSONStore<LibraryDatabase>
-    private let favorites: JSONStore<FavoritesDatabase>
-    private let sessions: JSONStore<SessionsDatabase>
-    private let downloads: JSONStore<DownloadsDatabase>
-    private let appState: JSONStore<AppStateDatabase>
-
-    init(layout: BorealStorageLayout) {
-        library = JSONStore(url: layout.libraryURL)
-        favorites = JSONStore(url: layout.favoritesURL)
-        sessions = JSONStore(url: layout.sessionsURL)
-        downloads = JSONStore(url: layout.downloadsURL)
-        appState = JSONStore(url: layout.appStateURL)
-    }
-
-    func save(_ snapshot: BorealStorageSnapshot) async throws {
-        try await library.save(snapshot.library)
-        try await favorites.save(snapshot.favorites)
-        try await sessions.save(snapshot.sessions)
-        try await downloads.save(snapshot.downloads)
-        try await appState.save(snapshot.appState)
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(value)
+        if writtenData[url] == data, FileManager.default.fileExists(atPath: url.path) { return }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: url, options: .atomic)
+        writtenData[url] = data
     }
 }
 
@@ -1154,10 +1181,43 @@ nonisolated struct BorealStorageLoadedState: Sendable {
     var hiddenLibraryKeys: Set<String>
 }
 
+/// What reading the library found out about its files.
+nonisolated struct BorealStorageLoadReport: Sendable {
+    var unreadableFiles: [String] = []
+    var droppedRecordCount = 0
+    var preservedCopies: [URL] = []
+    var usedPreviousLibrary = false
+    /// Saving would destroy data: it was written by a newer version, or an
+    /// unreadable file couldn't be set aside.
+    var mustNotOverwrite = false
+    var isFromNewerVersion = false
+
+    var isComplete: Bool {
+        unreadableFiles.isEmpty && droppedRecordCount == 0 && !mustNotOverwrite
+    }
+}
+
 nonisolated enum BorealStorageLoader {
-    static func loadLayered(from layout: BorealStorageLayout) -> BorealStorageLoadedState? {
-        guard let library = decode(LibraryDatabase.self, at: layout.libraryURL),
-              library.schemaVersion <= BorealStorageSchema.current else { return nil }
+    static func previousLibraryURL(for layout: BorealStorageLayout) -> URL {
+        layout.libraryURL.deletingLastPathComponent().appending(path: "library.previous.json")
+    }
+
+    /// Returns no state when there is no layered library that can be read.
+    /// The report tells a first launch apart from a damaged library.
+    static func loadLayered(from layout: BorealStorageLayout) -> (state: BorealStorageLoadedState?, report: BorealStorageLoadReport) {
+        var report = BorealStorageLoadReport()
+        let previousURL = previousLibraryURL(for: layout)
+        var library = read(LibraryDatabase.self, at: layout.libraryURL, dropped: \.droppedRecordCount, report: &report)
+        if library == nil, !report.unreadableFiles.isEmpty, !report.isFromNewerVersion,
+           let previous = decode(LibraryDatabase.self, at: previousURL),
+           previous.schemaVersion <= BorealStorageSchema.current {
+            library = previous
+            report.usedPreviousLibrary = true
+        }
+        guard let library else { return (nil, report) }
+        if report.isComplete {
+            try? Data(contentsOf: layout.libraryURL).write(to: previousURL, options: .atomic)
+        }
 
         let applications = library.applications.map { $0.resolve(layout: layout) }
         var games = library.games.map { $0.resolve() }
@@ -1175,8 +1235,7 @@ nonisolated enum BorealStorageLoader {
             games[index].storageBytes = installation.installedSize
         }
 
-        if let sessionDatabase = decode(SessionsDatabase.self, at: layout.sessionsURL),
-           sessionDatabase.schemaVersion <= BorealStorageSchema.current {
+        if let sessionDatabase = read(SessionsDatabase.self, at: layout.sessionsURL, dropped: \.droppedRecordCount, report: &report) {
             for record in sessionDatabase.records {
                 guard let index = games.firstIndex(where: { $0.id == record.gameID }) else { continue }
                 games[index].playtimeMinutes = record.playtimeMinutes
@@ -1188,27 +1247,51 @@ nonisolated enum BorealStorageLoader {
         }
 
         let environments = scanEnvironments(from: layout)
-        let downloads = decode(DownloadsDatabase.self, at: layout.downloadsURL)
-        let favorites = decode(FavoritesDatabase.self, at: layout.favoritesURL)
-        let appState = decode(AppStateDatabase.self, at: layout.appStateURL)
+        let downloads = read(DownloadsDatabase.self, at: layout.downloadsURL, dropped: \.droppedRecordCount, report: &report)
+        let favorites = read(FavoritesDatabase.self, at: layout.favoritesURL, report: &report)
+        let appState = read(AppStateDatabase.self, at: layout.appStateURL, report: &report)
 
-        return BorealStorageLoadedState(
+        return (BorealStorageLoadedState(
             applications: applications,
             environments: environments,
             storeGames: games,
             installations: installations,
-            storeDownloads: (downloads?.schemaVersion ?? 0) <= BorealStorageSchema.current ? (downloads?.records ?? [:]) : [:],
-            favoriteKeys: Set((favorites?.schemaVersion ?? 0) <= BorealStorageSchema.current ? (favorites?.keys ?? []) : []),
-            lastAutomaticLibraryRefreshAt: (appState?.schemaVersion ?? 0) <= BorealStorageSchema.current ? appState?.lastAutomaticLibraryRefreshAt : nil,
-            runtimeDisplayNameOverrides: (appState?.schemaVersion ?? 0) <= BorealStorageSchema.current
-                ? (appState?.runtimeDisplayNameOverrides ?? [:])
-                : [:],
-            hiddenLibraryKeys: Set(
-                (appState?.schemaVersion ?? 0) <= BorealStorageSchema.current
-                    ? (appState?.hiddenLibraryKeys ?? [])
-                    : []
-            )
-        )
+            storeDownloads: downloads?.records ?? [:],
+            favoriteKeys: Set(favorites?.keys ?? []),
+            lastAutomaticLibraryRefreshAt: appState?.lastAutomaticLibraryRefreshAt,
+            runtimeDisplayNameOverrides: appState?.runtimeDisplayNameOverrides ?? [:],
+            hiddenLibraryKeys: Set(appState?.hiddenLibraryKeys ?? [])
+        ), report)
+    }
+
+    private struct SchemaProbe: Decodable { let schemaVersion: Int }
+
+    private static func read<Value: Decodable>(
+        _ type: Value.Type,
+        at url: URL,
+        dropped: (Value) -> Int = { _ in 0 },
+        report: inout BorealStorageLoadReport
+    ) -> Value? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        let data = try? Data(contentsOf: url)
+        // Checked first: a newer document can fail to decode altogether.
+        if let data, let probe = try? JSONDecoder().decode(SchemaProbe.self, from: data), probe.schemaVersion > BorealStorageSchema.current {
+            report.unreadableFiles.append(url.lastPathComponent)
+            report.isFromNewerVersion = true
+            report.mustNotOverwrite = true
+            return nil
+        }
+        let value = data.flatMap { try? JSONDecoder().decode(type, from: $0) }
+        let droppedCount = value.map(dropped) ?? 0
+        guard value == nil || droppedCount > 0 else { return value }
+        if value == nil { report.unreadableFiles.append(url.lastPathComponent) }
+        report.droppedRecordCount += droppedCount
+        if let copy = DocumentQuarantine.preserve(url) {
+            report.preservedCopies.append(copy)
+        } else {
+            report.mustNotOverwrite = true
+        }
+        return value
     }
 
     static func decodeLegacy(from url: URL) -> LegacyBorealState? {

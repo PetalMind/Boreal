@@ -204,7 +204,7 @@ actor LegendaryEpicService: EpicLibraryProviding {
             throw LegendaryEpicError.invalidLibraryResponse
         }
         let installed = (try? JSONDecoder().decode([InstalledGame].self, from: localData)) ?? []
-        let installedByID = Dictionary(uniqueKeysWithValues: installed.map { ($0.appName, $0) })
+        let installedByID = Dictionary(installed.map { ($0.appName, $0) }, uniquingKeysWith: { _, latest in latest })
         return rows.compactMap { row in
             guard let appName = row["app_name"] as? String,
                   let title = row["app_title"] as? String,

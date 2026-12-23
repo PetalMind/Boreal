@@ -2176,6 +2176,7 @@ actor GameAdvancedConfigurationStore {
     private let fileManager: FileManager
     private var values: [UUID: GameAdvancedConfiguration] = [:]
     private var loaded = false
+    private var isPreserved = true
 
     init(applicationSupportURL: URL, fileManager: FileManager = .default) {
         url = applicationSupportURL.appending(path: "Library/game-configurations.json")
@@ -2190,24 +2191,36 @@ actor GameAdvancedConfigurationStore {
     func save(_ configuration: GameAdvancedConfiguration) throws {
         loadIfNeeded()
         values[configuration.applicationID] = configuration
-        try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(Array(values.values)).write(to: url, options: .atomic)
+        try write()
     }
 
     func remove(applicationID: UUID) throws {
         loadIfNeeded()
         values[applicationID] = nil
-        try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(Array(values.values)).write(to: url, options: .atomic)
+        try write()
     }
 
     private func loadIfNeeded() {
         guard !loaded else { return }
         loaded = true
-        guard let data = try? Data(contentsOf: url), let decoded = try? JSONDecoder().decode([GameAdvancedConfiguration].self, from: data) else { return }
-        values = Dictionary(uniqueKeysWithValues: decoded.map { ($0.applicationID, $0) })
+        guard fileManager.fileExists(atPath: url.path) else { return }
+        let decoded = (try? Data(contentsOf: url)).flatMap {
+            try? JSONDecoder().decode(LossyArray<GameAdvancedConfiguration>.self, from: $0)
+        }
+        if decoded == nil || decoded!.droppedCount > 0 {
+            isPreserved = DocumentQuarantine.preserve(url, fileManager: fileManager) != nil
+        }
+        values = Dictionary((decoded?.elements ?? []).map { ($0.applicationID, $0) }, uniquingKeysWith: { _, latest in latest })
+    }
+
+    private func write() throws {
+        // The file holds settings this build can't read and there is no copy.
+        guard isPreserved else { throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: url.path]) }
+        try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(values.values.sorted { $0.applicationID.uuidString < $1.applicationID.uuidString })
+            .write(to: url, options: .atomic)
     }
 }
 

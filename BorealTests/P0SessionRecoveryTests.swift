@@ -255,7 +255,7 @@ private struct SessionFixture {
     """
 }
 
-private struct TestPersistedState: Codable {
+struct TestPersistedState: Codable {
     var applications: [WindowsApplication]
     var environments: [WindowsEnvironment]
     var storeGames: [StoreLibraryGame]? = nil
@@ -278,7 +278,7 @@ enum TestRuntime {
     }
 }
 
-private struct TestRuntimeManager: RuntimeManaging {
+struct TestRuntimeManager: RuntimeManaging {
     let runtime: InstalledRuntime
     func availableRuntimes() async throws -> [BorealRuntime] { [] }
     func installedRuntimes() async throws -> [InstalledRuntime] { [runtime] }
@@ -291,20 +291,20 @@ private struct TestRuntimeManager: RuntimeManaging {
     func remove(_ runtime: InstalledRuntime) async throws {}
 }
 
-private struct UnusedEnvironmentManager: EnvironmentManaging {
+struct UnusedEnvironmentManager: EnvironmentManaging {
     func create(configuration: EnvironmentConfiguration, runtime: InstalledRuntime) async throws -> ManagedBorealEnvironment { throw CocoaError(.featureUnsupported) }
     func initialize(_ environment: ManagedBorealEnvironment, runtime: InstalledRuntime) async throws { throw CocoaError(.featureUnsupported) }
     func validate(_ environment: ManagedBorealEnvironment) async throws -> EnvironmentValidation { throw CocoaError(.featureUnsupported) }
     func remove(_ environment: ManagedBorealEnvironment) async throws {}
 }
 
-private struct UnusedInstaller: Installing {
+struct UnusedInstaller: Installing {
     func install(_ installer: URL, name: String, progress: @escaping @Sendable (InstallationStage) async -> Void) async throws -> InstallationCommit {
         throw CocoaError(.featureUnsupported)
     }
 }
 
-private struct UnusedEpicLibrary: EpicLibraryProviding {
+struct UnusedEpicLibrary: EpicLibraryProviding {
     func connectionState() async -> EpicConnectionState { .supportNotInstalled }
     func prepareSupport() async throws { throw CocoaError(.featureUnsupported) }
     func authenticate(authorizationCode: String) async throws -> String? { throw CocoaError(.featureUnsupported) }
@@ -314,13 +314,13 @@ private struct UnusedEpicLibrary: EpicLibraryProviding {
     func disconnect() async throws { throw CocoaError(.featureUnsupported) }
 }
 
-private struct UnusedSteamWindows: SteamWindowsProviding {
+struct UnusedSteamWindows: SteamWindowsProviding {
     func prepareClient(progress: @escaping @Sendable (InstallationStage) async -> Void) async throws -> SteamWindowsClientCommit {
         throw CocoaError(.featureUnsupported)
     }
 }
 
-private struct UnusedGOGLibrary: GOGLibraryProviding {
+struct UnusedGOGLibrary: GOGLibraryProviding {
     func connectionState() async -> GOGConnectionState { .supportNotInstalled }
     func prepareSupport() async throws { throw CocoaError(.featureUnsupported) }
     func authenticate(authorizationCode: String) async throws -> String? { throw CocoaError(.featureUnsupported) }
@@ -330,7 +330,7 @@ private struct UnusedGOGLibrary: GOGLibraryProviding {
     func disconnect() async throws { throw CocoaError(.featureUnsupported) }
 }
 
-private actor RecoveryProcessRunner: WindowsProcessRunning {
+actor RecoveryProcessRunner: WindowsProcessRunning {
     private(set) var probeCount = 0
     private(set) var forceQuitCount = 0
     private var environmentState: EnvironmentSessionState = .active

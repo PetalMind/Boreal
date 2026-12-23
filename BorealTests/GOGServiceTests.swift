@@ -112,6 +112,27 @@ struct GOGServiceTests {
         #expect(merged.isInstalled)
     }
 
+    @Test func catalogOutageKeepsOwnedGamesInTheLibrary() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "BorealGOGTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let helper = root.appending(path: "Tools/GOGDL/1.3.0/gogdl")
+        for directory in [helper.deletingLastPathComponent(), root.appending(path: "Accounts/GOG")] {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        try Data(Self.helperScript.utf8).write(to: helper)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: helper.path)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [GOGOutageURLProtocol.self]
+        let service = GOGService(applicationSupportURL: root, session: URLSession(configuration: configuration))
+        _ = try await service.authenticate(authorizationCode: "one-time-code")
+
+        let games = try await service.loadLibrary()
+
+        #expect(games.count == 2)
+        #expect(games.first { $0.externalID == "12345" }?.hasPlaceholderName == false)
+        #expect(games.first { $0.externalID == "67890" }?.hasPlaceholderName == true)
+    }
+
     @Test func authenticatesImportsRichPaginatedLibraryInstallsAndBuildsContainedLaunchPlan() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: "BorealGOGTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
@@ -370,7 +391,17 @@ struct GOGServiceTests {
     """#
 }
 
-private nonisolated final class GOGURLProtocol: URLProtocol {
+/// The catalog fails for one of the two owned games.
+private nonisolated final class GOGOutageURLProtocol: GOGURLProtocol {
+    override func startLoading() {
+        guard let url = request.url, url.host == "gamesdb.gog.com", url.path.hasSuffix("/67890") else { return super.startLoading() }
+        let response = HTTPURLResponse(url: url, statusCode: 503, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+private nonisolated class GOGURLProtocol: URLProtocol {
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 

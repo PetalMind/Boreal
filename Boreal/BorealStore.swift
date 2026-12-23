@@ -116,6 +116,13 @@ final class BorealStore {
     private let storageLayout: BorealStorageLayout
     private let libraryRepository: LibraryRepository
     private let usesLayeredStorage: Bool
+    /// Cleared when saving would replace library data this build can't read.
+    private var canPersistLibrary = true
+    /// Cleanup trusts the library to know what is in use, so it only runs
+    /// after everything in it could be read.
+    private var libraryLoadedCompletely = true
+    @ObservationIgnored private var persistenceTask: Task<Void, Never>?
+    @ObservationIgnored private var persistenceRevision = 0
     private let services: BorealServices
     private let modManager: ModManager
     private let gtaModManager: GTASAModManager
@@ -3216,7 +3223,7 @@ final class BorealStore {
     func gameDiskReport(for game: StoreLibraryGame) -> GameDiskStorageReport? { gameDiskReports[game.id] }
 
     private func performAutomaticStorageMaintenance(now: Date = .now) async {
-        guard usesLayeredStorage else { return }
+        guard usesLayeredStorage, libraryLoadedCompletely else { return }
 
         let fileManager = FileManager.default
         var removedEnvironmentCount = 0
@@ -3244,7 +3251,7 @@ final class BorealStore {
             .filter { !$0.isEmpty })
         let installedRuntimeLookup = try? await services.runtimeManager.installedRuntimes()
         let installedRuntimes = installedRuntimeLookup ?? []
-        let runtimesByID = Dictionary(uniqueKeysWithValues: installedRuntimes.map { ($0.id, $0) })
+        let runtimesByID = Dictionary(installedRuntimes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         skippedRuntimeCleanup = installedRuntimeLookup == nil
 
         for record in environments {
@@ -3540,7 +3547,7 @@ final class BorealStore {
         }
         guard let resolvedApplication,
               let resolution = lastCompatibilityResolutions[resolvedApplication.id] else { return statuses }
-        let analyzed = Dictionary(uniqueKeysWithValues: resolution.requiredDependencies.map { ($0.dependency, $0) })
+        let analyzed = Dictionary(resolution.requiredDependencies.map { ($0.dependency, $0) }, uniquingKeysWith: { first, _ in first })
         return statuses.map { status in
             guard let recommendation = analyzed[status.dependency] else { return status }
             var resolved = status
@@ -4202,13 +4209,13 @@ final class BorealStore {
         Task { [weak self] in
             guard let self else { return }
             do {
-                guard let currentIndex = applications.firstIndex(where: { $0.id == applicationID }),
-                      let environmentRecord = environment(id: applications[currentIndex].environmentID),
+                guard let environmentID = application(id: applicationID)?.environmentID,
+                      let environmentRecord = environment(id: environmentID),
                       var managed = managedEnvironment(from: environmentRecord),
                       let runtime = try await services.runtimeManager.installedRuntimes().first(where: { $0.id == environmentRecord.runtimeID }) else {
                     throw InstallerServiceError.noRuntimeAvailable
                 }
-                let applicationSnapshot = applications[currentIndex]
+                guard let applicationSnapshot = application(id: applicationID) else { throw CancellationError() }
                 let analysisRoot = auxiliarySearchRoot(for: applicationSnapshot)
                 let analysis = await Task.detached(priority: .utility) {
                     ExecutableCompatibilityAnalyzer.analyze(
@@ -4867,6 +4874,57 @@ final class BorealStore {
         installation = InstallationProgress()
     }
 
+    /// Avoids downloading compatibility data again for games that have it.
+    private func keepingKnownCompatibility(in imported: [StoreLibraryGame]) -> [StoreLibraryGame] {
+        imported.map { game in
+            var value = game
+            value.compatibility = value.compatibility ?? storeGames.first {
+                $0.provider == game.provider && $0.externalID == game.externalID
+            }?.compatibility
+            return value
+        }
+    }
+
+    /// Merges an import with the library as it is now. This must stay free of
+    /// suspension points: an import takes long enough for the user to install,
+    /// play or edit a game, and none of that may be replaced by older data.
+    private func replaceStoreGames(for provider: GameLibraryProvider, with imported: [StoreLibraryGame]) -> Int {
+        let existingGames = Dictionary(
+            storeGames.filter { $0.provider == provider }.map { ($0.externalID, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var seen: Set<String> = []
+        let normalized = imported.filter { seen.insert($0.externalID).inserted }.map { game in
+            var value = game
+            value.entitlementState = .available
+            if let existing = existingGames[game.externalID] {
+                value.id = existing.id
+                if value.hasPlaceholderName { value.name = existing.name }
+                value.preserveMeasuredActivity(from: existing)
+                value.preservePresentationMetadata(from: existing)
+                // Uninstalled while the import was running.
+                if value.isInstalled, !existing.isInstalled,
+                   value.installPath.map({ FileManager.default.fileExists(atPath: $0) }) != true {
+                    value.isInstalled = false
+                    value.installPath = nil
+                    value.installedPlatform = nil
+                    value.storageBytes = nil
+                }
+            }
+            return value
+        }
+        let importedIDs = Set(normalized.map(\.externalID))
+        adoptProviderInstallations(normalized)
+        storeGames.removeAll { $0.provider == provider }
+        storeGames.append(contentsOf: normalized)
+        if provider != .steam {
+            preserveLocalInstalledEntitlements(for: provider, excluding: importedIDs, from: existingGames)
+        }
+        preserveCustomInstalledMetadata(for: provider, excluding: importedIDs, from: existingGames)
+        storeGames.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return normalized.count
+    }
+
     private func beginLibrarySync(_ provider: GameLibraryProvider) {
         activeLibrarySyncs.insert(provider)
         librarySyncStates[provider] = .syncing(provider)
@@ -4886,40 +4944,24 @@ final class BorealStore {
         activeLibrarySyncs.contains(provider)
     }
 
-    func syncSteamLibrary() {
+    /// A background refresh reports a failure through its sync state only.
+    func syncSteamLibrary(isAutomatic: Bool = false) {
         guard !activeLibrarySyncs.contains(.steam) else { return }
         beginLibrarySync(.steam)
         Task {
-                do {
-                    let imported = try await services.steamLibrary.loadLibrary()
-                    let existingGames = Dictionary(
-                        uniqueKeysWithValues: storeGames
-                            .filter { $0.provider == .steam }
-                            .map { ($0.externalID, $0) }
-                    )
-                    let normalized = imported.map { game in
-                        var value = game
-                        value.entitlementState = .available
-                        if let existing = existingGames[game.externalID] {
-                            value.id = existing.id
-                            value.preserveMeasuredActivity(from: existing)
-                            value.preservePresentationMetadata(from: existing)
-                        }
-                        return value
-                    }
-                    adoptProviderInstallations(normalized)
-                    storeGames.removeAll { $0.provider == .steam }
-                    storeGames.append(contentsOf: normalized)
-                    preserveCustomInstalledMetadata(for: .steam, excluding: Set(normalized.map(\.externalID)), from: existingGames)
-                    storeGames.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                    librarySyncStates[.steam] = .succeeded(.steam, count: normalized.count)
-                    save()
-                } catch {
-                    librarySyncStates[.steam] = .failed(.steam, message: SecretRedactor.redact(error.localizedDescription))
+            do {
+                let imported = try await services.steamLibrary.loadLibrary()
+                let count = replaceStoreGames(for: .steam, with: imported)
+                librarySyncStates[.steam] = .succeeded(.steam, count: count)
+                save()
+            } catch {
+                librarySyncStates[.steam] = .failed(.steam, message: SecretRedactor.redact(error.localizedDescription))
+                if !isAutomatic {
                     present(error, title: "Steam Library couldn’t be imported", stage: "Reading the signed-in Steam library")
                 }
-                finishLibrarySync(.steam)
             }
+            finishLibrarySync(.steam)
+        }
     }
 
     var usesSteamOnM1Wine: Bool { SteamOnM1Wine.appURL != nil }
@@ -5529,44 +5571,26 @@ final class BorealStore {
         }
     }
 
-    func syncEpicLibrary() {
+    /// A background refresh reports a failure through its sync state only.
+    func syncEpicLibrary(isAutomatic: Bool = false) {
         guard !activeLibrarySyncs.contains(.epic) else { return }
         beginLibrarySync(.epic)
         Task {
-                do {
-                    let imported = try await services.epicLibrary.loadLibrary()
-                    let existingGames = Dictionary(
-                        uniqueKeysWithValues: storeGames
-                            .filter { $0.provider == .epic }
-                            .map { ($0.externalID, $0) }
-                    )
-                    let normalized = imported.map { game in
-                        var value = game
-                        value.entitlementState = .available
-                        if let existing = existingGames[game.externalID] {
-                            value.id = existing.id
-                            value.preserveMeasuredActivity(from: existing)
-                            value.preservePresentationMetadata(from: existing)
-                        }
-                        return value
-                    }
-                    let enriched = await enrichCompatibility(in: normalized)
-                    adoptProviderInstallations(enriched)
-                    storeGames.removeAll { $0.provider == .epic }
-                    storeGames.append(contentsOf: enriched)
-                    preserveLocalInstalledEntitlements(for: .epic, excluding: Set(enriched.map(\.externalID)), from: existingGames)
-                    preserveCustomInstalledMetadata(for: .epic, excluding: Set(enriched.map(\.externalID)), from: existingGames)
-                    storeGames.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                    librarySyncStates[.epic] = .succeeded(.epic, count: normalized.count)
-                    epicConnectionState = await services.epicLibrary.connectionState()
-                    save()
-                } catch {
-                    librarySyncStates[.epic] = .failed(.epic, message: SecretRedactor.redact(error.localizedDescription))
-                    epicConnectionState = await services.epicLibrary.connectionState()
+            do {
+                let imported = await enrichCompatibility(in: keepingKnownCompatibility(in: try await services.epicLibrary.loadLibrary()))
+                let count = replaceStoreGames(for: .epic, with: imported)
+                librarySyncStates[.epic] = .succeeded(.epic, count: count)
+                epicConnectionState = await services.epicLibrary.connectionState()
+                save()
+            } catch {
+                librarySyncStates[.epic] = .failed(.epic, message: SecretRedactor.redact(error.localizedDescription))
+                epicConnectionState = await services.epicLibrary.connectionState()
+                if !isAutomatic {
                     present(error, title: "Epic Library couldn’t be imported", stage: "Reading the connected Epic account")
                 }
-                finishLibrarySync(.epic)
             }
+            finishLibrarySync(.epic)
+        }
     }
 
     func refreshGOGConnection() {
@@ -5618,42 +5642,26 @@ final class BorealStore {
         }
     }
 
-    func syncGOGLibrary() {
+    /// A background refresh reports a failure through its sync state only.
+    func syncGOGLibrary(isAutomatic: Bool = false) {
         guard !activeLibrarySyncs.contains(.gog) else { return }
         beginLibrarySync(.gog)
         Task {
-                do {
-                    let imported = try await services.gogLibrary.loadLibrary()
-                    let existingGames = Dictionary(
-                        uniqueKeysWithValues: storeGames.filter { $0.provider == .gog }.map { ($0.externalID, $0) }
-                    )
-                    let normalized = imported.map { game in
-                        var value = game
-                        value.entitlementState = .available
-                        if let existing = existingGames[game.externalID] {
-                            value.id = existing.id
-                            value.preserveMeasuredActivity(from: existing)
-                            value.preservePresentationMetadata(from: existing)
-                        }
-                        return value
-                    }
-                    let enriched = await enrichCompatibility(in: normalized)
-                    adoptProviderInstallations(enriched)
-                    storeGames.removeAll { $0.provider == .gog }
-                    storeGames.append(contentsOf: enriched)
-                    preserveLocalInstalledEntitlements(for: .gog, excluding: Set(enriched.map(\.externalID)), from: existingGames)
-                    preserveCustomInstalledMetadata(for: .gog, excluding: Set(enriched.map(\.externalID)), from: existingGames)
-                    storeGames.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                    librarySyncStates[.gog] = .succeeded(.gog, count: normalized.count)
-                    gogConnectionState = await services.gogLibrary.connectionState()
-                    save()
-                } catch {
-                    librarySyncStates[.gog] = .failed(.gog, message: SecretRedactor.redact(error.localizedDescription))
-                    gogConnectionState = await services.gogLibrary.connectionState()
+            do {
+                let imported = await enrichCompatibility(in: keepingKnownCompatibility(in: try await services.gogLibrary.loadLibrary()))
+                let count = replaceStoreGames(for: .gog, with: imported)
+                librarySyncStates[.gog] = .succeeded(.gog, count: count)
+                gogConnectionState = await services.gogLibrary.connectionState()
+                save()
+            } catch {
+                librarySyncStates[.gog] = .failed(.gog, message: SecretRedactor.redact(error.localizedDescription))
+                gogConnectionState = await services.gogLibrary.connectionState()
+                if !isAutomatic {
                     present(error, title: "GOG Library couldn’t be imported", stage: "Reading the connected GOG account")
                 }
-                finishLibrarySync(.gog)
             }
+            finishLibrarySync(.gog)
+        }
     }
 
     func importGOGPlaytime(for game: StoreLibraryGame) async throws -> Int {
@@ -5667,11 +5675,11 @@ final class BorealStore {
         return importedMinutes
     }
 
-    func syncLibrary(_ provider: GameLibraryProvider) {
+    func syncLibrary(_ provider: GameLibraryProvider, isAutomatic: Bool = false) {
         switch provider {
-        case .steam: syncSteamLibrary()
-        case .epic: syncEpicLibrary()
-        case .gog: syncGOGLibrary()
+        case .steam: syncSteamLibrary(isAutomatic: isAutomatic)
+        case .epic: syncEpicLibrary(isAutomatic: isAutomatic)
+        case .gog: syncGOGLibrary(isAutomatic: isAutomatic)
         }
     }
 
@@ -6009,7 +6017,7 @@ final class BorealStore {
         for provider in providers {
             guard UserDefaults.standard.object(forKey: "automaticLibrarySync." + provider.rawValue) as? Bool != false else { continue }
             guard !Task.isCancelled else { return }
-            syncLibrary(provider)
+            syncLibrary(provider, isAutomatic: true)
         }
         await waitForLibrarySyncToFinish()
     }
@@ -7250,7 +7258,15 @@ final class BorealStore {
     }
 
     private func load() {
-        if usesLayeredStorage, let layered = BorealStorageLoader.loadLayered(from: storageLayout) {
+        var layeredState: BorealStorageLoadedState?
+        if usesLayeredStorage {
+            let result = BorealStorageLoader.loadLayered(from: storageLayout)
+            layeredState = result.state
+            presentLoadReport(result.report)
+            // The old single-file library is not a substitute for newer data.
+            if result.report.isFromNewerVersion, result.state == nil { return }
+        }
+        if let layered = layeredState {
             applications = layered.applications
             environments = layered.environments
             installations = layered.installations
@@ -7272,9 +7288,15 @@ final class BorealStore {
         }
 
         let sourceURL = usesLayeredStorage ? storageLayout.legacyLibraryURL : storageURL
+        guard FileManager.default.fileExists(atPath: sourceURL.path) else { return }
         guard let originalData = try? Data(contentsOf: sourceURL),
               let data = Self.removingNonProtonCompatibility(from: originalData),
-              let state = try? JSONDecoder().decode(PersistedState.self, from: data) else { return }
+              let state = try? JSONDecoder().decode(PersistedState.self, from: data) else {
+            var report = BorealStorageLoadReport(unreadableFiles: [sourceURL.lastPathComponent])
+            if let copy = DocumentQuarantine.preserve(sourceURL) { report.preservedCopies = [copy] } else { report.mustNotOverwrite = true }
+            presentLoadReport(report)
+            return
+        }
         applications = state.applications
         environments = state.environments
         if usesLayeredStorage {
@@ -7299,6 +7321,31 @@ final class BorealStore {
         synchronizeInstallationCompatibilityBridge()
         reconcileInstallationState()
         if usesLayeredStorage || !storeDownloadRecords.isEmpty { save() }
+    }
+
+    private func presentLoadReport(_ report: BorealStorageLoadReport) {
+        guard !report.isComplete else { return }
+        libraryLoadedCompletely = false
+        if report.mustNotOverwrite { canPersistLibrary = false }
+        var details: [String] = []
+        if !report.unreadableFiles.isEmpty { details.append("Unreadable: " + report.unreadableFiles.joined(separator: ", ")) }
+        if report.droppedRecordCount > 0 { details.append("Skipped records: \(report.droppedRecordCount)") }
+        details += report.preservedCopies.map { "Copy: \($0.path)" }
+        let recovery = if report.isFromNewerVersion {
+            "This library was saved by a newer version of Boreal. Update Boreal to use it. Changes made now won’t be saved."
+        } else if report.mustNotOverwrite {
+            "Boreal couldn’t set the damaged file aside, so changes made now won’t be saved. Check the free space and permissions of the Boreal folder, then reopen Boreal."
+        } else if report.usedPreviousLibrary {
+            "Boreal restored the library from its last launch and kept a copy of the damaged file. Installed games were not touched."
+        } else {
+            "Boreal kept a copy of the original file and loaded everything it could read. Installed games were not touched."
+        }
+        presentedIssue = BorealIssue(
+            title: "Part of your Library couldn’t be read",
+            stage: "Reading your library",
+            recovery: recovery,
+            technicalDetails: details.joined(separator: "\n")
+        )
     }
 
     /// Reconciles only the persisted installation projection. Filesystem
@@ -7356,7 +7403,7 @@ final class BorealStore {
             storeGames: storeGames,
             layout: storageLayout
         )
-        var byGameID = Dictionary(uniqueKeysWithValues: installations.map { ($0.gameID, $0) })
+        var byGameID = Dictionary(installations.map { ($0.gameID, $0) }, uniquingKeysWith: { first, _ in first })
         for legacy in migrated {
             guard let game = storeGames.first(where: { $0.id == legacy.gameID }), game.isInstalled else {
                 let hasLinkedApplication = applications.contains { application in
@@ -8174,16 +8221,25 @@ final class BorealStore {
     }
 
     private func toggleRunningWithGraphicsReservation(_ id: UUID) async {
-        guard let index = applications.firstIndex(where: { $0.id == id }) else { return }
-        if applications[index].status == .running {
+        guard let initialApplication = application(id: id) else { return }
+        // Other work changes `applications` while this method waits, so an index
+        // taken here could soon point at a different game.
+        var target: WindowsApplication {
+            get { application(id: id) ?? initialApplication }
+            set {
+                guard let index = applications.firstIndex(where: { $0.id == id }) else { return }
+                applications[index] = newValue
+            }
+        }
+        if target.status == .running {
             requestedStops.insert(id)
             await FrameGenerationCoordinator.shared.stop(applicationID: id)
             var stopError: Error?
-            if applications[index].usesSharedSteamGameSession {
+            if target.usesSharedSteamGameSession {
                 if let environment = activeEnvironments[id],
                    let runtime = activeRuntimes[id],
                    let session = activeSessions[id]
-                    ?? recoveredSessionForSharedSteam(application: applications[index], environment: environment) {
+                    ?? recoveredSessionForSharedSteam(application: target, environment: environment) {
                     do {
                         try await services.processRunner.stopProcessGroup(
                             session: session,
@@ -8199,6 +8255,8 @@ final class BorealStore {
                 // Steam's client and wineserver belong to the shared host,
                 // not to this game's session.
                 if stopError == nil {
+                    // The monitor may have noticed the exit first and cleaned up.
+                    guard requestedStops.contains(id) else { return }
                     markEnvironmentEnded(appID: id, environmentSessionEnded: false)
                     return
                 }
@@ -8228,16 +8286,17 @@ final class BorealStore {
                 }
             }
             if activeSessions[id] == nil && activeEnvironments[id] == nil {
-                markEnvironmentEnded(appID: id, environmentSessionEnded: !applications[index].usesSharedSteamGameSession)
+                guard requestedStops.contains(id) else { return }
+                markEnvironmentEnded(appID: id, environmentSessionEnded: !target.usesSharedSteamGameSession)
             } else if let stopError {
                 requestedStops.remove(id)
-                present(stopError, title: "\(applications[index].name) couldn’t stop", stage: "Requesting a normal application exit")
+                present(stopError, title: "\(target.name) couldn’t stop", stage: "Requesting a normal application exit")
             }
             return
         }
-        guard !applications[index].status.isBusy else { return }
-        if let provider = applications[index].storeProvider,
-           let externalID = applications[index].storeExternalID,
+        guard !target.status.isBusy else { return }
+        if let provider = target.storeProvider,
+           let externalID = target.storeExternalID,
            let game = storeGames.first(where: { $0.provider == provider && $0.externalID == externalID }) {
             let currentInstallation = installation(for: game)
             guard let installation = currentInstallation, installation.state.isLaunchable else {
@@ -8250,7 +8309,7 @@ final class BorealStore {
                     recovery: detail,
                     technicalDetails: "\(game.provider.rawValue):\(game.externalID)"
                 )
-                applications[index].status = .needsAttention
+                target.status = .needsAttention
                 save()
                 return
             }
@@ -8267,17 +8326,17 @@ final class BorealStore {
             }
         }
         advancedConfigurations[id] = await services.advancedConfigurationStore.configuration(for: id)
-        if !applications[index].usesSharedSteamEnvironment,
-           let environmentRecord = environment(id: applications[index].environmentID),
+        if !target.usesSharedSteamEnvironment,
+           let environmentRecord = environment(id: target.environmentID),
            let installed = try? await services.runtimeManager.installedRuntimes(),
            let currentRuntime = installed.first(where: { $0.id == environmentRecord.runtimeID }),
            (CounterStrike16Compatibility.needsLegacyHost(
-               executable: URL(fileURLWithPath: applications[index].executablePath),
-               arguments: applications[index].resolvedCompatibilityProfile.parsedLaunchArguments,
+               executable: URL(fileURLWithPath: target.executablePath),
+               arguments: target.resolvedCompatibilityProfile.parsedLaunchArguments,
                runtime: currentRuntime
            ) || (CounterStrike16Compatibility.needsAudioRuntime(
-               executable: URL(fileURLWithPath: applications[index].executablePath),
-               arguments: applications[index].resolvedCompatibilityProfile.parsedLaunchArguments,
+               executable: URL(fileURLWithPath: target.executablePath),
+               arguments: target.resolvedCompatibilityProfile.parsedLaunchArguments,
                runtime: currentRuntime
            ) && CounterStrike16Compatibility.audioRuntime(in: installed) != nil)) {
             let audioRuntime = CounterStrike16Compatibility.audioRuntime(in: installed)
@@ -8290,8 +8349,8 @@ final class BorealStore {
                 )
                 return
             }
-            let previousProfile = applications[index].compatibilityProfile
-            var profile = applications[index].resolvedCompatibilityProfile
+            let previousProfile = target.compatibilityProfile
+            var profile = target.resolvedCompatibilityProfile
             profile.runtimeIDOverride = compatibleRuntime.id
             profile.architecture = .win32
             profile.prefixMode = .wow64
@@ -8299,11 +8358,11 @@ final class BorealStore {
             profile.graphicsAPI = .automatic
             profile.graphicsFallback = .none
             profile.overlayCompatibleFullscreen = false
-            applications[index].compatibilityProfile = profile
-            applications[index].lastResult = audioRuntime == nil
+            target.compatibilityProfile = profile
+            target.lastResult = audioRuntime == nil
                 ? "Preparing Counter-Strike 1.6 compatibility (sound temporarily disabled)"
                 : "Preparing Counter-Strike 1.6 compatibility with audio"
-            applications[index].lastErrorDetail = nil
+            target.lastErrorDetail = nil
             save()
             recreateStandaloneEnvironment(
                 id,
@@ -8315,16 +8374,16 @@ final class BorealStore {
             return
         }
         let effectiveApplicationProfile = GameGraphicsProfiles.effectiveCompatibilityProfile(
-            applications[index].resolvedCompatibilityProfile,
-            for: applications[index]
+            target.resolvedCompatibilityProfile,
+            for: target
         )
-        if let requiredEngine = GameRuntimeProfiles.requiredEngine(for: applications[index]),
-           let environmentRecord = environment(id: applications[index].environmentID),
+        if let requiredEngine = GameRuntimeProfiles.requiredEngine(for: target),
+           let environmentRecord = environment(id: target.environmentID),
            let runtime = try? await services.runtimeManager.installedRuntimes().first(where: { $0.id == environmentRecord.runtimeID }),
            runtime.resolvedEngine != requiredEngine
                 || (effectiveApplicationProfile.prefixMode == .wow64 && runtime.features?.supportsWoW64 != true) {
-            applications[index].graphics = requiredEngine.graphicsName
-            applications[index].lastResult = "Preparing the compatible \(requiredEngine.displayName) runtime"
+            target.graphics = requiredEngine.graphicsName
+            target.lastResult = "Preparing the compatible \(requiredEngine.displayName) runtime"
             save()
             recreateEnvironment(
                 id,
@@ -8334,18 +8393,18 @@ final class BorealStore {
             )
             return
         }
-        if let environmentRecord = environment(id: applications[index].environmentID),
+        if let environmentRecord = environment(id: target.environmentID),
            let runtime = try? await services.runtimeManager.installedRuntimes().first(where: { $0.id == environmentRecord.runtimeID }),
            GameGraphicsProfiles.requiresRuntimeMigration(
-               for: applications[index],
+               for: target,
                profile: effectiveApplicationProfile,
                runtime: runtime
            ) {
             var compatibleProfile = effectiveApplicationProfile
             compatibleProfile.runtimeIDOverride = nil
-            applications[index].graphics = compatibleProfile.graphicsBackend.displayName
-            applications[index].lastResult = "Preparing the D3D9-compatible graphics runtime"
-            applications[index].lastErrorDetail = nil
+            target.graphics = compatibleProfile.graphicsBackend.displayName
+            target.lastResult = "Preparing the D3D9-compatible graphics runtime"
+            target.lastErrorDetail = nil
             save()
             recreateEnvironment(
                 id,
@@ -8355,40 +8414,40 @@ final class BorealStore {
             )
             return
         }
-        var usesExistingExecutable = applications[index].installerPath == "existing-installation"
-            || applications[index].usesStoreMetadataOnly
-            || applications[index].hasCustomLaunchExecutable
-        let refreshesExecutableAtLaunch = !usesExistingExecutable && [.epic, .gog].contains(applications[index].storeProvider) && applications[index].storeExternalID != nil
-        guard refreshesExecutableAtLaunch || FileManager.default.fileExists(atPath: applications[index].executablePath) else {
-            let itemType = applications[index].isInstallerOnly ? "installer" : "application executable"
-            applications[index].status = .unavailable
-            applications[index].lastResult = "Executable unavailable"
-            applications[index].lastFailureStage = "Checking application files"
-            applications[index].lastErrorDetail = "The configured \(itemType) no longer exists at \(applications[index].executablePath)."
+        var usesExistingExecutable = target.installerPath == "existing-installation"
+            || target.usesStoreMetadataOnly
+            || target.hasCustomLaunchExecutable
+        let refreshesExecutableAtLaunch = !usesExistingExecutable && [.epic, .gog].contains(target.storeProvider) && target.storeExternalID != nil
+        guard refreshesExecutableAtLaunch || FileManager.default.fileExists(atPath: target.executablePath) else {
+            let itemType = target.isInstallerOnly ? "installer" : "application executable"
+            target.status = .unavailable
+            target.lastResult = "Executable unavailable"
+            target.lastFailureStage = "Checking application files"
+            target.lastErrorDetail = "The configured \(itemType) no longer exists at \(target.executablePath)."
             save()
             presentedIssue = BorealIssue(
-                title: "\(applications[index].name) is unavailable",
+                title: "\(target.name) is unavailable",
                 stage: "Boreal couldn’t find the configured \(itemType).",
-                recovery: applications[index].isInstallerOnly
+                recovery: target.isInstallerOnly
                     ? "Choose the installer again if you want to create a new installer environment."
                     : "Reinstall the application to create a complete environment.",
-                technicalDetails: applications[index].executablePath
+                technicalDetails: target.executablePath
             )
             return
         }
-        applications[index].status = .preparing
+        target.status = .preparing
         executionStates[id] = .preparing
-        applications[index].lastErrorDetail = nil
-        applications[index].lastFailureStage = nil
+        target.lastErrorDetail = nil
+        target.lastFailureStage = nil
         do {
-            guard let environmentRecord = environment(id: applications[index].environmentID),
+            guard let environmentRecord = environment(id: target.environmentID),
                   var managed = managedEnvironment(from: environmentRecord),
                   let runtime = try await services.runtimeManager.installedRuntimes().first(where: { $0.id == environmentRecord.runtimeID }) else {
                 throw InstallerServiceError.noRuntimeAvailable
             }
-            let persistedCompatibilityIntent = applications[index].compatibilityProfile
-            var profile = compatibilityProfile(for: applications[index])
-            if applications[index].compatibilityProfile == nil {
+            let persistedCompatibilityIntent = target.compatibilityProfile
+            var profile = compatibilityProfile(for: target)
+            if target.compatibilityProfile == nil {
                 // The persisted environment is the resolved automatic choice.
                 // Reuse it for this launch instead of re-running an older
                 // default profile and accidentally discarding the prepared
@@ -8405,26 +8464,26 @@ final class BorealStore {
             // selection can win on the first launch after a compatibility fix.
             profile = GameGraphicsProfiles.effectiveCompatibilityProfile(
                 profile,
-                for: applications[index]
+                for: target
             )
-            let configuredExecutable = URL(fileURLWithPath: applications[index].executablePath)
-            let shouldPreferDirectExecutable = !applications[index].hasCustomLaunchExecutable
-                || isKnownGTASanAndreasDefinitiveEdition(applications[index])
+            let configuredExecutable = URL(fileURLWithPath: target.executablePath)
+            let shouldPreferDirectExecutable = !target.hasCustomLaunchExecutable
+                || isKnownGTASanAndreasDefinitiveEdition(target)
             let executable = shouldPreferDirectExecutable
                 ? ExecutableDiscovery.preferredLaunchExecutable(
                     for: configuredExecutable,
-                    searchRoot: auxiliarySearchRoot(for: applications[index])
+                    searchRoot: auxiliarySearchRoot(for: target)
                 )
                 : configuredExecutable
             if executable != configuredExecutable {
-                applications[index].executablePath = executable.path
-                applications[index].usesCustomLaunchExecutable = false
-                applications[index].auxiliaryExecutables = nil
-                applications[index].lastResult = "Using direct game executable \(executable.lastPathComponent)"
+                target.executablePath = executable.path
+                target.usesCustomLaunchExecutable = false
+                target.auxiliaryExecutables = nil
+                target.lastResult = "Using direct game executable \(executable.lastPathComponent)"
                 save()
             }
-            let applicationRoot = auxiliarySearchRoot(for: applications[index])
-            let applicationName = applications[index].name
+            let applicationRoot = auxiliarySearchRoot(for: target)
+            let applicationName = target.name
             let launchArguments = profile.parsedLaunchArguments
             let automaticallyRequiredDependencies = await Task.detached(priority: .utility) {
                 let discovered = ExecutableCompatibilityAnalyzer.analyze(
@@ -8441,11 +8500,11 @@ final class BorealStore {
                 if let recommendedGraphicsAPI = UnityIL2CPPRuntimeCompatibility.recommendedGraphicsAPI(for: executable) {
                     profile.graphicsAPI = recommendedGraphicsAPI
                 }
-                applications[index].lastResult = "Rebuilding the Unity IL2CPP environment with Wine"
-                applications[index].lastErrorDetail = nil
+                target.lastResult = "Rebuilding the Unity IL2CPP environment with Wine"
+                target.lastErrorDetail = nil
                 save()
                 recreateStandaloneEnvironment(
-                    applications[index].id,
+                    target.id,
                     profile: profile,
                     previousProfile: persistedCompatibilityIntent,
                     engine: .wine,
@@ -8458,8 +8517,8 @@ final class BorealStore {
                profile.graphicsBackend != .automatic || profile.graphicsAPI != recommendedGraphicsAPI {
                 profile.graphicsBackend = .automatic
                 profile.graphicsAPI = recommendedGraphicsAPI
-                applications[index].lastResult = "Using DirectX 11 with the compatible Wine graphics backend"
-                applications[index].lastErrorDetail = nil
+                target.lastResult = "Using DirectX 11 with the compatible Wine graphics backend"
+                target.lastErrorDetail = nil
                 save()
             }
             if Heroes3DirectDrawCompatibility.usesWineBuiltinDirectDraw(for: executable) {
@@ -8469,9 +8528,9 @@ final class BorealStore {
                 profile.graphicsBackend = .wineD3D
                 profile.graphicsAPI = .automatic
             }
-            let graphicsProfile = GameGraphicsProfiles.profile(for: applications[index])
+            let graphicsProfile = GameGraphicsProfiles.profile(for: target)
             let selectedGraphicsAPI = CompatibilityPreparationResolver.directXAPI(
-                executable: URL(fileURLWithPath: applications[index].executablePath),
+                executable: URL(fileURLWithPath: target.executablePath),
                 userProfile: profile,
                 gameProfile: graphicsProfile
             )
@@ -8493,10 +8552,10 @@ final class BorealStore {
                 executable: executable, profile: graphicsIntent, gameProfile: graphicsProfile,
                 runtime: runtime, architecture: prefixArchitecture,
                 componentReferences: managed.configuration.graphicsComponentReferences,
-                learnedResults: applications[index].graphicsCompatibilityResults ?? [],
+                learnedResults: target.graphicsCompatibilityResults ?? [],
                 attemptedBackends: graphicsAttempts[id] ?? [], executableSHA256: digest
             )
-            applications[index].lastGraphicsResolution = report
+            target.lastGraphicsResolution = report
             guard report.selected.isAvailable else {
                 throw GraphicsBackendManagerError.backendUnavailable(graphicsIntent.graphicsBackend, report.effectiveAPI)
             }
@@ -8506,7 +8565,7 @@ final class BorealStore {
             let graphicsLaunchOption = graphicsProfile?.selectableLaunchOptions.first {
                 $0.api == selectedGraphicsAPI
             }
-            let environmentProfile = applications[index].usesSharedSteamGameSession
+            let environmentProfile = target.usesSharedSteamGameSession
                 ? sharedSteamEnvironmentProfile(from: profile, environment: managed, runtime: runtime)
                 : profile
             let existingComponentReferences = managed.configuration.graphicsComponentReferences
@@ -8516,43 +8575,44 @@ final class BorealStore {
             managed.configuration.requiredDependencies.formUnion(existingDependencies)
             managed.configuration.requiredDependencies.formUnion(automaticallyRequiredDependencies)
             try GameLaunchCompatibility.prepare(
-                application: applications[index],
+                application: target,
                 environment: managed,
                 runtime: runtime
             )
             managed = try await services.environmentManager.configure(managed, runtime: runtime)
             var providerLaunchPlanOverride: WindowsLaunchPlan?
             if usesExistingExecutable,
-               applications[index].storeProvider == .gog {
+               target.storeProvider == .gog {
                 providerLaunchPlanOverride = await gogLauncherHandoffPlan(
-                    for: applications[index],
+                    for: target,
                     environment: managed,
                     runtime: runtime
                 )
                 if providerLaunchPlanOverride != nil {
                     usesExistingExecutable = false
-                    applications[index].usesCustomLaunchExecutable = false
-                    applications[index].lastResult = "Using the GOG play task and tracking the game process"
+                    target.usesCustomLaunchExecutable = false
+                    target.lastResult = "Using the GOG play task and tracking the game process"
                     save()
                 }
             }
-            applications[index].status = .starting
+            guard application(id: id) != nil else { throw CancellationError() }
+            target.status = .starting
             save()
-            if applications[index].storeProvider == .gog,
-               let appID = applications[index].storeExternalID,
+            if target.storeProvider == .gog,
+               let appID = target.storeExternalID,
                let storedGame = storeGames.first(where: { $0.provider == .gog && $0.externalID == appID }) {
                 try await syncCloudSavesBeforeLaunch(for: canonicalStoreGame(storedGame))
             }
             let session: WindowsProcessSession
             if !usesExistingExecutable,
-               let provider = applications[index].storeProvider,
+               let provider = target.storeProvider,
                [.steam, .epic, .gog].contains(provider),
-               let appID = applications[index].storeExternalID {
+               let appID = target.storeExternalID {
                 let plan: WindowsLaunchPlan
                 var gameDirectory: URL?
                 switch provider {
                 case .steam:
-                    let executable = URL(fileURLWithPath: applications[index].executablePath)
+                    let executable = URL(fileURLWithPath: target.executablePath)
                     guard let installedDirectory = SteamWindowsService.installedGameDirectory(appID: appID, in: managed) else {
                         throw SteamWindowsError.gameNotInstalled(appID)
                     }
@@ -8563,7 +8623,7 @@ final class BorealStore {
                     let bootstrap = try await services.launchCoordinator.start(
                         plan: await makeLaunchPlan(
                             bootstrapPlan,
-                            applicationID: applications[index].id,
+                            applicationID: target.id,
                             provider: provider,
                             externalID: appID,
                             environment: managed,
@@ -8577,10 +8637,10 @@ final class BorealStore {
                     try await Task.sleep(for: .milliseconds(400))
                     let gameExecutable = SteamWindowsService.primaryExecutable(
                         in: installedDirectory,
-                        applicationName: applications[index].name
+                        applicationName: target.name
                     )
                     let skyrimExecutable = installedDirectory.appending(path: "SkyrimSE.exe")
-                    let sessionScope: SessionScope = applications[index].usesSharedSteamGameSession
+                    let sessionScope: SessionScope = target.usesSharedSteamGameSession
                         ? .processGroup
                         : .exclusiveEnvironment
                     if appID == "489830",
@@ -8627,7 +8687,7 @@ final class BorealStore {
                     }
                 }
                 if provider != .steam || plan.executable.lastPathComponent.caseInsensitiveCompare("steam.exe") == .orderedSame {
-                    applications[index].executablePath = plan.executable.path
+                    target.executablePath = plan.executable.path
                 }
                 var configuredPlan = try GameGraphicsProfiles.applying(
                     graphicsLaunchOption,
@@ -8635,7 +8695,7 @@ final class BorealStore {
                     gameDirectory: gameDirectory
                 )
                 configuredPlan.arguments.append(contentsOf: profile.parsedLaunchArguments)
-                configuredPlan.arguments.append(contentsOf: modLoaderLaunchArguments(for: applications[index], gameRoot: gameDirectory))
+                configuredPlan.arguments.append(contentsOf: modLoaderLaunchArguments(for: target, gameRoot: gameDirectory))
                 configuredPlan.overlayCompatibleFullscreen = profile.overlayCompatibleFullscreen
                 configuredPlan.overlayDisplayID = profile.overlayDisplayID
                 configuredPlan = GameGraphicsProfiles.applying(
@@ -8651,7 +8711,7 @@ final class BorealStore {
                 if provider != .steam {
                     let graphicsPlan = try graphicsCompatibilityManager.apply(
                         configuration: profile,
-                        application: applications[index],
+                        application: target,
                         executable: configuredPlan.executable,
                         environment: managed,
                         runtime: runtime
@@ -8660,22 +8720,22 @@ final class BorealStore {
                 }
                 configuredPlan = GameLaunchCompatibility.applying(
                     to: configuredPlan,
-                    application: applications[index],
+                    application: target,
                     gameDirectory: gameDirectory
                 )
                 let launchPlan = await makeLaunchPlan(
                     configuredPlan,
-                    applicationID: applications[index].id,
+                    applicationID: target.id,
                     provider: provider,
                     externalID: appID,
                     environment: managed,
                     runtime: runtime,
                     profile: environmentProfile,
-                    directXAPIOverride: applications[index].usesSharedSteamGameSession ? selectedGraphicsAPI : nil,
+                    directXAPIOverride: target.usesSharedSteamGameSession ? selectedGraphicsAPI : nil,
                     gameRoot: gameDirectory
                 )
-                lastLaunchPlans[applications[index].id] = launchPlan
-                applications[index].graphics = launchPlan.graphicsStack?.backend.displayName ?? launchPlan.graphicsBackend.displayName
+                lastLaunchPlans[target.id] = launchPlan
+                target.graphics = launchPlan.graphicsStack?.backend.displayName ?? launchPlan.graphicsBackend.displayName
                 if provider == .gog,
                    appID == "1949616134",
                    environmentProfile.graphicsBackend == .wineD3D,
@@ -8688,7 +8748,7 @@ final class BorealStore {
                     runtime: runtime
                 ).processSession
             } else {
-                let executable = URL(fileURLWithPath: applications[index].executablePath)
+                let executable = URL(fileURLWithPath: target.executablePath)
                 var configuredPlan = try GameGraphicsProfiles.applying(
                     graphicsLaunchOption,
                     to: WindowsLaunchPlan(
@@ -8700,7 +8760,7 @@ final class BorealStore {
                 )
                 configuredPlan.arguments.append(contentsOf: profile.parsedLaunchArguments)
                 configuredPlan.arguments.append(contentsOf: modLoaderLaunchArguments(
-                    for: applications[index],
+                    for: target,
                     gameRoot: executable.deletingLastPathComponent()
                 ))
                 configuredPlan.overlayCompatibleFullscreen = profile.overlayCompatibleFullscreen
@@ -8717,7 +8777,7 @@ final class BorealStore {
                 )
                 let graphicsPlan = try graphicsCompatibilityManager.apply(
                     configuration: profile,
-                    application: applications[index],
+                    application: target,
                     executable: configuredPlan.executable,
                     environment: managed,
                     runtime: runtime
@@ -8725,7 +8785,7 @@ final class BorealStore {
                 configuredPlan = graphicsCompatibilityManager.applying(graphicsPlan, to: configuredPlan)
                 configuredPlan = GameLaunchCompatibility.applying(
                     to: configuredPlan,
-                    application: applications[index]
+                    application: target
                 )
                 // The process session must identify the actual game binary,
                 // not the Wine wrapper. Frame Generation and the performance
@@ -8735,17 +8795,17 @@ final class BorealStore {
                 configuredPlan.processExecutablePath = configuredPlan.executable.standardizedFileURL.path
                 let launchPlan = await makeLaunchPlan(
                     configuredPlan,
-                    applicationID: applications[index].id,
-                    provider: applications[index].storeProvider,
-                    externalID: applications[index].storeExternalID,
+                    applicationID: target.id,
+                    provider: target.storeProvider,
+                    externalID: target.storeExternalID,
                     environment: managed,
                     runtime: runtime,
                     profile: profile
                 )
-                lastLaunchPlans[applications[index].id] = launchPlan
-                applications[index].graphics = launchPlan.graphicsStack?.backend.displayName ?? launchPlan.graphicsBackend.displayName
-                if applications[index].storeProvider == .gog,
-                   applications[index].storeExternalID == "1949616134",
+                lastLaunchPlans[target.id] = launchPlan
+                target.graphics = launchPlan.graphicsStack?.backend.displayName ?? launchPlan.graphicsBackend.displayName
+                if target.storeProvider == .gog,
+                   target.storeExternalID == "1949616134",
                    profile.graphicsBackend == .wineD3D,
                    profile.wineD3DRenderer != .vulkan {
                     try DragonAgeOriginsAdapter.applyOpenGLFramebufferSafety(prefixURL: managed.prefixURL)
@@ -8756,16 +8816,16 @@ final class BorealStore {
                     runtime: runtime
                 ).processSession
             }
-            applications[index].status = .running
+            target.status = .running
             executionStates[id] = .running
-            applications[index].lastOpened = .now
+            target.lastOpened = .now
             SoundService.shared.play(.launch)
             activeSessions[id] = session
             beginPlaySession(appID: id)
-            if !applications[index].isInstallerOnly {
+            if !target.isInstallerOnly {
                 ControllerManager.shared.activate(
                     for: id,
-                    profileName: applications[index].name,
+                    profileName: target.name,
                     keyboardMappingEnabled: !profile.disableSteamInputEquivalent
                         && (advancedConfigurations[id]?.controllerProfile.desktopNavigationEnabled ?? true),
                     controllerProfile: advancedConfigurations[id]?.controllerProfile ?? .default
@@ -8785,12 +8845,12 @@ final class BorealStore {
         } catch {
             let diagnosis = await diagnoseLaunchFailure(for: id, stderr: SecretRedactor.redact(error.localizedDescription))
             executionStates[id] = .failed(SecretRedactor.redact(error.localizedDescription))
-            applications[index].status = .needsAttention
-            applications[index].lastResult = diagnosis?.summary ?? "Couldn’t open"
-            applications[index].lastFailureStage = diagnosis.map { "Launch diagnosis: \($0.category.rawValue)" } ?? "Starting application"
-            applications[index].lastErrorDetail = SecretRedactor.redact(error.localizedDescription)
+            target.status = .needsAttention
+            target.lastResult = diagnosis?.summary ?? "Couldn’t open"
+            target.lastFailureStage = diagnosis.map { "Launch diagnosis: \($0.category.rawValue)" } ?? "Starting application"
+            target.lastErrorDetail = SecretRedactor.redact(error.localizedDescription)
             save()
-            present(error, title: "\(applications[index].name) couldn’t open", stage: "Boreal was preparing or starting the application.", retryApplicationID: id)
+            present(error, title: "\(target.name) couldn’t open", stage: "Boreal was preparing or starting the application.", retryApplicationID: id)
         }
     }
 
@@ -9427,28 +9487,48 @@ final class BorealStore {
         save()
     }
 
+    private func makePersistenceSnapshot() -> (BorealStorageSnapshot, Int) {
+        persistenceRevision += 1
+        return (BorealStorageSnapshot(
+            applications: applications,
+            storeGames: storeGames.map { $0.normalizedActivity() },
+            favoriteKeys: favoriteKeys,
+            storeDownloads: storeDownloadRecords,
+            lastAutomaticLibraryRefreshAt: lastAutomaticLibraryRefreshAt,
+            layout: storageLayout,
+            runtimeDisplayNameOverrides: runtimeDisplayNameOverrides,
+            hiddenLibraryKeys: hiddenLibraryKeys,
+            installations: installations
+        ), persistenceRevision)
+    }
+
+    /// Call while the app quits: pending tasks don't get to run any more.
+    func prepareForTermination() {
+        pauseAllStoreGameOperations()
+        save()
+        guard usesLayeredStorage, canPersistLibrary else { return }
+        let (snapshot, revision) = makePersistenceSnapshot()
+        _ = try? libraryRepository.save(snapshot, revision: revision)
+    }
+
     private func save() {
         synchronizeInstallationCompatibilityBridge()
         reconcileInstallationState()
+        guard canPersistLibrary else { return }
         if usesLayeredStorage {
-            let snapshot = BorealStorageSnapshot(
-                applications: applications,
-                storeGames: storeGames.map { $0.normalizedActivity() },
-                favoriteKeys: favoriteKeys,
-                storeDownloads: storeDownloadRecords,
-                lastAutomaticLibraryRefreshAt: lastAutomaticLibraryRefreshAt,
-                layout: storageLayout,
-                runtimeDisplayNameOverrides: runtimeDisplayNameOverrides,
-                hiddenLibraryKeys: hiddenLibraryKeys,
-                installations: installations
-            )
-            Task { [weak self, libraryRepository] in
+            // Several mutations in a row end up in a single write.
+            guard persistenceTask == nil else { return }
+            persistenceTask = Task { [weak self] in
+                await Task.yield()
+                guard let self else { return }
+                persistenceTask = nil
+                let (snapshot, revision) = makePersistenceSnapshot()
                 do {
-                    try await libraryRepository.save(snapshot)
+                    try await Task.detached(priority: .userInitiated) { [libraryRepository] in
+                        try libraryRepository.save(snapshot, revision: revision)
+                    }.value
                 } catch {
-                    await MainActor.run {
-                        self?.present(error, title: "Boreal couldn’t save your Library", stage: "Saving layered application state")
-                    }
+                    present(error, title: "Boreal couldn’t save your Library", stage: "Saving layered application state")
                 }
             }
             return
@@ -9475,7 +9555,7 @@ final class BorealStore {
         runtimeDiscoveryState = .loading
         do {
             let installed = try await services.runtimeManager.installedRuntimes()
-            let installedByID = Dictionary(uniqueKeysWithValues: installed.map { ($0.id, $0) })
+            let installedByID = Dictionary(installed.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             for index in environments.indices {
                 guard let runtimeID = environments[index].runtimeID,
                       let runtime = installedByID[runtimeID] else { continue }
@@ -9679,8 +9759,11 @@ final class BorealStore {
                 runtimeOperationDetail = nil
                 await refreshRuntimeStatuses()
             } catch {
-                runtimeStatuses[index].state = .needsAttention
-                runtimeStatuses[index].detail = error.localizedDescription
+                // The list may have been refreshed in the meantime.
+                if let current = runtimeStatuses.firstIndex(where: { $0.id == id }) {
+                    runtimeStatuses[current].state = .needsAttention
+                    runtimeStatuses[current].detail = error.localizedDescription
+                }
                 runtimeOperationDetail = nil
                 runtimeDiscoveryState = .failed(runtimeCatalogDetails(error: error))
                 present(error, title: "Boreal Runtime couldn’t be installed", stage: "Downloading, verifying, or preparing the runtime")
@@ -10588,7 +10671,7 @@ final class BorealStore {
     }
 
     private func moveInstalledGame(_ game: StoreLibraryGame) async throws {
-        guard let index = storeGames.firstIndex(where: { $0.id == game.id }),
+        guard storeGames.contains(where: { $0.id == game.id }),
               installation(for: game)?.state == .installed,
               let oldPath = installedLocation(for: game)?.path else { return }
         let oldURL = URL(fileURLWithPath: oldPath, isDirectory: true).standardizedFileURL
@@ -10607,6 +10690,7 @@ final class BorealStore {
         default:
             return
         }
+        guard let index = storeGames.firstIndex(where: { $0.id == game.id }) else { return }
         replaceInstallationPath(from: oldURL, to: newURL, gameIndex: index)
         save()
         refreshGameDiskStorage(for: storeGames[index])

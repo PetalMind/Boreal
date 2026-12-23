@@ -946,7 +946,7 @@ nonisolated enum GameDiscoveryService {
             if let value = dictionary[key] as? String { return value }
             if let value = dictionary[key] as? NSNumber { return value.stringValue }
         }
-        let normalized = Dictionary(uniqueKeysWithValues: dictionary.map { ($0.key.lowercased(), $0.value) })
+        let normalized = Dictionary(dictionary.map { ($0.key.lowercased(), $0.value) }, uniquingKeysWith: { first, _ in first })
         for key in keys where normalized[key.lowercased()] != nil {
             if let value = normalized[key.lowercased()] as? String { return value }
             if let value = normalized[key.lowercased()] as? NSNumber { return value.stringValue }

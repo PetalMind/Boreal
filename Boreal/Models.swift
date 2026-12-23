@@ -1186,6 +1186,11 @@ nonisolated struct StoreLibraryGame: Identifiable, Codable, Hashable, Sendable {
         return normalized
     }
 
+    static func placeholderName(externalID: String) -> String { "GOG Game \(externalID)" }
+
+    /// GOG's catalog didn't answer for this game, so its title is unknown.
+    var hasPlaceholderName: Bool { provider == .gog && name == Self.placeholderName(externalID: externalID) }
+
     mutating func preserveMeasuredActivity(from existing: StoreLibraryGame) {
         let existingActivity = existing.normalizedActivity()
         borealPlaytimeSeconds = existingActivity.borealPlaytimeSeconds

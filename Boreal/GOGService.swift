@@ -601,7 +601,9 @@ actor GOGService: GOGLibraryProviding, GOGCloudAuthorizing {
             }
             games.append(contentsOf: values)
         }
-        guard !games.isEmpty else { throw GOGServiceError.invalidResponse }
+        try Task.checkCancellation()
+        // Nothing but placeholders means that the catalog can't be reached.
+        guard games.contains(where: { !$0.hasPlaceholderName }) else { throw GOGServiceError.invalidResponse }
         return GOGReleaseNormalizer.deduplicate(games)
     }
 
@@ -1894,11 +1896,16 @@ actor GOGService: GOGLibraryProviding, GOGCloudAuthorizing {
         var request = URLRequest(url: url)
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         if let certificate = entry.certificate { request.setValue(certificate, forHTTPHeaderField: "X-GOG-Library-Cert") }
-        guard let (data, response) = try? await session.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200,
+        // A temporary failure must not make an owned game disappear, so those
+        // games are listed without details until the next refresh.
+        let unavailable = GameMetadata(name: StoreLibraryGame.placeholderName(externalID: entry.externalID))
+        guard let (data, response) = try? await session.data(for: request) else { return unavailable }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 429 || status == 408 || status >= 500 { return unavailable }
+        guard status == 200,
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let game = root["game"] as? [String: Any] else { return nil }
-        let title = localized(root["title"]) ?? localized(game["title"]) ?? "GOG Game \(entry.externalID)"
+        let title = localized(root["title"]) ?? localized(game["title"]) ?? StoreLibraryGame.placeholderName(externalID: entry.externalID)
         let developers = (game["developers"] as? [[String: Any]])?.compactMap { $0["name"] as? String }
         let background = imageURL(game["background"])
         let wide = imageURL(game["logo"]) ?? background

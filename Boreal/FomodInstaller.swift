@@ -743,7 +743,7 @@ private nonisolated final class FomodXMLNode {
 
     init(name: String, attributes: [String: String]) {
         self.name = name.lowercased()
-        self.attributes = Dictionary(uniqueKeysWithValues: attributes.map { ($0.key.lowercased(), $0.value) })
+        self.attributes = Dictionary(attributes.map { ($0.key.lowercased(), $0.value) }, uniquingKeysWith: { first, _ in first })
     }
 
     func attribute(_ name: String) -> String? { attributes[name.lowercased()] }

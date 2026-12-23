@@ -178,7 +178,7 @@ nonisolated enum ExecutableCompatibilityAnalyzer {
             after: snapshot,
             applicationName: applicationName
         )
-        let scoreByPath = Dictionary(uniqueKeysWithValues: ranked.map { ($0.url.standardizedFileURL.path.lowercased(), $0.score) })
+        let scoreByPath = Dictionary(ranked.map { ($0.url.standardizedFileURL.path.lowercased(), $0.score) }, uniquingKeysWith: max)
         let descriptors = snapshot.entries.compactMap { entry -> AnalyzedExecutable? in
             let url = root.appending(path: entry.relativePath).standardizedFileURL
             guard url.pathExtension.caseInsensitiveCompare("exe") == .orderedSame else { return nil }
