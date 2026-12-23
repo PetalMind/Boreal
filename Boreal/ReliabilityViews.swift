@@ -432,7 +432,7 @@ struct GameSavesView: View {
         isWorking = true
         defer { isWorking = false; selectedBackup = nil }
         do {
-            try await store.restoreSaveBackup(backup)
+            try await store.restoreSaveBackup(backup, for: application.id)
             message = "Save backup restored."
         } catch {
             message = error.localizedDescription

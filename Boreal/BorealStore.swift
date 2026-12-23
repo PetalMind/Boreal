@@ -523,7 +523,7 @@ final class BorealStore {
         }
         do {
             for application in applications where application.environmentID == environmentID && !application.isInstallerOnly {
-                _ = try? await createSaveBackup(for: application.id, trigger: .beforeSnapshotRestore)
+                try await backUpSavesBeforeRemovingPrefix(for: application.id, trigger: .beforeSnapshotRestore)
             }
             let restored = try await services.environmentSnapshotManager.restore(snapshot, to: managed, activeSession: active, preserveCurrent: preserveCurrent, traceID: traceID)
             if let index = environments.firstIndex(where: { $0.id == environmentID }) {
@@ -733,6 +733,7 @@ final class BorealStore {
             game: game,
             localDirectory: resolution?.resolvedURL,
             path: resolution,
+            location: resolution.map { CloudSaveLocationIdentity(windowsPath: $0.windowsPath, prefixURL: prefixURL) },
             namespace: CloudSaveDefaults.namespace
         )
     }
@@ -750,6 +751,10 @@ final class BorealStore {
         }
     }
 
+    /// Downloads newer cloud saves before a launch. The cloud is optional for
+    /// playing, so being offline, signed out or without cloud support never
+    /// keeps the game from starting. Only a conflict does: the player has to
+    /// choose a copy before the game writes to one of them.
     private func syncCloudSavesBeforeLaunch(for game: StoreLibraryGame) async throws {
         let application = linkedApplication(for: game)
         guard let application else { return }
@@ -770,7 +775,8 @@ final class BorealStore {
             cloudSaveStatuses[key] = result.status
         } catch {
             cloudSaveStatuses[key] = cloudSaveFailureStatus(error: error, existing: cloudSaveStatuses[key])
-            throw error
+            try Task.checkCancellation()
+            if case CloudSaveError.conflict = error { throw error }
         }
     }
 
@@ -818,7 +824,69 @@ final class BorealStore {
     }
 
     func saveBackups(for applicationID: UUID) async -> [GameSaveBackup] {
-        await services.gameSaveManager.backups(for: applicationID)
+        await services.gameSaveManager.backups(for: applicationID, gameKey: application(id: applicationID).flatMap(saveBackupGameKey))
+    }
+
+    private func saveBackupGameKey(for application: WindowsApplication) -> String? {
+        guard let provider = application.storeProvider, let externalID = application.storeExternalID else { return nil }
+        return "\(provider.rawValue)::\(externalID)"
+    }
+
+    /// Call before removing a prefix. Having nothing to back up is fine; a
+    /// backup that failed is not, because the prefix holds the only copy.
+    private func backUpSavesBeforeRemovingPrefix(for applicationID: UUID, trigger: SaveBackupTrigger) async throws {
+        do {
+            _ = try await createSaveBackup(for: applicationID, trigger: trigger)
+        } catch SaveManagerError.noSaveData {
+        } catch {
+            throw SaveManagerError.backupRequired(error.localizedDescription)
+        }
+    }
+
+    /// Copies the player's files into a replacement prefix before the game is
+    /// switched over. Throws while the old prefix is still intact and in use.
+    private func migrateSaves(for applicationID: UUID, from environmentID: UUID, to replacement: ManagedBorealEnvironment) async throws {
+        guard let oldPrefixPath = environment(id: environmentID)?.prefixPath else { return }
+        let configuration = await services.advancedConfigurationStore.configuration(for: applicationID)
+        let cloudPaths = [configuration.cloudSaveWindowsPath, configuration.detectedCloudSaveWindowsPath]
+            .compactMap { $0 }
+            .map(CloudSavePathResolver.normalizedWindowsPath)
+            .filter { $0.lowercased().hasPrefix("c:\\") }
+            .map { "drive_c/" + $0.dropFirst(3).replacingOccurrences(of: "\\", with: "/") }
+        let additional = configuration.manualSavePaths.map { $0.replacingOccurrences(of: "\\", with: "/") } + cloudPaths
+        let newPrefix = replacement.prefixURL
+        try await Task.detached(priority: .userInitiated) {
+            _ = try PrefixSaveMigrator.migrate(
+                from: URL(fileURLWithPath: oldPrefixPath, isDirectory: true),
+                to: newPrefix,
+                additionalRelativePaths: additional
+            )
+        }.value
+    }
+
+    /// Whether a game or its files live inside this environment. After a
+    /// rebuild a game can use another prefix and still be installed in the
+    /// `drive_c` of this one.
+    private func environmentHoldsInstalledFiles(_ environmentID: UUID) -> Bool {
+        guard let rootPath = environment(id: environmentID)?.rootPath else { return false }
+        let root = URL(fileURLWithPath: rootPath).standardizedFileURL.path + "/"
+        var paths: [String] = applications.map(\.executablePath)
+        for application in applications { paths += (application.auxiliaryExecutables ?? []).map(\.executablePath) }
+        for installation in installations where installation.state.representsAnInstallation {
+            paths.append(StoragePathResolver.resolve(installation.location, layout: storageLayout).path)
+        }
+        return paths.contains { URL(fileURLWithPath: $0).standardizedFileURL.path.hasPrefix(root) }
+    }
+
+    /// Removes an environment nothing uses any more.
+    private func removeReplacedEnvironment(_ environmentID: UUID) async throws {
+        guard applications.allSatisfy({ $0.environmentID != environmentID }),
+              !environmentHoldsInstalledFiles(environmentID),
+              let record = environment(id: environmentID),
+              let managed = managedEnvironment(from: record) else { return }
+        try await services.environmentManager.remove(managed)
+        environments.removeAll { $0.id == environmentID }
+        save()
     }
 
     func pruneSaveBackups(for applicationID: UUID, policy: SaveBackupRetentionPolicy = .default) async throws {
@@ -850,7 +918,15 @@ final class BorealStore {
         let trace = OperationTraceID()
         operationStates[trace] = BorealOperationState(id: trace, kind: .creatingSaveBackup, progress: 0, phase: "Backing up detected save locations")
         do {
-            let backup = try await services.gameSaveManager.backup(applicationID: applicationID, locations: absoluteLocations, trigger: trigger, traceID: trace)
+            let backup = try await services.gameSaveManager.backup(
+                applicationID: applicationID,
+                locations: absoluteLocations,
+                trigger: trigger,
+                traceID: trace,
+                gameKey: saveBackupGameKey(for: application),
+                installationURL: installationURL
+            )
+            try? await pruneSaveBackups(for: applicationID)
             operationStates[trace] = BorealOperationState(id: trace, kind: .creatingSaveBackup, progress: 1, phase: "Save backup created", canCancel: false)
             return backup
         } catch {
@@ -859,8 +935,10 @@ final class BorealStore {
         }
     }
 
-    func restoreSaveBackup(_ backup: GameSaveBackup) async throws {
-        guard let application = application(id: backup.applicationID) else { throw SaveManagerError.invalidBackup }
+    /// The backup may come from an earlier installation of the same game.
+    func restoreSaveBackup(_ backup: GameSaveBackup, for applicationID: UUID) async throws {
+        guard let application = application(id: applicationID) else { throw SaveManagerError.invalidBackup }
+        guard application.status != .running, activeSessions[applicationID] == nil else { throw SaveManagerError.gameIsRunning }
         let executableURL = URL(fileURLWithPath: application.executablePath).standardizedFileURL
         let installationURL = storeGames.first(where: { $0.storeReference == application.storeReference })
             .flatMap { installedLocation(for: $0) }
@@ -869,7 +947,7 @@ final class BorealStore {
         let trace = backup.traceID
         operationStates[trace] = BorealOperationState(id: trace, kind: .creatingSaveBackup, progress: 0, phase: "Restoring save backup")
         do {
-            try await services.gameSaveManager.restore(backup, allowedRoots: [installationURL] + (prefixURL.map { [$0] } ?? []))
+            try await services.gameSaveManager.restore(backup, prefixURL: prefixURL, installationURL: installationURL)
             operationStates[trace] = BorealOperationState(id: trace, kind: .creatingSaveBackup, progress: 1, phase: "Save backup restored", canCancel: false)
         } catch {
             operationStates[trace] = BorealOperationState(id: trace, kind: .creatingSaveBackup, progress: nil, phase: error.localizedDescription, canCancel: false)
@@ -3171,6 +3249,7 @@ final class BorealStore {
 
         for record in environments {
             guard !linkedEnvironmentIDs.contains(record.id),
+                  !environmentHoldsInstalledFiles(record.id),
                   let managed = managedEnvironment(from: record),
                   managed.rootURL.deletingLastPathComponent().standardizedFileURL == storageLayout.environmentsURL.standardizedFileURL,
                   (try? managed.rootURL.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true,
@@ -3355,6 +3434,7 @@ final class BorealStore {
             || installations.contains { $0.environmentID == id }
             || activeEnvironments.values.contains { $0.id == id }
             || activeSessions.values.contains { $0.environmentID == id }
+            || environmentHoldsInstalledFiles(id)
     }
 
     private func automaticCleanupName(_ value: String) -> String {
@@ -4198,7 +4278,7 @@ final class BorealStore {
             guard let self else { return }
             var replacement: ManagedBorealEnvironment?
             do {
-                _ = try? await createSaveBackup(for: applicationID, trigger: .beforeEnvironmentRebuild)
+                try await backUpSavesBeforeRemovingPrefix(for: applicationID, trigger: .beforeEnvironmentRebuild)
                 if let oldRecord = environment(id: oldEnvironmentID),
                    let oldManaged = managedEnvironment(from: oldRecord),
                    FileManager.default.fileExists(atPath: oldManaged.rootURL.appending(path: "environment.json").path) {
@@ -4250,6 +4330,7 @@ final class BorealStore {
                 replacement = managed
                 try await services.environmentManager.initialize(managed, runtime: runtime)
                 managed.state = .ready
+                try await migrateSaves(for: applicationID, from: oldEnvironmentID, to: managed)
                 guard let currentIndex = applications.firstIndex(where: { $0.id == applicationID }) else { throw CancellationError() }
                 environments.append(WindowsEnvironment(
                     id: managed.id,
@@ -4270,13 +4351,7 @@ final class BorealStore {
                 applications[currentIndex].lastErrorDetail = nil
                 save()
                 await refreshCompatibility(for: applicationID)
-                if applications.allSatisfy({ $0.environmentID != oldEnvironmentID }),
-                   let oldRecord = environment(id: oldEnvironmentID),
-                   let oldManaged = managedEnvironment(from: oldRecord) {
-                    try? await services.environmentManager.remove(oldManaged)
-                    environments.removeAll { $0.id == oldEnvironmentID }
-                    save()
-                }
+                try? await removeReplacedEnvironment(oldEnvironmentID)
                 if launchWhenReady {
                     await toggleRunningAsync(applicationID)
                 }
@@ -6863,8 +6938,11 @@ final class BorealStore {
             guard let self else { return }
             var replacement: ManagedBorealEnvironment?
             do {
+                updateEnvironmentPreparation("Backing up save data…", fraction: 0.05, key: key, token: token)
+                try await backUpSavesBeforeRemovingPrefix(for: applicationID, trigger: .beforeEnvironmentRebuild)
                 updateEnvironmentPreparation("Validating \(engine.displayName)…", fraction: 0.1, key: key, token: token)
-                let compatibilityIntent = resolvedProfileOverride ?? compatibilityProfile(for: applications[appIndex])
+                guard let applicationSnapshot = application(id: applicationID) else { throw CancellationError() }
+                let compatibilityIntent = resolvedProfileOverride ?? compatibilityProfile(for: applicationSnapshot)
                 let gameProfile = GameGraphicsProfiles.profile(provider: provider, externalID: externalID)
                 let currentArchitecture = WindowsExecutableArchitecture.inspect(currentExecutable)
                 let analysisRoot = installedLocation(for: game) ?? currentExecutable.deletingLastPathComponent()
@@ -6925,6 +7003,8 @@ final class BorealStore {
                 try validatePrefixSelection(compatibilityIntent, executableArchitecture: launchArchitecture, runtime: runtime)
                 let validation = try await services.environmentManager.validate(managed)
                 guard validation.isReady else { throw EnvironmentManagerError.validationFailed(validation) }
+                updateEnvironmentPreparation("Moving save data…", fraction: 0.9, key: key, token: token)
+                try await migrateSaves(for: applicationID, from: oldEnvironmentID, to: managed)
                 guard storeOperationTokens[key] == token,
                       let currentIndex = applications.firstIndex(where: { $0.id == applicationID }) else {
                     throw CancellationError()
@@ -6960,16 +7040,10 @@ final class BorealStore {
                     await toggleRunningAsync(applicationID)
                 }
 
-                if applications.allSatisfy({ $0.environmentID != oldEnvironmentID }),
-                   let oldRecord = environment(id: oldEnvironmentID),
-                   let oldManaged = managedEnvironment(from: oldRecord) {
-                    do {
-                        try await services.environmentManager.remove(oldManaged)
-                        environments.removeAll { $0.id == oldEnvironmentID }
-                        save()
-                    } catch {
-                        present(error, title: "The previous environment couldn’t be removed", stage: "Cleaning up after the successful runtime migration")
-                    }
+                do {
+                    try await removeReplacedEnvironment(oldEnvironmentID)
+                } catch {
+                    present(error, title: "The previous environment couldn’t be removed", stage: "Cleaning up after the successful runtime migration")
                 }
             } catch is CancellationError {
                 if let replacement { try? await services.environmentManager.remove(replacement) }
@@ -7151,6 +7225,10 @@ final class BorealStore {
         Task {
             guard applications(in: id).isEmpty else {
                 presentedIssue = BorealIssue(title: "Environment couldn’t be removed", stage: "It still contains applications.", recovery: "Remove those applications first, then try again.", technicalDetails: "Environment ID: \(id.uuidString)")
+                return
+            }
+            guard !environmentHoldsInstalledFiles(id) else {
+                presentedIssue = BorealIssue(title: "Environment couldn’t be removed", stage: "A game is installed inside this environment.", recovery: "Remove that game first, then try again.", technicalDetails: "Environment ID: \(id.uuidString)")
                 return
             }
             do {
@@ -8735,7 +8813,7 @@ final class BorealStore {
                 }
             }
             if !app.isInstallerOnly {
-                _ = try? await createSaveBackup(for: id, trigger: .beforeUninstall)
+                try await backUpSavesBeforeRemovingPrefix(for: id, trigger: .beforeUninstall)
                 if let record = environment(id: app.environmentID),
                    let managed = managedEnvironment(from: record),
                    FileManager.default.fileExists(atPath: managed.rootURL.appending(path: "environment.json").path) {
@@ -9213,8 +9291,8 @@ final class BorealStore {
               GameGraphicsProfiles.profile(for: applications[index])?.enforcedBackend == nil,
               let resolvedLogURL = logURL ?? performanceLogURLs[appID],
               !automaticRendererFallbackLogURLs.contains(resolvedLogURL),
-              let logData = try? Data(contentsOf: resolvedLogURL),
-              let stderr = String(data: logData, encoding: .utf8) else { return false }
+              let logData = try? Data(contentsOf: resolvedLogURL) else { return false }
+        let stderr = String(decoding: logData, as: UTF8.self)
         let failedBackend = lastLaunchPlans[appID]?.graphicsStack?.backend ?? report.selected.stack.backend
         guard !(graphicsAttempts[appID] ?? []).contains(failedBackend),
               RendererLaunchFailureDetector.isInitializationFailure(

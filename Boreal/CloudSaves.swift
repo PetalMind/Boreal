@@ -47,6 +47,31 @@ nonisolated struct CloudSaveFile: Codable, Hashable, Identifiable, Sendable {
     var id: String { relativePath }
 }
 
+/// Identifies the folder a manifest describes. The prefix token lives inside
+/// the prefix, so a rebuilt environment never matches the one it replaced even
+/// when both use the same path.
+nonisolated struct CloudSaveLocationIdentity: Codable, Hashable, Sendable {
+    let windowsPath: String
+    let prefixToken: String?
+
+    init(windowsPath: String, prefixToken: String?) {
+        self.windowsPath = windowsPath.lowercased()
+        self.prefixToken = prefixToken
+    }
+
+    init(windowsPath: String, prefixURL: URL, fileManager: FileManager = .default) {
+        self.init(windowsPath: windowsPath, prefixToken: Self.token(for: prefixURL, fileManager: fileManager))
+    }
+
+    private static func token(for prefixURL: URL, fileManager: FileManager) -> String? {
+        let url = prefixURL.appending(path: ".boreal-prefix-id")
+        if let value = try? String(contentsOf: url, encoding: .utf8), UUID(uuidString: value) != nil { return value }
+        guard fileManager.fileExists(atPath: prefixURL.path) else { return nil }
+        let value = UUID().uuidString
+        return (try? Data(value.utf8).write(to: url, options: .atomic)) == nil ? nil : value
+    }
+}
+
 nonisolated struct CloudSaveManifest: Codable, Hashable, Sendable {
     let schemaVersion: Int
     /// The provider product this manifest belongs to. Legacy manifests may not
@@ -57,6 +82,9 @@ nonisolated struct CloudSaveManifest: Codable, Hashable, Sendable {
     /// manifest has been written atomically.
     let lastSuccessfulSync: Date?
     let generation: Int
+    /// The Windows location and Wine prefix the files were synchronized with.
+    /// Deletions may only be derived from a manifest of the same location.
+    let location: CloudSaveLocationIdentity?
     let files: [String: CloudSaveFile]
 
     init(
@@ -65,6 +93,7 @@ nonisolated struct CloudSaveManifest: Codable, Hashable, Sendable {
         generatedAt: Date = .now,
         lastSuccessfulSync: Date? = nil,
         generation: Int = 0,
+        location: CloudSaveLocationIdentity? = nil,
         files: [String: CloudSaveFile]
     ) {
         self.schemaVersion = schemaVersion
@@ -72,11 +101,12 @@ nonisolated struct CloudSaveManifest: Codable, Hashable, Sendable {
         self.generatedAt = generatedAt
         self.lastSuccessfulSync = lastSuccessfulSync
         self.generation = max(0, generation)
+        self.location = location
         self.files = files
     }
 
     private enum CodingKeys: String, CodingKey {
-        case schemaVersion, productID, generatedAt, lastSuccessfulSync, generation, files
+        case schemaVersion, productID, generatedAt, lastSuccessfulSync, generation, location, files
     }
 
     init(from decoder: Decoder) throws {
@@ -86,6 +116,7 @@ nonisolated struct CloudSaveManifest: Codable, Hashable, Sendable {
         generatedAt = try values.decode(Date.self, forKey: .generatedAt)
         lastSuccessfulSync = try values.decodeIfPresent(Date.self, forKey: .lastSuccessfulSync)
         generation = max(0, try values.decodeIfPresent(Int.self, forKey: .generation) ?? 0)
+        location = try values.decodeIfPresent(CloudSaveLocationIdentity.self, forKey: .location)
         files = try values.decode([String: CloudSaveFile].self, forKey: .files)
     }
 }
@@ -255,6 +286,7 @@ nonisolated struct CloudSaveRequest: Sendable {
     let game: StoreLibraryGame
     let localDirectory: URL?
     let path: CloudSavePathResolution?
+    var location: CloudSaveLocationIdentity?
     let namespace: String
 }
 
@@ -532,8 +564,10 @@ nonisolated enum GOGCloudCompression {
     }
 
     private static func tryDecodeZlib(_ input: Data) -> Data? {
+        // DEFLATE cannot expand data more than about 1032 times.
+        let limit = input.count * 1_040 + 64
         var capacity = max(64, input.count * 4)
-        for _ in 0..<8 {
+        while true {
             var output = [UInt8](repeating: 0, count: capacity)
             let count = input.withUnsafeBytes { source in
                 compression_decode_buffer(
@@ -545,10 +579,12 @@ nonisolated enum GOGCloudCompression {
                     COMPRESSION_ZLIB
                 )
             }
-            if count > 0 { return Data(output.prefix(count)) }
-            capacity *= 2
+            if count == 0 { return nil }
+            // A completely filled buffer means the output was cut off.
+            if count < capacity { return Data(output.prefix(count)) }
+            guard capacity < limit else { return nil }
+            capacity = min(capacity * 4, limit)
         }
-        return nil
     }
 
     private static func streamDecodeZlib(_ input: Data) -> Data? {
@@ -576,8 +612,8 @@ nonisolated enum GOGCloudCompression {
                 let produced = buffer.count - stream.dst_size
                 if produced > 0 { output.append(contentsOf: buffer.prefix(produced)) }
                 if status == COMPRESSION_STATUS_END { return output }
-                if status == COMPRESSION_STATUS_ERROR { return output.isEmpty ? nil : output }
-                if stream.src_size == 0 && produced == 0 { return output.isEmpty ? nil : output }
+                if status == COMPRESSION_STATUS_ERROR { return nil }
+                if stream.src_size == 0 && produced == 0 { return nil }
             }
         }
     }
@@ -702,10 +738,10 @@ actor CloudSaveCoordinator {
         guard let provider else { throw CloudSaveError.providerUnavailable }
         guard provider.provider == request.game.provider else { throw CloudSaveError.providerUnavailable }
         guard isSafeManifestComponent(request.game.externalID) else { throw CloudSaveError.invalidConfiguration }
-        let remote = try await provider.remoteManifest(for: request.game, namespace: request.namespace)
-        let local = try localManifest(at: request.localDirectory)
+        let remote = try await remoteManifest(from: provider, for: request)
         let base = loadManifest(for: request.game)
-        let decision = classify(local: local.files, remote: remote.files, base: base?.files)
+        let local = try localManifest(at: request.localDirectory, spelledLike: [remote, base]).manifest
+        let decision = classify(local: local.files, remote: remote.files, base: base, location: request.location)
         let state: CloudSaveSyncState
         if request.localDirectory == nil {
             state = .needsConfiguration
@@ -748,10 +784,11 @@ actor CloudSaveCoordinator {
             throw CloudSaveError.invalidConfiguration
         }
 
-        let local = try localManifest(at: localDirectory)
-        let remote = try await provider.remoteManifest(for: request.game, namespace: request.namespace)
+        let remote = try await remoteManifest(from: provider, for: request)
         let base = loadManifest(for: request.game)
-        let decision = classify(local: local.files, remote: remote.files, base: base?.files)
+        let scan = try localManifest(at: localDirectory, spelledLike: [remote, base])
+        let local = scan.manifest
+        let decision = classify(local: local.files, remote: remote.files, base: base, location: request.location)
         if direction == .automatic, case .conflict = decision {
             throw CloudSaveError.conflict(local: summary(local), cloud: summary(remote))
         }
@@ -793,9 +830,39 @@ actor CloudSaveCoordinator {
             localPathsToDelete = []
         }
 
+        // Download everything before changing either side, so a connection that
+        // drops halfway leaves the saves as they were.
+        let staging = manifestRootURL.appending(path: ".staging-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? fileManager.removeItem(at: staging) }
+        var stagedDownloads: [(file: CloudSaveFile, source: URL, destination: URL)] = []
+        for file in filesToDownload {
+            let destination = try safeLocalChild(scan.paths[file.relativePath] ?? file.relativePath, root: localDirectory)
+            let source = staging.appending(path: "\(stagedDownloads.count)")
+            try await provider.download(file, for: request.game, namespace: request.namespace, to: source)
+            let data: Data
+            do { data = try Data(contentsOf: source) } catch { throw CloudSaveError.transferFailed(error.localizedDescription) }
+            expectedLocalHashes[file.relativePath] = Self.sha256(data)
+            stagedDownloads.append((file, source, destination))
+        }
+
+        // Each finished upload is recorded at once. Without this, a retry after
+        // an interrupted sync would mistake Boreal's own upload for a change
+        // made on another computer.
+        var progress = isTrusted(base, at: request.location) ? base?.files ?? [:] : [:]
+        func recordProgress() {
+            try? saveManifest(CloudSaveManifest(
+                productID: request.game.externalID,
+                generatedAt: base?.generatedAt ?? .now,
+                lastSuccessfulSync: base?.lastSuccessfulSync,
+                generation: base?.generation ?? 0,
+                location: request.location,
+                files: progress
+            ), for: request.game)
+        }
+
         var expectedUploadedHashes: [String: String] = [:]
         for file in filesToUpload {
-            let source = try safeLocalChild(file.relativePath, root: localDirectory)
+            let source = try safeLocalChild(scan.paths[file.relativePath] ?? file.relativePath, root: localDirectory)
             let uploadedProviderHash = try await provider.upload(
                 file: source,
                 relativePath: file.relativePath,
@@ -803,35 +870,35 @@ actor CloudSaveCoordinator {
                 for: request.game,
                 namespace: request.namespace
             )
+            expectedUnchangedRemoteFiles[file.relativePath] = nil
             if let uploadedProviderHash {
                 expectedUploadedHashes[file.relativePath] = uploadedProviderHash.lowercased()
+                var uploaded = file
+                uploaded.providerHash = uploadedProviderHash.lowercased()
+                progress[file.relativePath] = uploaded
+                // A manifest left by another location still identifies files
+                // that are equal on both sides; keep it until the sync is done.
+                if base == nil || isTrusted(base, at: request.location) { recordProgress() }
             }
-            expectedUnchangedRemoteFiles[file.relativePath] = nil
+        }
+        for download in stagedDownloads {
+            do {
+                try install(download.source, at: download.destination, modifiedAt: download.file.modifiedAt)
+            } catch {
+                throw CloudSaveError.transferFailed(error.localizedDescription)
+            }
+        }
+        for relativePath in localPathsToDelete {
+            let destination = try safeLocalChild(scan.paths[relativePath] ?? relativePath, root: localDirectory)
+            if fileManager.fileExists(atPath: destination.path) { try fileManager.removeItem(at: destination) }
+            expectedLocalHashes[relativePath] = nil
         }
         for file in remoteFilesToDelete {
             try await provider.delete(file, for: request.game, namespace: request.namespace)
             expectedUnchangedRemoteFiles[file.relativePath] = nil
         }
-        for file in filesToDownload {
-            let destination = try safeLocalChild(file.relativePath, root: localDirectory)
-            try await provider.download(file, for: request.game, namespace: request.namespace, to: destination)
-            let downloadedData: Data
-            do {
-                downloadedData = try Data(contentsOf: destination)
-            } catch {
-                throw CloudSaveError.transferFailed(error.localizedDescription)
-            }
-            expectedLocalHashes[file.relativePath] = SHA256.hash(data: downloadedData)
-                .map { String(format: "%02x", $0) }
-                .joined()
-        }
-        for relativePath in localPathsToDelete {
-            let destination = try safeLocalChild(relativePath, root: localDirectory)
-            if fileManager.fileExists(atPath: destination.path) { try fileManager.removeItem(at: destination) }
-            expectedLocalHashes[relativePath] = nil
-        }
-        let finalLocal = try localManifest(at: localDirectory)
-        let finalRemote = try await provider.remoteManifest(for: request.game, namespace: request.namespace)
+        let finalRemote = try await remoteManifest(from: provider, for: request)
+        let finalLocal = try localManifest(at: localDirectory, spelledLike: [finalRemote]).manifest
         guard Set(expectedLocalHashes.keys) == Set(finalLocal.files.keys) else {
             throw CloudSaveError.transferFailed("The local save files changed during synchronization.")
         }
@@ -840,7 +907,7 @@ actor CloudSaveCoordinator {
                 throw CloudSaveError.transferFailed("The local save changed during synchronization: \(path)")
             }
         }
-        guard finalLocal.files.keys == finalRemote.files.keys else {
+        guard Set(finalLocal.files.keys) == Set(finalRemote.files.keys) else {
             throw CloudSaveError.transferFailed("The local and remote file lists did not converge after synchronization.")
         }
         for (path, expectedHash) in expectedUploadedHashes {
@@ -865,6 +932,7 @@ actor CloudSaveCoordinator {
             productID: request.game.externalID,
             lastSuccessfulSync: .now,
             generation: (base?.generation ?? 0) + 1,
+            location: request.location,
             files: finalFiles
         )
         try saveManifest(final, for: request.game)
@@ -898,33 +966,30 @@ actor CloudSaveCoordinator {
         }
     }
 
+    /// A manifest without a location was written by an earlier version of Boreal.
+    private func isTrusted(_ base: CloudSaveManifest?, at location: CloudSaveLocationIdentity?) -> Bool {
+        guard let base else { return false }
+        guard let recorded = base.location else { return true }
+        guard let location, location.prefixToken != nil else { return false }
+        return recorded == location
+    }
+
     private func classify(
         local: [String: CloudSaveFile],
         remote: [String: CloudSaveFile],
-        base: [String: CloudSaveFile]?
+        base manifest: CloudSaveManifest?,
+        location: CloudSaveLocationIdentity?
     ) -> Decision {
-        if base == nil {
-            if local.isEmpty, remote.isEmpty { return .none }
-            if local.isEmpty {
-                return .merge(upload: [], download: remote.values.sorted { $0.relativePath < $1.relativePath }, deleteRemote: [], deleteLocal: [])
-            }
-            if remote.isEmpty {
-                return .merge(upload: local.values.sorted { $0.relativePath < $1.relativePath }, download: [], deleteRemote: [], deleteLocal: [])
-            }
-            return .conflict
+        guard let manifest, isTrusted(manifest, at: location) else {
+            return classifyFirstSync(local: local, remote: remote, previous: manifest, location: location)
         }
-        let base = base!
+        let base = manifest.files
 
-        // An empty local directory is ambiguous: it can be a wrong path, an
-        // unmounted prefix, or a failed save scan. Never turn that observation
-        // into a destructive "delete everything in the cloud" operation.
-        // Explicit useLocal still remains available when the user confirms it.
-        if local.isEmpty,
-           !base.isEmpty,
-           remote.keys == base.keys,
-           base.keys.allSatisfy({ sameRemote(remote[$0], base[$0]) }) {
-            return .conflict
-        }
+        // An empty side is ambiguous: it can be a wrong path, an unmounted
+        // prefix, a failed scan or an outage. Never turn that observation into
+        // a destructive "delete everything on the other side" operation.
+        // Explicit directions remain available when the user confirms them.
+        if !base.isEmpty, local.isEmpty != remote.isEmpty { return .conflict }
 
         var upload: [CloudSaveFile] = []
         var download: [CloudSaveFile] = []
@@ -932,27 +997,71 @@ actor CloudSaveCoordinator {
         var deleteLocal: [String] = []
         var hasOverlappingChanges = false
 
-        for path in Set(local.keys).union(remote.keys).union(base.keys) {
+        for path in Set(local.keys).union(remote.keys).union(base.keys).sorted() {
             let localFile = local[path]
             let remoteFile = remote[path]
             let baseFile = base[path]
             let changedLocal = !sameLocal(localFile, baseFile)
             let changedRemote = !sameRemote(remoteFile, baseFile)
             if changedLocal && changedRemote {
-                hasOverlappingChanges = true
+                if localFile != nil || remoteFile != nil { hasOverlappingChanges = true }
                 continue
             }
             if changedLocal {
                 if let localFile { upload.append(localFile) } else if let remoteFile { deleteRemote.append(remoteFile) }
             } else if changedRemote {
                 if let remoteFile { download.append(remoteFile) } else { deleteLocal.append(path) }
-            } else if baseFile == nil {
-                if let localFile { upload.append(localFile) } else if let remoteFile { download.append(remoteFile) }
             }
         }
         if hasOverlappingChanges { return .conflict }
+        // Games replace rotating autosaves, so deletions matched by new files
+        // are normal. Losing most files without replacement is not.
+        if isMassDeletion(deleteRemote.count, additions: upload.filter { base[$0.relativePath] == nil }.count, of: base.count)
+            || isMassDeletion(deleteLocal.count, additions: download.filter { base[$0.relativePath] == nil }.count, of: base.count) {
+            return .conflict
+        }
         if upload.isEmpty && deleteRemote.isEmpty && download.isEmpty && deleteLocal.isEmpty { return .none }
         return .merge(upload: upload, download: download, deleteRemote: deleteRemote, deleteLocal: deleteLocal)
+    }
+
+    private func isMassDeletion(_ deletions: Int, additions: Int, of total: Int) -> Bool {
+        deletions >= 3 && deletions * 2 > total && additions < deletions
+    }
+
+    /// Nothing is known to have been synchronized with this folder, so a file
+    /// missing on one side was never "deleted" there.
+    private func classifyFirstSync(
+        local: [String: CloudSaveFile],
+        remote: [String: CloudSaveFile],
+        previous: CloudSaveManifest?,
+        location: CloudSaveLocationIdentity?
+    ) -> Decision {
+        if local.isEmpty, remote.isEmpty { return .none }
+        if local.isEmpty {
+            return .merge(upload: [], download: remote.values.sorted { $0.relativePath < $1.relativePath }, deleteRemote: [], deleteLocal: [])
+        }
+        if remote.isEmpty {
+            return .merge(upload: local.values.sorted { $0.relativePath < $1.relativePath }, download: [], deleteRemote: [], deleteLocal: [])
+        }
+        // The same Windows folder in a rebuilt environment can be completed
+        // from both sides. Any other folder may belong to something else.
+        guard let previous, let location, previous.location?.windowsPath == location.windowsPath else { return .conflict }
+        var upload: [CloudSaveFile] = []
+        var download: [CloudSaveFile] = []
+        for path in Set(local.keys).union(remote.keys).sorted() {
+            switch (local[path], remote[path]) {
+            case (let localFile?, nil):
+                upload.append(localFile)
+            case (nil, let remoteFile?):
+                download.append(remoteFile)
+            case (let localFile?, let remoteFile?):
+                guard let known = previous.files[path], sameLocal(localFile, known) else { return .conflict }
+                if !sameRemote(remoteFile, known) { download.append(remoteFile) }
+            case (nil, nil):
+                break
+            }
+        }
+        return .merge(upload: upload, download: download, deleteRemote: [], deleteLocal: [])
     }
 
     private func sameLocal(_ lhs: CloudSaveFile?, _ rhs: CloudSaveFile?) -> Bool {
@@ -971,26 +1080,95 @@ actor CloudSaveCoordinator {
         }
     }
 
-    private func localManifest(at directory: URL?) throws -> CloudSaveManifest {
-        guard let directory else { return CloudSaveManifest(files: [:]) }
-        if !fileManager.fileExists(atPath: directory.path) { return CloudSaveManifest(files: [:]) }
-        guard (try? directory.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
+    private static func sha256(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Files created by macOS or by an interrupted transfer are not saves.
+    private static func isIgnored(_ relativePath: String) -> Bool {
+        relativePath.split(separator: "/").contains { component in
+            component == ".DS_Store" || component.hasPrefix("._") || component.contains(".boreal-download-")
+        }
+    }
+
+    private func remoteManifest(
+        from provider: any CloudSaveProvider,
+        for request: CloudSaveRequest
+    ) async throws -> CloudSaveManifest {
+        let manifest = try await provider.remoteManifest(for: request.game, namespace: request.namespace)
+        return CloudSaveManifest(
+            productID: manifest.productID,
+            generatedAt: manifest.generatedAt,
+            files: manifest.files.filter { !Self.isIgnored($0.key) }
+        )
+    }
+
+    private struct LocalScan {
+        let manifest: CloudSaveManifest
+        /// The path on disk for every manifest path.
+        let paths: [String: String]
+    }
+
+    /// Windows file names are case-insensitive. A file is listed under the
+    /// spelling used by `references`, so "Save1.sav" and "save1.sav" are never
+    /// treated as two saves.
+    private func localManifest(at directory: URL?, spelledLike references: [CloudSaveManifest?]) throws -> LocalScan {
+        guard let directory, fileManager.fileExists(atPath: directory.path) else {
+            return LocalScan(manifest: CloudSaveManifest(files: [:]), paths: [:])
+        }
+        let root = directory.standardizedFileURL.resolvingSymlinksInPath()
+        guard (try? root.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
               let enumerator = fileManager.enumerator(
-                at: directory,
+                at: root,
                 includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey],
-                options: [.skipsHiddenFiles]
+                options: []
               ) else { throw CloudSaveError.invalidConfiguration }
+        var spellings: [String: String] = [:]
+        for path in references.compactMap({ $0 }).flatMap(\.files.keys) where spellings[path.lowercased()] == nil {
+            spellings[path.lowercased()] = path
+        }
+        let known = Set(references.compactMap { $0 }.flatMap(\.files.keys))
         var files: [String: CloudSaveFile] = [:]
+        var paths: [String: String] = [:]
         for case let item as URL in enumerator {
             let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey])
             guard values.isRegularFile == true, values.isSymbolicLink != true else { continue }
-            let relative = String(item.standardizedFileURL.path.dropFirst(directory.standardizedFileURL.path.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            guard isSafeRelativePath(relative) else { throw CloudSaveError.unsafePath(relative) }
+            let onDisk = String(item.standardizedFileURL.path.dropFirst(root.path.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            guard !Self.isIgnored(onDisk) else { continue }
+            guard isSafeRelativePath(onDisk) else { throw CloudSaveError.unsafePath(onDisk) }
+            let relative = known.contains(onDisk) ? onDisk : spellings[onDisk.lowercased()] ?? onDisk
+            guard files[relative] == nil else {
+                throw CloudSaveError.transferFailed("Two save files differ only in letter case: \(onDisk)")
+            }
             let data = try Data(contentsOf: item)
-            let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-            files[relative] = CloudSaveFile(relativePath: relative, hash: hash, modifiedAt: values.contentModificationDate, sizeBytes: Int64(values.fileSize ?? data.count))
+            files[relative] = CloudSaveFile(
+                relativePath: relative,
+                hash: Self.sha256(data),
+                modifiedAt: values.contentModificationDate,
+                sizeBytes: Int64(values.fileSize ?? data.count)
+            )
+            paths[relative] = onDisk
         }
-        return CloudSaveManifest(files: files)
+        return LocalScan(manifest: CloudSaveManifest(files: files), paths: paths)
+    }
+
+    /// The staging folder can be on another volume than the prefix, so the file
+    /// is copied next to its destination first and then swapped in.
+    private func install(_ source: URL, at destination: URL, modifiedAt: Date?) throws {
+        let parent = destination.deletingLastPathComponent()
+        try fileManager.createDirectory(at: parent, withIntermediateDirectories: true)
+        let temporary = parent.appending(path: ".\(destination.lastPathComponent).boreal-download-\(UUID().uuidString)")
+        do {
+            try fileManager.copyItem(at: source, to: temporary)
+            // Atomic, and replaces an existing file of the same name.
+            guard rename(temporary.path, destination.path) == 0 else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+        } catch {
+            try? fileManager.removeItem(at: temporary)
+            throw error
+        }
+        if let modifiedAt { try? fileManager.setAttributes([.modificationDate: modifiedAt], ofItemAtPath: destination.path) }
     }
 
     private func safeLocalChild(_ relativePath: String, root: URL) throws -> URL {

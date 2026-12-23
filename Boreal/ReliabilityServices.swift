@@ -1307,10 +1307,8 @@ actor EnvironmentSnapshotManager {
     ) async throws -> EnvironmentSnapshot {
         guard fileManager.fileExists(atPath: environment.rootURL.path) else { throw SnapshotError.sourceMissing }
         let sourceSize = allocatedSize(of: environment.rootURL)
-        let volumeValues = try? snapshotsRootURL.deletingLastPathComponent().resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         if let sourceSize,
-           let volumeValues,
-           let available = volumeValues.volumeAvailableCapacityForImportantUsage,
+           let available = GameStorage.availableCapacity(at: snapshotsRootURL.deletingLastPathComponent()),
            available < sourceSize {
             throw SnapshotError.insufficientSpace
         }
@@ -1655,6 +1653,11 @@ nonisolated struct GameSaveBackup: Codable, Identifiable, Hashable, Sendable {
     let sizeBytes: Int64
     let trigger: SaveBackupTrigger
     let traceID: OperationTraceID
+    /// Identifies a store game across installations. Reinstalling a game
+    /// creates a new application, which must still find its old backups.
+    let gameKey: String?
+    /// The installation folder at the time of the backup.
+    let installationPath: String?
 
     init(
         schemaVersion: Int = BorealStorageSchema.current,
@@ -1665,8 +1668,12 @@ nonisolated struct GameSaveBackup: Codable, Identifiable, Hashable, Sendable {
         archiveURL: URL,
         sizeBytes: Int64,
         trigger: SaveBackupTrigger,
-        traceID: OperationTraceID
+        traceID: OperationTraceID,
+        gameKey: String? = nil,
+        installationPath: String? = nil
     ) {
+        self.gameKey = gameKey
+        self.installationPath = installationPath
         self.schemaVersion = schemaVersion
         self.id = id
         self.applicationID = applicationID
@@ -1680,6 +1687,7 @@ nonisolated struct GameSaveBackup: Codable, Identifiable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, id, applicationID, createdAt, sourcePaths, archiveURL, sizeBytes, trigger, traceID
+        case gameKey, installationPath
     }
 
     init(from decoder: Decoder) throws {
@@ -1696,10 +1704,14 @@ nonisolated struct GameSaveBackup: Codable, Identifiable, Hashable, Sendable {
         sizeBytes = try values.decodeIfPresent(Int64.self, forKey: .sizeBytes) ?? 0
         trigger = try values.decodeIfPresent(SaveBackupTrigger.self, forKey: .trigger) ?? .manual
         traceID = try values.decodeIfPresent(OperationTraceID.self, forKey: .traceID) ?? OperationTraceID()
+        gameKey = try values.decodeIfPresent(String.self, forKey: .gameKey)
+        installationPath = try values.decodeIfPresent(String.self, forKey: .installationPath)
     }
 
     func encode(to encoder: Encoder) throws {
         var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encodeIfPresent(gameKey, forKey: .gameKey)
+        try values.encodeIfPresent(installationPath, forKey: .installationPath)
         try values.encode(schemaVersion, forKey: .schemaVersion)
         try values.encode(id, forKey: .id)
         try values.encode(applicationID, forKey: .applicationID)
@@ -1716,9 +1728,13 @@ nonisolated enum SaveManagerError: LocalizedError, Sendable {
     case noSaveData
     case invalidBackup
     case restoreFailed
+    case backupRequired(String)
+    case gameIsRunning
 
     var errorDescription: String? {
         switch self {
+        case .backupRequired(let detail): "Boreal couldn’t back up the save data, so nothing was removed. \(detail)"
+        case .gameIsRunning: "Quit the game before restoring its save data."
         case .noSaveData: "No existing save data was found at the selected locations."
         case .invalidBackup: "The save backup is incomplete or outside Boreal's backup directory."
         case .restoreFailed: "The save backup could not be restored safely."
@@ -1777,7 +1793,9 @@ actor GameSaveManager {
         applicationID: UUID,
         locations: [URL],
         trigger: SaveBackupTrigger,
-        traceID: OperationTraceID = OperationTraceID()
+        traceID: OperationTraceID = OperationTraceID(),
+        gameKey: String? = nil,
+        installationURL: URL? = nil
     ) throws -> GameSaveBackup {
         let existing = locations.filter { fileManager.fileExists(atPath: $0.path) }
         guard !existing.isEmpty else { throw SaveManagerError.noSaveData }
@@ -1795,7 +1813,7 @@ actor GameSaveManager {
             }
             let paths = existing.map(\.path)
             let size = allocatedSize(of: staging)
-            let backup = GameSaveBackup(id: id, applicationID: applicationID, createdAt: .now, sourcePaths: paths, archiveURL: archiveURL, sizeBytes: size, trigger: trigger, traceID: traceID)
+            let backup = GameSaveBackup(id: id, applicationID: applicationID, createdAt: .now, sourcePaths: paths, archiveURL: archiveURL, sizeBytes: size, trigger: trigger, traceID: traceID, gameKey: gameKey, installationPath: installationURL?.standardizedFileURL.path)
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             try encoder.encode(backup).write(to: staging.appending(path: "backup.json"), options: .atomic)
@@ -1807,7 +1825,44 @@ actor GameSaveManager {
         }
     }
 
-    func restore(_ backup: GameSaveBackup, allowedRoots: [URL] = []) throws {
+    /// Restores to the current prefix and installation, which can differ from
+    /// the ones the backup was made of after a rebuild or a reinstallation.
+    func restore(_ backup: GameSaveBackup, prefixURL: URL?, installationURL: URL?) throws {
+        let destinations = try backup.sourcePaths.map { path in
+            guard let destination = currentDestination(
+                for: path, backup: backup, prefixURL: prefixURL, installationURL: installationURL
+            ) else { throw SaveManagerError.invalidBackup }
+            return destination
+        }
+        try restore(backup, to: destinations)
+    }
+
+    func restore(_ backup: GameSaveBackup) throws {
+        try restore(backup, to: backup.sourcePaths.map { URL(fileURLWithPath: $0) })
+    }
+
+    private func currentDestination(
+        for path: String, backup: GameSaveBackup, prefixURL: URL?, installationURL: URL?
+    ) -> URL? {
+        let recorded = URL(fileURLWithPath: path).standardizedFileURL
+        guard path.hasPrefix("/"), !path.split(separator: "/").contains("..") else { return nil }
+        for root in [prefixURL, installationURL].compactMap({ $0 }) where isWithin(recorded, root: root) { return recorded }
+        if let prefixURL, let drive = path.range(of: "/drive_c/") {
+            var components = path[drive.upperBound...].split(separator: "/").map(String.init)
+            if components.count > 1, components[0].lowercased() == "users" {
+                components[1] = PrefixSaveMigrator.userName(for: components[1], in: prefixURL, fileManager: fileManager)
+            }
+            guard !components.isEmpty else { return nil }
+            return prefixURL.appending(path: "drive_c").appending(path: components.joined(separator: "/")).standardizedFileURL
+        }
+        if let installationURL, let oldRoot = backup.installationPath.map({ URL(fileURLWithPath: $0) }), isWithin(recorded, root: oldRoot) {
+            let relative = relativePath(recorded, from: oldRoot)
+            return relative.isEmpty ? nil : installationURL.appending(path: relative).standardizedFileURL
+        }
+        return nil
+    }
+
+    private func restore(_ backup: GameSaveBackup, to destinations: [URL]) throws {
         let root = supportURL.appending(path: "SaveBackups").standardizedFileURL
         guard backup.archiveURL.standardizedFileURL.path.hasPrefix(root.path + "/"),
               fileManager.fileExists(atPath: backup.archiveURL.appending(path: "Sources").path) else { throw SaveManagerError.invalidBackup }
@@ -1817,20 +1872,16 @@ actor GameSaveManager {
         var staged: [URL] = []
         var displaced: [(destination: URL, previous: URL)] = []
         do {
-            for (source, destinationPath) in zip(sources, backup.sourcePaths) {
-                let destination = URL(fileURLWithPath: destinationPath)
-                guard !destinationPath.isEmpty,
-                      destination.isFileURL,
-                      allowedRoots.isEmpty || allowedRoots.contains(where: { isWithin(destination, root: $0) }) else {
-                    throw SaveManagerError.invalidBackup
-                }
+            for (source, destination) in zip(sources, destinations) {
+                try fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
                 let suffix = UUID().uuidString
                 let staging = destination.deletingLastPathComponent().appending(path: ".\(destination.lastPathComponent).boreal-restore-\(suffix)")
                 let previous = destination.deletingLastPathComponent().appending(path: ".\(destination.lastPathComponent).boreal-previous-\(suffix)")
                 try fileManager.copyItem(at: source, to: staging)
                 staged.append(staging)
                 displaced.append((destination, previous))
-                if fileManager.fileExists(atPath: destination.path) { try fileManager.moveItem(at: destination, to: previous) }
+                // Not fileExists: a dangling folder link has to be moved aside too.
+                if try FileEntryKind.inspect(destination) != .missing { try fileManager.moveItem(at: destination, to: previous) }
                 try fileManager.moveItem(at: staging, to: destination)
             }
             for previous in displaced { try? fileManager.removeItem(at: previous.previous) }
@@ -1838,7 +1889,7 @@ actor GameSaveManager {
         } catch {
             for staging in staged { try? fileManager.removeItem(at: staging) }
             for pair in displaced.reversed() {
-                if fileManager.fileExists(atPath: pair.previous.path) {
+                if (try? FileEntryKind.inspect(pair.previous)) != .missing {
                     try? fileManager.removeItem(at: pair.destination)
                     try? fileManager.moveItem(at: pair.previous, to: pair.destination)
                 }
@@ -1847,13 +1898,23 @@ actor GameSaveManager {
         }
     }
 
-    func backups(for applicationID: UUID) -> [GameSaveBackup] {
-        let root = supportURL.appending(path: "SaveBackups/\(applicationID.uuidString)", directoryHint: .isDirectory)
+    func backups(for applicationID: UUID, gameKey: String? = nil) -> [GameSaveBackup] {
+        let root = supportURL.appending(path: "SaveBackups", directoryHint: .isDirectory)
+        var result = backups(in: root.appending(path: applicationID.uuidString, directoryHint: .isDirectory))
+        if let gameKey, let owners = try? fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+            for owner in owners where owner.lastPathComponent != applicationID.uuidString {
+                result += backups(in: owner).filter { $0.gameKey == gameKey }
+            }
+        }
+        return result.sorted { $0.createdAt > $1.createdAt }
+    }
+
+    private func backups(in root: URL) -> [GameSaveBackup] {
         guard let folders = try? fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else { return [] }
         return folders.compactMap { folder in
             guard let data = try? Data(contentsOf: folder.appending(path: "backup.json")) else { return nil }
             return try? JSONDecoder().decode(GameSaveBackup.self, from: data)
-        }.sorted { $0.createdAt > $1.createdAt }
+        }
     }
 
     func prune(
@@ -1862,16 +1923,21 @@ actor GameSaveManager {
         now: Date = .now,
         calendar: Calendar = .autoupdatingCurrent
     ) throws -> [UUID] {
-        let all = backups(for: applicationID)
+        // Only backups Boreal makes on its own around every session are thinned
+        // out. Frequent cloud syncs must not push out a manual backup or the
+        // last copy made before a rebuild or an uninstallation.
+        let all = backups(for: applicationID).filter { $0.trigger == .beforeCloudSaveSync || $0.trigger == .afterGameExit }
         var keep = Set(all.prefix(max(0, policy.keepLast)).map(\.id))
         let dailyCutoff = calendar.date(byAdding: .day, value: -policy.keepDailyDays, to: now) ?? now
         let weeklyCutoff = calendar.date(byAdding: .weekOfYear, value: -policy.keepWeeklyWeeks, to: now) ?? now
-        for backup in all where backup.createdAt >= dailyCutoff { keep.insert(backup.id) }
+        // `all` is sorted newest first, so the first one of a period is its latest.
+        var days: Set<DateComponents> = []
+        for backup in all where backup.createdAt >= dailyCutoff {
+            if days.insert(calendar.dateComponents([.year, .month, .day], from: backup.createdAt)).inserted { keep.insert(backup.id) }
+        }
+        var weeks: Set<DateComponents> = []
         for backup in all where backup.createdAt >= weeklyCutoff {
-            let week = calendar.component(.weekOfYear, from: backup.createdAt)
-            if !all.contains(where: { $0.id != backup.id && $0.createdAt > backup.createdAt && calendar.component(.weekOfYear, from: $0.createdAt) == week }) {
-                keep.insert(backup.id)
-            }
+            if weeks.insert(calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: backup.createdAt)).inserted { keep.insert(backup.id) }
         }
         var removed: [UUID] = []
         for backup in all where !keep.contains(backup.id) {
