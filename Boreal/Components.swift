@@ -64,6 +64,9 @@ struct FavoriteButton: View {
             .frame(width: 34, height: 34)
             .padding(5)
             .shadow(color: .black.opacity(0.7), radius: 3)
+            .overlay {
+                if !reduceMotion { BorealBurstRing(color: favoriteColor, trigger: isFavorite) }
+            }
         }
         .buttonStyle(FavoriteFeedbackStyle())
         .focused($isFocused)
@@ -86,8 +89,8 @@ private struct FavoriteFeedbackStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let motion = BorealMotionEnvironment(reduceMotion: reduceMotion)
         configuration.label
-            .scaleEffect(motion.interactionScale(isPressed: configuration.isPressed))
-            .animation(motion.instant, value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.86 : 1)
+            .animation(motion.lift, value: configuration.isPressed)
     }
 }
 
@@ -222,7 +225,9 @@ struct GameArtworkView: View {
     var displayMode: ArtworkDisplayMode = .automatic
     var showsChrome = true
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var remoteImage: NSImage?
+    @State private var remoteImageSource: [URL] = []
     @State private var remoteLoadFinished = false
 
     var body: some View {
@@ -256,9 +261,9 @@ struct GameArtworkView: View {
 
     @ViewBuilder private var content: some View {
         if let image = localImage ?? remoteImage {
-            renderedArtwork(image)
+            renderedArtwork(image).transition(.opacity)
         } else if !remoteURLs.isEmpty && !remoteLoadFinished {
-            placeholder.overlay { BorealArtworkLoadingIndicator() }
+            loadingPlaceholder
         } else {
             placeholder.overlay {
                 if !remoteURLs.isEmpty {
@@ -329,7 +334,13 @@ struct GameArtworkView: View {
     }
 
     private var remoteArtworkTaskID: String {
-        remoteURLs.map(\.absoluteString).joined(separator: "|")
+        remoteURLs.map(\.absoluteString).joined(separator: "|") + "@\(remotePixelSize)"
+    }
+
+    /// Covers are decoded at the size a Retina screen can show. Wide artwork
+    /// fills whole pages and keeps the full resolution.
+    private var remotePixelSize: Int {
+        kind == .cover && max(width, height) <= 400 ? 800 : 1600
     }
 
     private func resolvedDisplayMode(for image: NSImage) -> ArtworkDisplayMode {
@@ -355,21 +366,41 @@ struct GameArtworkView: View {
 
     @MainActor
     private func loadRemoteArtwork() async {
-        remoteImage = nil
-        remoteLoadFinished = false
-        guard localImage == nil, !remoteURLs.isEmpty else {
+        let urls = remoteURLs
+        // The same picture stays visible while a sharper copy loads or when a
+        // cover scrolls back into view.
+        if remoteImageSource != urls {
+            remoteImage = nil
+            remoteImageSource = urls
+        }
+        guard localImage == nil, !urls.isEmpty else {
             remoteLoadFinished = true
             return
         }
-        for url in remoteURLs {
-            let image = await BorealArtworkImagePipeline.shared.image(for: url, maxPixelSize: 1600)
+        if remoteImage == nil { remoteLoadFinished = false }
+        let startedAt = Date.now
+        for url in urls {
+            let image = await BorealArtworkImagePipeline.shared.image(for: url, maxPixelSize: remotePixelSize)
             guard !Task.isCancelled else { return }
             if let image {
-                remoteImage = image
+                // Pictures from the memory cache appear at once.
+                let isImmediate = remoteImage != nil || Date.now.timeIntervalSince(startedAt) < 0.08
+                withAnimation(isImmediate ? nil : BorealMotionEnvironment(reduceMotion: reduceMotion).artwork) {
+                    remoteImage = image
+                }
                 break
             }
         }
         remoteLoadFinished = true
+    }
+
+    private var loadingPlaceholder: some View {
+        BorealArtworkPlaceholder(symbolSize: 0, isLoading: true)
+            .overlay {
+                if reduceMotion { ProgressView().controlSize(.small) }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Loading artwork")
     }
 
     private var placeholder: some View {
@@ -377,14 +408,6 @@ struct GameArtworkView: View {
             title: min(width, height) >= 110 && kind == .cover ? game.name : nil,
             symbolSize: min(56, min(width, height) * 0.3)
         )
-    }
-}
-
-private struct BorealArtworkLoadingIndicator: View {
-    var body: some View {
-        ProgressView()
-            .controlSize(.small)
-            .accessibilityLabel("Loading artwork")
     }
 }
 

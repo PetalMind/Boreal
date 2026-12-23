@@ -34,6 +34,9 @@ struct BorealSidebarRow: View {
     let symbol: String
     var assetName: String?
     var count: Int?
+    /// The symbol answers when the number changes, for example a new download.
+    var bouncesOnChange = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var badgeText: Text? {
         guard let count, count > 0 else { return nil }
@@ -48,6 +51,7 @@ struct BorealSidebarRow: View {
                 BorealStoreMark(assetName: assetName)
             } else {
                 Image(systemName: symbol)
+                    .symbolEffect(.bounce, value: bouncesOnChange && !reduceMotion ? count ?? 0 : 0)
             }
         }
         .badge(badgeText)

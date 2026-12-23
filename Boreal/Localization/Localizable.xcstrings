@@ -4507,6 +4507,42 @@
         }
       }
     },
+    "Larger Covers" : {
+      "comment" : "View menu command that enlarges the library covers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Larger Covers"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Większe okładki"
+          }
+        }
+      }
+    },
+    "Smaller Covers" : {
+      "comment" : "View menu command that reduces the library covers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smaller Covers"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mniejsze okładki"
+          }
+        }
+      }
+    },
     "GTA SA DLSS input" : {
 
     },

@@ -14,6 +14,7 @@ struct InstallationSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let candidate: InstallCandidate
     let completion: (UUID) -> Void
+    @State private var celebratesSuccess = false
     @State private var showsDetails = false
     @State private var selectedAction: InstallerSheetAction = .install
     @State private var selectedRuntimeEngine: RuntimeEngine = .wine
@@ -239,9 +240,8 @@ struct InstallationSheet: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Text("\(installationPercentage)%")
-                        .font(.title2.bold().monospacedDigit())
-                        .contentTransition(.numericText())
+                    BorealPercentText(fraction: installationFraction)
+                        .font(.title2.bold())
                 }
                 ProgressView(value: installationFraction)
                     .progressViewStyle(BorealDownloadProgressStyle())
@@ -258,6 +258,10 @@ struct InstallationSheet: View {
                 systemImage: selectedAction == .runOnly ? "shippingbox.fill" : "checkmark.seal.fill"
             )
                 .foregroundStyle(.green)
+                .symbolEffect(.bounce, value: celebratesSuccess)
+                .symbolEffectsRemoved(reduceMotion)
+                .onAppear { celebratesSuccess = true }
+                .onDisappear { celebratesSuccess = false }
         case .failed:
             VStack(alignment: .leading, spacing: 12) {
                 if store.installation.rollbackCompleted {
@@ -394,10 +398,6 @@ struct InstallationSheet: View {
         guard let stage = store.installation.stage,
               let index = installationStages.firstIndex(of: stage) else { return 0 }
         return Double(index) / Double(max(installationStages.count - 1, 1))
-    }
-
-    private var installationPercentage: Int {
-        Int((installationFraction * 100).rounded())
     }
 
     private var title: String {

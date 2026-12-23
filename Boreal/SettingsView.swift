@@ -34,6 +34,8 @@ struct BorealSettingsView: View {
             }
         } detail: {
             settingsContent
+                .borealEntrance()
+                .id(selection ?? .general)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .navigationTitle(Text((selection ?? .general).title))
         }

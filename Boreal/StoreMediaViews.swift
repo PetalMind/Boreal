@@ -51,7 +51,7 @@ private struct GalleryScreenshotView: View {
 
     var body: some View {
         ZStack {
-            AsyncImage(url: url) { phase in
+            AsyncImage(url: url, transaction: Transaction(animation: BorealMotion.artwork)) { phase in
                 switch phase {
                 case .success(let image):
                     image
@@ -69,7 +69,7 @@ private struct GalleryScreenshotView: View {
             .overlay(Color(red: 0.015, green: 0.03, blue: 0.05).opacity(0.62))
             .overlay(Color.black.opacity(0.22))
 
-            AsyncImage(url: url) { phase in
+            AsyncImage(url: url, transaction: Transaction(animation: BorealMotion.artwork)) { phase in
                 switch phase {
                 case .success(let image):
                     image
@@ -98,7 +98,7 @@ struct StoreMediaThumbnail: View {
     var body: some View {
         ZStack {
             if let url = item.thumbnailURL {
-                AsyncImage(url: url) { phase in
+                AsyncImage(url: url, transaction: Transaction(animation: BorealMotion.artwork)) { phase in
                     switch phase {
                     case .success(let image):
                         image
@@ -157,6 +157,7 @@ struct StoreMediaViewer: View {
     }
 
     @State private var currentIndex: Int
+    @State private var movesForward = true
     @State private var player = AVPlayer()
     @State private var isPlaying = false
     @State private var showsImmersiveViewer = false
@@ -171,11 +172,12 @@ struct StoreMediaViewer: View {
     var body: some View {
         Group {
             if showsImmersiveViewer {
-                immersiveViewer
+                immersiveViewer.transition(.opacity)
             } else {
-                galleryContent
+                galleryContent.transition(.opacity)
             }
         }
+        .animation(motion.panel, value: showsImmersiveViewer)
         .preferredColorScheme(.dark)
         .background { gallerySurface }
         .onAppear(perform: preparePlayer)
@@ -310,7 +312,7 @@ struct StoreMediaViewer: View {
         ZStack {
             mediaContent
                 .id(currentItem.id)
-                .transition(.opacity)
+                .transition(mediaTransition)
 
             if selection.items.count > 1 {
                 HStack {
@@ -333,7 +335,7 @@ struct StoreMediaViewer: View {
         .frame(maxWidth: .infinity)
         .background(Color.black.opacity(0.25))
         .clipped()
-        .animation(motion.control, value: currentItem.id)
+        .animation(motion.panel, value: currentItem.id)
     }
 
     @ViewBuilder private var mediaContent: some View {
@@ -361,7 +363,7 @@ struct StoreMediaViewer: View {
 
     @ViewBuilder private var mediaBackdrop: some View {
         if let url = currentItem.thumbnailURL {
-            AsyncImage(url: url) { phase in
+            AsyncImage(url: url, transaction: Transaction(animation: BorealMotion.artwork)) { phase in
                 if let image = phase.image {
                     image
                         .resizable()
@@ -427,6 +429,8 @@ struct StoreMediaViewer: View {
                                     radius: 4
                                 )
                                 .opacity(index == currentIndex ? 1 : 0.74)
+                                .scaleEffect(index == currentIndex && !reduceMotion ? 1.05 : 1)
+                                .animation(motion.lift, value: currentIndex)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(item.accessibilityTitle)
@@ -459,7 +463,7 @@ struct StoreMediaViewer: View {
 
                 immersiveMediaContent
                     .id(currentItem.id)
-                    .transition(.opacity)
+                    .transition(mediaTransition)
                     .frame(width: viewportWidth, height: viewportHeight)
 
                 if selection.items.count > 1 {
@@ -490,7 +494,7 @@ struct StoreMediaViewer: View {
                         .padding(.bottom, 18)
                 }
             }
-            .animation(motion.control, value: currentItem.id)
+            .animation(motion.panel, value: currentItem.id)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -568,10 +572,20 @@ struct StoreMediaViewer: View {
         showsImmersiveViewer.toggle()
     }
 
-    private func selectMedia(at index: Int) {
+    /// The next picture arrives from the side the user is moving towards.
+    private var mediaTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .opacity.combined(with: .offset(x: movesForward ? 48 : -48)),
+            removal: .opacity
+        )
+    }
+
+    private func selectMedia(at index: Int, forward: Bool? = nil) {
         guard selection.items.indices.contains(index), index != currentIndex else { return }
 
-        withAnimation(motion.control) {
+        movesForward = forward ?? (index > currentIndex)
+        withAnimation(motion.panel) {
             currentIndex = index
         }
     }
@@ -592,11 +606,11 @@ struct StoreMediaViewer: View {
 
     private func showPrevious() {
         guard !selection.items.isEmpty else { return }
-        selectMedia(at: (currentIndex - 1 + selection.items.count) % selection.items.count)
+        selectMedia(at: (currentIndex - 1 + selection.items.count) % selection.items.count, forward: false)
     }
 
     private func showNext() {
         guard !selection.items.isEmpty else { return }
-        selectMedia(at: (currentIndex + 1) % selection.items.count)
+        selectMedia(at: (currentIndex + 1) % selection.items.count, forward: true)
     }
 }

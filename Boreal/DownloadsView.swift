@@ -26,22 +26,25 @@ struct DownloadsView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: BorealSpacing.section) {
-                    downloadsHeader
-                    if let operation = focusedOperation {
-                        if geometry.size.width >= 960 {
-                            HStack(alignment: .top, spacing: 36) {
+                    downloadsHeader.borealEntrance()
+                    VStack(alignment: .leading, spacing: BorealSpacing.section) {
+                        if let operation = focusedOperation {
+                            if geometry.size.width >= 960 {
+                                HStack(alignment: .top, spacing: 36) {
+                                    downloadWorkspace(operation)
+                                    downloadInspector(operation)
+                                        .frame(width: 280)
+                                }
+                            } else {
                                 downloadWorkspace(operation)
                                 downloadInspector(operation)
-                                    .frame(width: 280)
                             }
                         } else {
-                            downloadWorkspace(operation)
-                            downloadInspector(operation)
+                            gameOperations
                         }
-                    } else {
-                        gameOperations
                     }
-                    componentsSection
+                    .borealEntrance(step: 2)
+                    componentsSection.borealEntrance(step: 4)
                 }
                 .padding(.horizontal, BorealSpacing.pageInset(for: geometry.size.width))
                 .padding(.vertical, BorealSpacing.section)
@@ -788,14 +791,13 @@ private struct DownloadOperationCard: View {
                 }
                 Spacer()
                 if let fraction = progress.clampedFraction {
-                    Text("\(Int((fraction * 100).rounded()))%")
-                        .font(.largeTitle.bold().monospacedDigit())
-                        .contentTransition(.numericText())
+                    BorealPercentText(fraction: fraction)
+                        .font(.largeTitle.bold())
                 }
             }
             if let fraction = progress.clampedFraction {
                 ProgressView(value: fraction)
-                    .progressViewStyle(BorealDownloadProgressStyle())
+                    .progressViewStyle(BorealDownloadProgressStyle(isActive: state.isCancellable))
             } else {
                 ProgressView()
                     .controlSize(.small)
@@ -1047,10 +1049,10 @@ private struct DownloadQueueRow: View {
             Spacer(minLength: 12)
             if let fraction = progress?.clampedFraction {
                 ProgressView(value: fraction)
-                    .progressViewStyle(BorealDownloadProgressStyle())
+                    .progressViewStyle(BorealDownloadProgressStyle(isActive: state.isCancellable))
                     .frame(width: 150)
-                Text("\(Int((fraction * 100).rounded()))%")
-                    .font(.callout.weight(.semibold).monospacedDigit())
+                BorealPercentText(fraction: fraction)
+                    .font(.callout.weight(.semibold))
                     .frame(width: 38, alignment: .trailing)
             } else {
                 Text(statusTitle).font(.caption).foregroundStyle(.secondary)

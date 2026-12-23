@@ -91,7 +91,9 @@ struct LibraryView: View {
     @State private var pendingFavoriteRemovals: Set<String> = []
     @State private var projectedLibrary = LibraryProjectionCache()
     @State private var contentWidth: CGFloat = 0
-    @AppStorage("libraryCoverSize") private var coverSize = 168.0
+    @State private var entranceGate = BorealEntranceGate()
+    @State private var coverSizeBeforePinch: Double?
+    @AppStorage(LibraryCoverSize.storageKey) private var coverSize = LibraryCoverSize.standard
 
     private var motion: BorealMotionEnvironment {
         BorealMotionEnvironment(reduceMotion: reduceMotion)
@@ -124,9 +126,9 @@ struct LibraryView: View {
     private var activeFilters: [ActiveLibraryFilter] {
         (producerFilter.isEmpty ? [] : [ActiveLibraryFilter(id: "producer", title: .Library.producerFilter(producerFilter)) {
             producerFilter = ""
-        }]) + rawSet(availabilityFilters, as: LibraryAvailabilityFilter.self).map { value in
+        }]) + LibraryAvailabilityFilter.allCases.filter(rawSet(availabilityFilters, as: LibraryAvailabilityFilter.self).contains).map { value in
             ActiveLibraryFilter(id: "availability:\(value.rawValue)", title: value.title) { toggle(value, raw: $availabilityFilters) }
-        } + rawSet(compatibilityFilters, as: LibraryCompatibilityFilter.self).map { value in
+        } + LibraryCompatibilityFilter.allCases.filter(rawSet(compatibilityFilters, as: LibraryCompatibilityFilter.self).contains).map { value in
             ActiveLibraryFilter(id: "compatibility:\(value.rawValue)", title: value.title) { toggle(value, raw: $compatibilityFilters) }
         }
     }
@@ -363,8 +365,12 @@ struct LibraryView: View {
             }
             .frame(minHeight: 44)
             Divider()
-            if !activeFilters.isEmpty { activeFilterTokens }
+            if !activeFilters.isEmpty {
+                activeFilterTokens
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -8)))
+            }
         }
+        .animation(motion.control, value: activeFilters.map(\.id))
         .padding(.horizontal, pageInset)
         .background(Color(nsColor: .windowBackgroundColor))
     }
@@ -445,7 +451,7 @@ struct LibraryView: View {
 
     @ViewBuilder private var coverSizeSlider: some View {
         if contentWidth >= 760 {
-            Slider(value: $coverSize, in: 132...260) {
+            Slider(value: $coverSize, in: LibraryCoverSize.range) {
                 Text(.Library.coverSize)
             }
             .labelsHidden()
@@ -464,6 +470,7 @@ struct LibraryView: View {
                 }
                 .buttonStyle(.plain)
                 .help(Text(.Library.removeFilter))
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.85)))
             }
             if activeFilters.count > 1 {
                 Button(.Library.clearAll) { clearFilters() }
@@ -508,6 +515,7 @@ struct LibraryView: View {
                     .padding(.horizontal, pageInset)
                     .padding(.top, 12)
                     .padding(.bottom, BorealSpacing.tight)
+                    .animation(motion.reorder, value: recentItems.map(\.id))
                 }
 
                 Section {
@@ -527,7 +535,38 @@ struct LibraryView: View {
                 }
             }
             .animation(motion.panel, value: pendingFavoriteRemovals)
+            .animation(layoutAnimation, value: gridLayout)
         }
+        .simultaneousGesture(pinchToResizeCovers)
+    }
+
+    /// Everything that rearranges the covers. Dragging the size slider follows
+    /// the pointer directly and only a new column count is animated.
+    private var gridLayout: LibraryGridLayout {
+        let spacing: CGFloat = 20
+        return LibraryGridLayout(
+            columns: Int((contentWidth - pageInset * 2 + spacing) / (CGFloat(coverSize) + spacing)),
+            sort: sort,
+            grouping: grouping,
+            searchText: searchText,
+            filters: [sourceFilters, availabilityFilters, compatibilityFilters, producerFilter],
+            favoritesOnly: favoritesOnly
+        )
+    }
+
+    /// The first layout is covered by the entrance of the covers.
+    private var layoutAnimation: Animation? {
+        entranceGate.isOpen ? nil : motion.reorder
+    }
+
+    private var pinchToResizeCovers: some Gesture {
+        MagnifyGesture()
+            .onChanged { value in
+                let start = coverSizeBeforePinch ?? coverSize
+                coverSizeBeforePinch = start
+                coverSize = LibraryCoverSize.clamped(start * value.magnification)
+            }
+            .onEnded { _ in coverSizeBeforePinch = nil }
     }
 
     private func groupSection(_ group: LibraryGroup) -> some View {
@@ -569,7 +608,7 @@ struct LibraryView: View {
             .width(min: 90, ideal: 120)
             TableColumn(.Library.status, content: { (item: LibraryItem) in
                 HStack(spacing: 7) {
-                    BorealStatusDot(tone: statusTone(item))
+                    BorealStatusDot(tone: statusTone(item), isActive: item.running)
                     Text(item.localizedStatusText)
                 }
             })
@@ -677,19 +716,19 @@ struct LibraryView: View {
             let available = max(0, contentWidth - pageInset * 2)
             let others = Array(recentItems.dropFirst())
             if others.isEmpty {
-                featuredCard(featured, height: 270)
+                featuredCard(featured, height: 270).borealEntrance()
             } else if available >= 860 {
                 let shown = Array(others.prefix(others.count == 3 ? 2 : 4))
                 let rows = shown.count > 1 ? 2 : 1
                 let columns = shown.count > 2 ? 2 : 1
                 HStack(spacing: 14) {
-                    featuredCard(featured, height: 278)
+                    featuredCard(featured, height: 278).borealEntrance()
                     recentGrid(shown, columns: columns, height: (278 - CGFloat(rows - 1) * 14) / CGFloat(rows))
                         .frame(width: available * (columns == 2 ? 0.4 : 0.28))
                 }
             } else {
                 VStack(spacing: 14) {
-                    featuredCard(featured, height: 240)
+                    featuredCard(featured, height: 240).borealEntrance()
                     recentGrid(Array(others.prefix(others.count == 3 ? 2 : 4)), columns: 2, height: 112)
                 }
             }
@@ -698,7 +737,9 @@ struct LibraryView: View {
 
     private func recentGrid(_ items: [LibraryItem], columns: Int, height: CGFloat) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: columns), spacing: 14) {
-            ForEach(items) { item in recentTile(item, height: height) }
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                recentTile(item, height: height).borealEntrance(step: index + 1)
+            }
         }
     }
 
@@ -742,17 +783,24 @@ struct LibraryView: View {
         @ViewBuilder caption: () -> Caption
     ) -> some View {
         let caption = caption()
-        return Button { select(item) } label: {
-            Color.clear
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
-                .overlay { featuredArtwork(item) }
-                .overlay { BorealArtworkScrim() }
-                .overlay(alignment: .bottomLeading) { caption.foregroundStyle(.white) }
-                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-                .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        return LibraryGridHoverContainer { hovering in
+            Button { select(item) } label: {
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .frame(height: height)
+                    .overlay {
+                        featuredArtwork(item)
+                            .id(item.id)
+                            .scaleEffect(hovering && !reduceMotion ? 1.045 : 1)
+                            .animation(motion.zoom, value: hovering)
+                    }
+                    .overlay { BorealArtworkScrim() }
+                    .overlay(alignment: .bottomLeading) { caption.foregroundStyle(.white) }
+                    .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            }
+            .buttonStyle(LibraryArtworkButtonStyle())
         }
-        .buttonStyle(LibraryArtworkButtonStyle())
     }
 
     @ViewBuilder private func featuredArtwork(_ item: LibraryItem) -> some View {
@@ -801,8 +849,9 @@ struct LibraryView: View {
         LibraryGridHoverContainer { hovering in
             gridItemCard(item, hovering: transitionPhase == .library && hovering)
         }
+        .borealEntrance(gate: entranceGate)
         .zIndex(isSelectedTransitionItem(item) ? 100 : 0)
-        .transition(.opacity.combined(with: .scale(scale: 0.97)))
+        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97)))
     }
 
     private func gridItemCard(_ item: LibraryItem, hovering: Bool) -> some View {
@@ -814,7 +863,7 @@ struct LibraryView: View {
                         .font(.body.weight(.semibold))
                         .lineLimit(1)
                     HStack(spacing: 6) {
-                        if statusTone(item) != .neutral { BorealStatusDot(tone: statusTone(item)) }
+                        if statusTone(item) != .neutral { BorealStatusDot(tone: statusTone(item), isActive: item.running) }
                         Text(verbatim: statusLine(item)).lineLimit(1)
                         Spacer(minLength: 4)
                         compatibilitySymbol(item)
@@ -841,12 +890,13 @@ struct LibraryView: View {
             Color.clear
                 .aspectRatio(2.0 / 3.0, contentMode: .fit)
                 .overlay { transitionableLibraryArtwork(item) }
-                .overlay { if hovering { BorealArtworkScrim(strength: 0.7) } }
+                .overlay { BorealArtworkScrim(strength: 0.7).opacity(hovering ? 1 : 0) }
                 .clipShape(shape)
                 .overlay { shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5) }
                 .contentShape(shape)
         }
         .buttonStyle(LibraryArtworkButtonStyle())
+        .borealCoverTilt(isActive: hovering)
         // The caption below already names the game and opens the same page.
         .accessibilityHidden(true)
         .onDrop(
@@ -861,12 +911,12 @@ struct LibraryView: View {
             if hovering {
                 coverActions(item)
                     .padding(10)
-                    .transition(.opacity)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 10)))
             }
         }
-        .shadow(color: .black.opacity(hovering ? 0.3 : 0.14), radius: hovering ? 12 : 5, y: hovering ? 6 : 2)
+        .shadow(color: .black.opacity(hovering ? 0.3 : 0.14), radius: hovering ? 16 : 5, y: hovering ? 9 : 2)
         .scaleEffect(motion.interactionScale(isHovered: hovering))
-        .animation(motion.hover, value: hovering)
+        .animation(motion.lift ?? motion.control, value: hovering)
     }
 
     private func coverActions(_ item: LibraryItem) -> some View {
@@ -1591,8 +1641,28 @@ private struct ActiveLibraryFilter: Identifiable {
     let remove: () -> Void
 }
 
+private struct LibraryGridLayout: Equatable {
+    let columns: Int
+    let sort: LibrarySort
+    let grouping: LibraryGrouping
+    let searchText: String
+    let filters: [String]
+    let favoritesOnly: Bool
+}
+
+/// Cover width in the grid, shared by the slider, the pinch and the View menu.
+enum LibraryCoverSize {
+    static let storageKey = "libraryCoverSize"
+    static let standard = 168.0
+    static let range = 132.0...260.0
+    static let step = 24.0
+
+    static func clamped(_ value: Double) -> Double {
+        min(range.upperBound, max(range.lowerBound, value))
+    }
+}
+
 private struct LibraryGridHoverContainer<Content: View>: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hovering = false
     @ViewBuilder let content: (Bool) -> Content
 

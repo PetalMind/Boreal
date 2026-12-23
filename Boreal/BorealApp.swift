@@ -12,6 +12,7 @@ import SwiftUI
 struct BorealApp: App {
     @State private var store: BorealStore
     @AppStorage("appLanguage") private var appLanguage = AppLanguage.system.rawValue
+    @AppStorage(LibraryCoverSize.storageKey) private var coverSize = LibraryCoverSize.standard
 
     init() {
         do {
@@ -136,6 +137,13 @@ struct BorealApp: App {
                     .keyboardShortcut("1", modifiers: .command)
                 Button("List") { NotificationCenter.default.post(name: .showLibraryList, object: nil) }
                     .keyboardShortcut("2", modifiers: .command)
+                Divider()
+                Button("Larger Covers") { coverSize = LibraryCoverSize.clamped(coverSize + LibraryCoverSize.step) }
+                    .keyboardShortcut("+", modifiers: .command)
+                    .disabled(coverSize >= LibraryCoverSize.range.upperBound)
+                Button("Smaller Covers") { coverSize = LibraryCoverSize.clamped(coverSize - LibraryCoverSize.step) }
+                    .keyboardShortcut("-", modifiers: .command)
+                    .disabled(coverSize <= LibraryCoverSize.range.lowerBound)
                 Divider()
                 Button("Toggle Game Overlay") { GameOverlayController.shared.toggleVisibility() }
                     .keyboardShortcut("o", modifiers: [.command, .option])

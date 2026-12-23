@@ -17,6 +17,8 @@ struct ConsoleModeView: View {
     @State private var showsOnboarding = !UserDefaults.standard.bool(forKey: "consoleModeOnboardingShown")
     @State private var showsGameMenu = false
     @State private var showsQuickMenu = false
+    @State private var ambientGame: StoreLibraryGame?
+    @Namespace private var sectionMark
     @AppStorage("consoleModeEnabled") private var consoleModeEnabled = false
     @AppStorage("consoleModeAutoEnter") private var consoleModeAutoEnter = true
     @AppStorage("consoleModeReturnAfterGame") private var consoleModeReturnAfterGame = true
@@ -54,6 +56,7 @@ struct ConsoleModeView: View {
     var body: some View {
         ZStack {
             Color(red: 0.035, green: 0.035, blue: 0.04).ignoresSafeArea()
+            ConsoleAmbientArtwork(game: ambientGame).ignoresSafeArea()
             VStack(alignment: .leading, spacing: 0) {
                 header
                 Divider().opacity(0.18)
@@ -64,11 +67,17 @@ struct ConsoleModeView: View {
                             Text(section.title)
                                 .font(.system(size: 46, weight: .bold, design: .rounded))
                                 .tracking(-1.1)
+                                .borealEntrance(y: 16)
+                                .id("title-\(section.rawValue)")
                         }
                         if selectedItem != nil {
-                            consoleGameDetail
+                            consoleGameDetail.borealEntrance(y: 24)
                         } else {
-                            sectionContent
+                            // Arriving content is stacked again here, because
+                            // the section can consist of several rails.
+                            VStack(alignment: .leading, spacing: 30) { sectionContent }
+                                .borealEntrance(step: 1, y: 24)
+                                .id("content-\(section.rawValue)")
                         }
                     }
                     .frame(maxWidth: 1900, alignment: .leading)
@@ -101,6 +110,19 @@ struct ConsoleModeView: View {
             resetFocus()
         }
         .onAppear { resetFocus() }
+        .task(id: ambientCandidate?.id) {
+            // Waits until the focus rests, so moving fast loads nothing.
+            do { try await Task.sleep(for: .milliseconds(280)) } catch { return }
+            ambientGame = ambientCandidate
+        }
+    }
+
+    /// The game whose artwork tints the background.
+    private var ambientCandidate: StoreLibraryGame? {
+        guard section != .downloads, section != .settings,
+              let id = selectedItem ?? focusedID,
+              case .storeGame(let game) = items.first(where: { $0.id == id })?.kind else { return nil }
+        return game
     }
 
     @ViewBuilder private var sectionContent: some View {
@@ -122,9 +144,10 @@ struct ConsoleModeView: View {
             HStack(spacing: 8) {
                 ForEach(ConsoleSection.allCases) { value in
                     Button(value.title) { section = value }
-                        .buttonStyle(ConsoleNavButtonStyle(selected: section == value))
+                        .buttonStyle(ConsoleNavButtonStyle(selected: section == value, mark: sectionMark))
                 }
             }
+            .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).selection, value: section)
             Spacer()
             Text(Date.now, style: .time).font(.title3.weight(.semibold).monospacedDigit()).foregroundStyle(.secondary)
             Button {
@@ -386,7 +409,12 @@ struct ConsoleModeView: View {
     }
 
     private func consoleFocusOutline(_ visible: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 16).stroke(visible ? .white : .clear, lineWidth: 3)
+        RoundedRectangle(cornerRadius: 16)
+            .stroke(.white, lineWidth: 3)
+            .opacity(visible ? 1 : 0)
+            .scaleEffect(visible || reduceMotion ? 1 : 1.02)
+            .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).lift, value: visible)
+            .allowsHitTesting(false)
     }
 
     private func primaryDetailTitle(_ item: LibraryItem) -> String {
@@ -739,6 +767,7 @@ private struct ConsoleGameDetailView: View {
 private struct ConsoleNavButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let selected: Bool
+    let mark: Namespace.ID
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 16, weight: selected ? .bold : .semibold, design: .rounded))
@@ -746,7 +775,46 @@ private struct ConsoleNavButtonStyle: ButtonStyle {
             .scaleEffect(BorealMotionEnvironment(reduceMotion: reduceMotion).interactionScale(isPressed: configuration.isPressed))
             .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).instant, value: configuration.isPressed)
             .padding(.horizontal, 15).padding(.vertical, 11)
-            .background(selected ? Color.white.opacity(0.16) : .clear, in: Capsule())
+            .background {
+                if selected {
+                    Capsule()
+                        .fill(Color.white.opacity(0.16))
+                        .matchedGeometryEffect(id: "section", in: mark)
+                }
+            }
+            .contentShape(Capsule())
+    }
+}
+
+/// Blurred artwork of the focused game behind the whole console screen.
+private struct ConsoleAmbientArtwork: View {
+    let game: StoreLibraryGame?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                if let game, !reduceTransparency {
+                    GameArtworkView(
+                        game: game,
+                        width: geometry.size.width,
+                        height: geometry.size.height,
+                        usesCustomArtwork: false,
+                        kind: .hero,
+                        displayMode: .fill,
+                        showsChrome: false
+                    )
+                    .blur(radius: 60, opaque: true)
+                    .opacity(0.3)
+                    .id(game.id)
+                    .transition(.opacity)
+                }
+            }
+            .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).zoom, value: game?.id)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -874,8 +942,8 @@ private struct ConsoleGameCard: View {
             .padding(14).background(.white.opacity(focused ? 0.16 : 0.075), in: RoundedRectangle(cornerRadius: 20))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(focused ? .white : .white.opacity(0.07), lineWidth: focused ? 3 : 1))
             .shadow(color: .black.opacity(focused ? 0.4 : 0.2), radius: focused ? 18 : 8, y: 8)
-            .scaleEffect(focused && !reduceMotion ? 1.035 : 1)
-            .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).hover, value: focused)
+            .scaleEffect(focused && !reduceMotion ? 1.05 : 1)
+            .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).lift, value: focused)
         }
         .buttonStyle(.plain)
         .frame(width: 316, height: 256)

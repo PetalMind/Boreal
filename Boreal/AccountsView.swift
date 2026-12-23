@@ -125,6 +125,7 @@ struct AccountsView: View {
                     .foregroundStyle(.secondary)
             }
             .padding(.bottom, 8)
+            .borealEntrance()
             VStack(spacing: 0) {
                 steamCard
                 Divider().padding(.leading, 78)
@@ -133,11 +134,14 @@ struct AccountsView: View {
                 epicCard
             }
             .borealSurface()
+            .borealEntrance(step: 2)
             BorealSectionHeader("Other ways to add games").padding(.top, 16)
+                .borealEntrance(step: 4)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) { otherStoresCard; manualGameCard }
                 VStack(spacing: 12) { otherStoresCard; manualGameCard }
             }
+            .borealEntrance(step: 5)
         }
         .sheet(isPresented: $showsHelp) {
             VStack(alignment: .leading, spacing: 18) {

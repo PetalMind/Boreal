@@ -102,6 +102,11 @@ struct StoreGameDetailView: View {
     @State private var isLoadingGOGContentSystemFiles = false
     @State private var gogContentSystemFilesError: String?
 
+    /// Direction the newly selected tab arrives from.
+    @State private var tabMovesForward = true
+    /// The header has scrolled away, so a slim bar repeats the main action.
+    @State private var showsCompactHeader = false
+
     private var motion: BorealMotionEnvironment {
         BorealMotionEnvironment(reduceMotion: reduceMotion)
     }
@@ -142,29 +147,35 @@ struct StoreGameDetailView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     hero(width: pageWidth, inset: inset)
                     VStack(alignment: .leading, spacing: 0) {
-                        headlineStats(width: innerWidth)
-                        detailTabBar
+                        headlineStats(width: innerWidth).modifier(revealed(step: 2))
+                        detailTabBar.modifier(revealed(step: 3))
                         HStack(alignment: .top, spacing: columnGap) {
                             VStack(alignment: .leading, spacing: BorealSpacing.section) {
                                 notices
                                 tabContent(width: contentWidth)
+                                    .borealEntrance(x: tabMovesForward ? 28 : -28, y: 0)
                                     .id(selectedTab)
-                                    .transition(.opacity)
-                                    .animation(motion.stateChange, value: selectedTab)
                                 if !hasRail { detailsSidebar }
                             }
                             .frame(width: contentWidth, alignment: .leading)
                             if hasRail { detailsSidebar.frame(width: railWidth) }
                         }
                         .padding(.top, BorealSpacing.group + 4)
+                        .modifier(revealed(step: 4))
                     }
                     .padding(.horizontal, inset)
                     .padding(.bottom, BorealSpacing.section)
-                    .opacity(transitionContentVisible ? 1 : 0)
-                    .offset(y: transitionContentVisible || reduceMotion ? 0 : 10)
-                    .animation(motion.panel?.delay(reduceMotion ? 0 : 0.04), value: transitionContentVisible)
                 }
                 .frame(width: pageWidth, alignment: .topLeading)
+            }
+            .overlay(alignment: .top) {
+                ZStack(alignment: .top) {
+                    if showsCompactHeader, transitionContentVisible {
+                        compactHeader(inset: inset)
+                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -16)))
+                    }
+                }
+                .animation(motion.panel, value: showsCompactHeader)
             }
             .background {
                 // Covers the library once the cover has landed in the header.
@@ -409,12 +420,16 @@ struct StoreGameDetailView: View {
             .shadow(color: .black.opacity(0.4), radius: 18, y: 8)
             VStack(alignment: .leading, spacing: isCompact ? 12 : 18) {
                 heroIdentity(isCompact: isCompact)
+                    .modifier(revealed(step: 0))
                 primaryActions
+                    .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).maxY < 0 } action: { showsCompactHeader = $0 }
+                    .modifier(revealed(step: 1))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .opacity(transitionContentVisible ? 1 : 0)
-            .offset(y: transitionContentVisible || reduceMotion ? 0 : 12)
-            .animation(motion.panel, value: transitionContentVisible)
+            .visualEffect { content, proxy in
+                // Text dissolves before it reaches the toolbar.
+                content.opacity(min(1, max(0, proxy.frame(in: .scrollView).maxY / 90)))
+            }
         }
         .padding(.horizontal, inset)
         .padding(.top, isCompact ? 72 : 96)
@@ -426,8 +441,29 @@ struct StoreGameDetailView: View {
         .accessibilityElement(children: .contain)
     }
 
+    private func revealed(step: Int) -> GamePageReveal {
+        GamePageReveal(step: step, isVisible: transitionContentVisible)
+    }
+
+    private func compactHeader(inset: CGFloat) -> some View {
+        HStack(spacing: 12) {
+            GameArtworkView(game: currentGame, width: 28, height: 42, cornerRadius: 5)
+            Text(currentGame.name)
+                .font(.headline)
+                .lineLimit(1)
+            Spacer(minLength: 12)
+            primaryLaunchAction
+                .environment(\.usesCompactPrimaryAction, true)
+        }
+        .padding(.horizontal, inset)
+        .padding(.vertical, 8)
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+
     private var heroArtwork: some View {
-        GeometryReader { geometry in
+        let movesWithScroll = !reduceMotion
+        return GeometryReader { geometry in
             GameArtworkView(
                 game: currentGame,
                 width: geometry.size.width,
@@ -437,9 +473,19 @@ struct StoreGameDetailView: View {
                 displayMode: .fill,
                 showsChrome: false
             )
+            .scaleEffect(transitionContentVisible || reduceMotion ? 1 : 1.06)
+            .animation(motion.zoom ?? motion.panel, value: transitionContentVisible)
+            .visualEffect { content, proxy in
+                // The picture grows from its top edge while the page scrolls,
+                // so it falls behind the text without leaving a gap.
+                let scrolled = max(0, -proxy.frame(in: .scrollView).minY)
+                let progress = movesWithScroll ? min(1, scrolled / max(1, proxy.size.height)) : 0
+                return content.scaleEffect(1 + progress * 0.18, anchor: .top)
+            }
             .overlay { Color.black.opacity(0.18) }
             .overlay { BorealArtworkScrim(strength: 0.9) }
         }
+        .clipped()
         // Continues the picture under the toolbar and the sidebar.
         .backgroundExtensionEffect()
         .opacity(transitionContentVisible ? 1 : 0)
@@ -555,8 +601,20 @@ struct StoreGameDetailView: View {
     }
 
     private var detailTabBar: some View {
-        StoreGameDetailTabBar(tabs: visibleTabs, selection: $selectedTab, title: { $0.title })
-            .animation(motion.control, value: selectedTab)
+        StoreGameDetailTabBar(
+            tabs: visibleTabs,
+            selection: Binding(
+                get: { selectedTab },
+                set: { tab in
+                    let tabs = visibleTabs
+                    if let old = tabs.firstIndex(of: selectedTab), let new = tabs.firstIndex(of: tab) {
+                        tabMovesForward = new >= old
+                    }
+                    selectedTab = tab
+                }
+            ),
+            title: { $0.title }
+        )
     }
 
     /// The figures a player checks first, visible above every tab.
@@ -2571,14 +2629,13 @@ struct StoreGameDetailView: View {
                 }
                 Spacer()
                 if let fraction = progress.clampedFraction {
-                    Text("\(Int((fraction * 100).rounded()))%")
-                        .font(.title3.bold().monospacedDigit())
-                        .contentTransition(.numericText())
+                    BorealPercentText(fraction: fraction)
+                        .font(.title3.bold())
                 }
             }
             if let fraction = progress.clampedFraction {
                 ProgressView(value: fraction)
-                    .progressViewStyle(BorealDownloadProgressStyle())
+                    .progressViewStyle(BorealDownloadProgressStyle(isActive: storeOperation?.isCancellable == true))
             } else {
                 ProgressView()
                     .progressViewStyle(.linear)
@@ -2681,6 +2738,7 @@ struct StoreGameDetailView: View {
                 selectedMedia = StoreMediaSelection(items: mediaItems, initialIndex: 0)
             }) {
                 ScrollView(.horizontal) {
+                    // The padding keeps a raised picture inside the scroll view.
                     HStack(spacing: 10) {
                         ForEach(Array(mediaItems.enumerated()), id: \.element.id) { index, item in
                             Button {
@@ -2689,11 +2747,16 @@ struct StoreGameDetailView: View {
                                 mediaThumbnail(item, width: thumbnailWidth)
                             }
                             .buttonStyle(.plain)
+                            .borealHoverLift()
                             .help(item.isVideo ? item.accessibilityTitle : "Open screenshot \(index + 1)")
                             .accessibilityLabel(item.isVideo ? item.accessibilityTitle : "Open screenshot \(index + 1) of \(mediaItems.count)")
                         }
                     }
+                    .padding(6)
+                    .scrollTargetLayout()
                 }
+                .scrollTargetBehavior(.viewAligned)
+                .contentMargins(.horizontal, -6, for: .scrollContent)
                 .scrollIndicators(.automatic)
             }
         }
@@ -3433,4 +3496,21 @@ private struct StoreGameCoverEditorState: Identifiable {
     let crop: ArtworkCrop
 
     var id: UUID { gameID }
+}
+
+/// Fades one part of the game page in after the cover has landed.
+private struct GamePageReveal: ViewModifier {
+    let step: Int
+    let isVisible: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isVisible ? 1 : 0)
+            .offset(y: isVisible || reduceMotion ? 0 : 14)
+            .animation(
+                BorealMotionEnvironment(reduceMotion: reduceMotion).reveal(step: step, isVisible: isVisible),
+                value: isVisible
+            )
+    }
 }

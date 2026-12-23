@@ -85,8 +85,10 @@ struct ContentView: View {
                     },
                     dismiss: { showsControllerPrompt = false }
                 )
+                .transition(.opacity)
             }
         }
+        .animation(motion.panel, value: showsControllerPrompt)
     }
 
     private var desktopBody: some View {
@@ -259,7 +261,7 @@ struct ContentView: View {
             }
 
             Section {
-                sidebarRow(.downloads, title: .Navigation.downloadsTitle, symbol: "arrow.down.circle", count: activeDownloadCount)
+                sidebarRow(.downloads, title: .Navigation.downloadsTitle, symbol: "arrow.down.circle", count: activeDownloadCount, bouncesOnChange: true)
                 sidebarRow(.accounts, title: .Navigation.accountsTitle, symbol: "person.crop.circle")
                 sidebarRow(.controllers, title: .Navigation.controllersTitle, symbol: "gamecontroller")
                 if developerMode {
@@ -277,9 +279,10 @@ struct ContentView: View {
         title: LocalizedStringResource,
         symbol: String,
         assetName: String? = nil,
-        count: Int? = nil
+        count: Int? = nil,
+        bouncesOnChange: Bool = false
     ) -> some View {
-        BorealSidebarRow(title: title, symbol: symbol, assetName: assetName, count: count)
+        BorealSidebarRow(title: title, symbol: symbol, assetName: assetName, count: count, bouncesOnChange: bouncesOnChange)
             .tag(item)
             // List does not report a click on the row that is already selected.
             // Such a click still has to leave game details and reset the list.
@@ -339,6 +342,7 @@ struct ContentView: View {
                 DiscoveryView(searchText: $discoverySearchText) {
                     libraryPath.append(.discoveryGame($0))
                 }
+                .borealEntrance()
                 .searchable(text: $discoverySearchText, placement: .toolbar, prompt: Text(.Navigation.searchDiscovery))
         case .library, .favorites:
             LibraryView(
@@ -366,14 +370,17 @@ struct ContentView: View {
                     GameDiscoveryBanner(candidateCount: store.gameDiscoveryCandidates.count) {
                         showsGameDiscovery = true
                     }
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -12)))
                 }
             }
+            .animation(motion.panel, value: store.gameDiscoveryCandidates.isEmpty)
+            .borealEntrance(y: 0)
             .searchable(text: $searchText, placement: .toolbar, prompt: Text(.Navigation.searchLibrary))
         case .accounts: AccountsView()
-        case .environments: EnvironmentsView { showsNewEnvironment = true }
+        case .environments: EnvironmentsView { showsNewEnvironment = true }.borealEntrance()
         case .downloads: DownloadsView()
-        case .controllers: ControllerSettingsView()
-        case .settings: BorealSettingsView()
+        case .controllers: ControllerSettingsView().borealEntrance()
+        case .settings: BorealSettingsView().borealEntrance(y: 0)
         }
     }
 

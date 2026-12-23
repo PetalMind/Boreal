@@ -78,9 +78,8 @@ struct StoreGameInstallationSheet: View {
                     }
                     Spacer()
                     if let fraction = progress.clampedFraction {
-                        Text("\(Int((fraction * 100).rounded()))%")
-                            .font(.title2.bold().monospacedDigit())
-                            .contentTransition(.numericText())
+                        BorealPercentText(fraction: fraction)
+                            .font(.title2.bold())
                     }
                 }
                 if let fraction = progress.clampedFraction {

@@ -51,11 +51,24 @@ struct BorealArtworkPlaceholder: View {
     var symbol = "gamecontroller.fill"
     var title: String?
     var symbolSize: CGFloat = 40
+    /// Breathes slowly instead of showing a spinner on every cover.
+    var isLoading = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             Rectangle().fill(Color(nsColor: .controlBackgroundColor))
-            Rectangle().fill(.quaternary)
+            if isLoading, !reduceMotion {
+                Rectangle()
+                    .fill(.quaternary)
+                    .phaseAnimator([1, 0.45]) { fill, opacity in
+                        fill.opacity(opacity)
+                    } animation: { _ in
+                        BorealMotion.activity
+                    }
+            } else {
+                Rectangle().fill(.quaternary)
+            }
             VStack(spacing: 10) {
                 if symbolSize > 0 {
                     Image(systemName: symbol)
@@ -135,6 +148,7 @@ struct BorealStat: View {
     var detail: String?
     var tone: BorealStatusTone = .neutral
     var symbol: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -149,6 +163,8 @@ struct BorealStat: View {
                 Text(value)
                     .font(.title3.weight(.semibold))
                     .monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).stateChange, value: value)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let detail {
@@ -189,14 +205,17 @@ struct BorealTabRow<Tab: Hashable>: View {
     let tabs: [Tab]
     @Binding var selection: Tab
     let title: (Tab) -> LocalizedStringResource
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var underline
 
     var body: some View {
         HStack(spacing: 24) {
             ForEach(tabs, id: \.self) { tab in
-                BorealTabButton(title: title(tab), isSelected: selection == tab) { selection = tab }
+                BorealTabButton(title: title(tab), isSelected: selection == tab, underline: underline) { selection = tab }
             }
         }
         .fixedSize(horizontal: true, vertical: false)
+        .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).selection, value: selection)
     }
 }
 
@@ -206,6 +225,8 @@ struct BorealTabStrip<Tab: Hashable>: View {
     let tabs: [Tab]
     @Binding var selection: Tab
     let title: (Tab) -> LocalizedStringResource
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var underline
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -216,9 +237,10 @@ struct BorealTabStrip<Tab: Hashable>: View {
                 spacing: 0
             ) {
                 ForEach(tabs, id: \.self) { tab in
-                    BorealTabButton(title: title(tab), isSelected: selection == tab) { selection = tab }
+                    BorealTabButton(title: title(tab), isSelected: selection == tab, underline: underline) { selection = tab }
                 }
             }
+            .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).selection, value: selection)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -227,20 +249,40 @@ struct BorealTabStrip<Tab: Hashable>: View {
 private struct BorealTabButton: View {
     let title: LocalizedStringResource
     let isSelected: Bool
+    let underline: Namespace.ID
     let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
+            // The heavier hidden title reserves the width, so neighbours stay
+            // in place when the selection changes.
             Text(title)
-                .font(.body.weight(isSelected ? .semibold : .regular))
-                .foregroundStyle(isSelected ? .primary : .secondary)
+                .fontWeight(.semibold)
+                .hidden()
+                .overlay {
+                    Text(title)
+                        .fontWeight(isSelected ? .semibold : .regular)
+                        .foregroundStyle(isSelected || isHovered ? .primary : .secondary)
+                        .fixedSize()
+                }
+                .font(.body)
                 .frame(minWidth: 28, minHeight: 44)
                 .overlay(alignment: .bottom) {
-                    if isSelected { Rectangle().fill(.primary).frame(height: 2) }
+                    if isSelected {
+                        Capsule()
+                            .fill(.primary)
+                            .frame(height: 2)
+                            .matchedGeometryEffect(id: "underline", in: underline)
+                    }
                 }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).hover, value: isHovered)
+        .accessibilityLabel(Text(title))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -260,13 +302,19 @@ struct BorealTokenLabelStyle: LabelStyle {
 }
 
 /// A dot that repeats the meaning of the status text beside it.
+/// It sends out a quiet ring while the game or task is running.
 struct BorealStatusDot: View {
     let tone: BorealStatusTone
+    var isActive = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Circle()
             .fill(tone.color)
             .frame(width: 7, height: 7)
+            .overlay {
+                if isActive, !reduceMotion { BorealPulseRing(color: tone.color) }
+            }
             .accessibilityHidden(true)
     }
 }

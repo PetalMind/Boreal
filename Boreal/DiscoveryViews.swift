@@ -637,11 +637,16 @@ struct DiscoveryGameTile: View {
                 }
             }
             .buttonStyle(.plain)
+            .borealHoverLift()
 
             Button {
                 store.toggleDiscoveryGame(game)
             } label: {
                 Image(systemName: store.isDiscoveryGameSaved(game) ? "bookmark.fill" : "bookmark")
+                    .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                    .symbolEffect(.bounce, value: store.isDiscoveryGameSaved(game))
+                    .symbolEffectsRemoved(reduceMotion)
+                    .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).control, value: store.isDiscoveryGameSaved(game))
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.white)
                     .frame(width: 32, height: 32)
@@ -853,13 +858,24 @@ struct SavedDiscoveryGamesView: View {
     }
 }
 
+private struct DiscoveryArtworkLoading: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        BorealArtworkPlaceholder(symbolSize: 0, isLoading: true)
+            .overlay { if reduceMotion { ProgressView().controlSize(.small) } }
+    }
+}
+
 private struct DiscoveryArtwork: View {
     let imageURL: String?
     var fallbackImageURL: String? = nil
     let title: String
     let isLoading: Bool
     let height: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var loadedImage: NSImage?
+    @State private var loadedSources: [String?] = []
     @State private var attemptedLoad = false
 
     var body: some View {
@@ -873,9 +889,9 @@ private struct DiscoveryArtwork: View {
                         .frame(width: geometry.size.width, height: height)
                         .clipped()
                 } else if imageURL != nil && !attemptedLoad {
-                    BorealArtworkPlaceholder(symbolSize: 0).overlay { ProgressView().controlSize(.small) }
+                    DiscoveryArtworkLoading()
                 } else if isLoading {
-                    BorealArtworkPlaceholder(symbolSize: 0).overlay { ProgressView().controlSize(.small) }
+                    DiscoveryArtworkLoading()
                 } else {
                     BorealArtworkPlaceholder(title: title, symbolSize: 30)
                 }
@@ -886,13 +902,21 @@ private struct DiscoveryArtwork: View {
         .frame(height: height)
         .accessibilityLabel("Cover for \(title)")
         .task(id: "\(imageURL ?? "")|\(fallbackImageURL ?? "")") {
+            let sources = [imageURL, fallbackImageURL]
+            guard loadedImage == nil || loadedSources != sources else { return }
             loadedImage = nil
+            loadedSources = sources
             attemptedLoad = false
+            let startedAt = Date.now
             for candidate in [imageURL, fallbackImageURL].compactMap({ $0 }).uniqued() {
                 guard let url = URL(string: candidate) else { continue }
                 if let image = await DiscoveryImagePipeline.shared.image(for: url, maxPixelSize: 560) {
                     guard !Task.isCancelled else { return }
-                    loadedImage = image
+                    // Pictures from the memory cache appear at once.
+                    let isImmediate = Date.now.timeIntervalSince(startedAt) < 0.08
+                    withAnimation(isImmediate ? nil : BorealMotionEnvironment(reduceMotion: reduceMotion).artwork) {
+                        loadedImage = image
+                    }
                     attemptedLoad = true
                     return
                 }

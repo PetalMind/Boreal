@@ -21,10 +21,18 @@ struct GamePrimaryActionButton: View {
         BorealMotionEnvironment(reduceMotion: reduceMotion)
     }
 
+    private var isWorking: Bool {
+        switch state {
+        case .preparing, .starting, .installing: true
+        case .ready, .running, .failed: false
+        }
+    }
+
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                .symbolEffect(.pulse, isActive: isWorking && !reduceMotion)
                 .frame(minWidth: 112)
         }
         .buttonStyle(BorealPrimaryActionButtonStyle())
@@ -38,11 +46,13 @@ struct BorealPrimaryActionButtonStyle: ButtonStyle {
     var compact = false
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.usesCompactPrimaryAction) private var usesCompactPrimaryAction
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
 
     func makeBody(configuration: Configuration) -> some View {
         let motion = BorealMotionEnvironment(reduceMotion: reduceMotion)
+        let compact = compact || usesCompactPrimaryAction
         let fill: Color = colorScheme == .dark ? .white : .black
         let text: Color = colorScheme == .dark ? .black : .white
         configuration.label
@@ -56,10 +66,10 @@ struct BorealPrimaryActionButtonStyle: ButtonStyle {
                 in: Capsule()
             )
             .contentShape(Capsule())
-            .scaleEffect(motion.interactionScale(isPressed: configuration.isPressed, isEnabled: isEnabled))
+            .scaleEffect(motion.interactionScale(isHovered: isHovered, isPressed: configuration.isPressed, isEnabled: isEnabled))
             .onHover { isHovered = $0 }
-            .animation(motion.hover, value: isHovered)
-            .animation(motion.control, value: configuration.isPressed)
+            .animation(motion.lift, value: isHovered)
+            .animation(motion.instant, value: configuration.isPressed)
     }
 }
 
@@ -67,14 +77,21 @@ struct BorealPrimaryActionButtonStyle: ButtonStyle {
 struct BorealCircleActionLabel: View {
     let symbol: String
     var size: CGFloat = 44
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovered = false
 
     var body: some View {
+        let motion = BorealMotionEnvironment(reduceMotion: reduceMotion)
         Image(systemName: symbol)
             .font(.system(size: size * 0.36, weight: .semibold))
             .foregroundStyle(.primary)
             .frame(width: size, height: size)
+            .background(Color.primary.opacity(isHovered ? 0.14 : 0), in: Circle())
             .background(.ultraThinMaterial, in: Circle())
             .contentShape(Circle())
+            .scaleEffect(reduceMotion || !isHovered ? 1 : 1.06)
+            .onHover { isHovered = $0 }
+            .animation(motion.lift, value: isHovered)
     }
 }
 
@@ -102,6 +119,8 @@ struct BorealRailActionButtonStyle: ButtonStyle {
 }
 
 struct BorealDownloadProgressStyle: ProgressViewStyle {
+    /// Paused and waiting transfers keep a still bar.
+    var isActive = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
@@ -112,6 +131,10 @@ struct BorealDownloadProgressStyle: ProgressViewStyle {
                 Capsule()
                     .fill(Color.accentColor)
                     .frame(width: max(0, proxy.size.width * fraction))
+                    .overlay {
+                        if isActive, !reduceMotion, fraction > 0, fraction < 1 { BorealProgressSheen() }
+                    }
+                    .clipShape(Capsule())
             }
         }
         .frame(height: 6)

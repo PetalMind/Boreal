@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Rework the animations: covers tilt towards the pointer and arrive one after another, tabs share one sliding mark, artwork fades in instead of popping, and progress, percentages and running games move only while something happens. Everything stands still with Reduce Motion.
+- Reveal the game page in steps after its cover lands, move the header artwork with the scroll, and keep the game name and main action in a slim bar once the header is gone.
+- Resize library covers with a pinch or from the View menu (⌘+ and ⌘−), and animate covers when the filter, sort order or number of columns changes.
+- Tint console mode with the artwork of the focused game, and slide gallery pictures in the direction of travel.
+- Decode covers at the size they are shown, and keep a loaded cover when it scrolls back into view.
 - Redesign the library: a native sidebar with game counts, artwork covers with the title and status underneath, adjustable cover size, one filter bar with removable filters, and a Continue playing section.
 - Redesign the game page: artwork from edge to edge, one prominent action, key figures above the tabs, and flat sections instead of nested cards.
 - Give Discovery, Downloads, Accounts, app details, installation sheets and settings the same spacing, neutral surfaces and status colours in light and dark appearance.
