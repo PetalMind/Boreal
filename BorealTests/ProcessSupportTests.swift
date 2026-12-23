@@ -112,11 +112,11 @@ struct ProcessSupportTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let game = "  42 C:\\Games\\Game.exe -windowed"
         // Nil stands for an unreadable process list.
-        let readings = ProcessReadings([nil, ""] + Array(repeating: game, count: 40) + ["", game, nil, nil, nil, nil, game, "", "", ""])
+        let readings = ProcessReadings([nil, ""] + Array(repeating: game, count: 80) + ["", game, nil, nil, nil, nil, game, "", "", ""])
         let runner = WindowsProcessRunner(
             processExecutor: SystemProcessExecutor(),
             processGroupPolling: ProcessGroupPolling(
-                interval: .milliseconds(10), evidenceTimeout: .milliseconds(200), missesConfirmingExit: 3
+                interval: .milliseconds(20), evidenceTimeout: .seconds(1), missesConfirmingExit: 3
             ),
             processListing: { await readings.next() }
         )

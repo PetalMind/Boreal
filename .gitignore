@@ -1,5 +1,16 @@
-# Local JSON files
+# Local JSON files, which can hold credentials or machine-specific paths
 *.json
+# JSON that belongs to the project
+!Boreal/Assets.xcassets/**/*.json
+!Mods/*/manifest.json
+!Tools/**/*.example.json
+
+# Output of games, tools and coverage runs started from the checkout
+*.profraw
+/DEBUG.LOG
+/ExpLog.LOG
+/GLOBAL.TXT
+/logs/
 
 # macOS and Xcode user files
 .DS_Store

@@ -80,6 +80,7 @@ nonisolated enum ApplicationDataLocation {
                 let staging = destination.deletingLastPathComponent().appending(path: ".Boreal-moving-\(UUID().uuidString)")
                 do {
                     if manager.fileExists(atPath: source.path) {
+                        try ensureEnoughSpace(at: destination.deletingLastPathComponent(), for: source)
                         try manager.copyItem(at: source, to: staging)
                     } else {
                         // A dangling alias means the selected disk was disconnected.
@@ -141,6 +142,24 @@ nonisolated enum ApplicationDataLocation {
         guard manager.isWritableFile(atPath: root.path) else {
             throw LocationError(message: "The Boreal data folder is not writable.")
         }
+    }
+
+    private static func ensureEnoughSpace(at parent: URL, for source: URL) throws {
+        let manager = FileManager.default
+        func volume(_ url: URL) -> NSNumber? {
+            (try? manager.attributesOfItem(atPath: url.path))?[.systemNumber] as? NSNumber
+        }
+        // APFS clones files within a volume, which takes no additional space.
+        if let sourceVolume = volume(source), sourceVolume == volume(parent) { return }
+        guard let required = GameStorage.allocatedSize(of: source),
+              let available = GameStorage.availableCapacity(at: parent) else { return }
+        guard hasEnoughSpace(required: required, available: available) else {
+            throw LocationError(message: "The selected disk does not have enough free space for the Boreal data. Your data remains in its current folder.")
+        }
+    }
+
+    static func hasEnoughSpace(required: Int64, available: Int64) -> Bool {
+        available >= required + max(1_073_741_824, required / 20)
     }
 
     private static func ensureDataIsIdle(root: URL, source: URL) throws {

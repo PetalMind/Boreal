@@ -22,7 +22,7 @@ struct BorealApp: App {
                }) {
                 throw ApplicationDataLocation.LocationError(message: "Close other Boreal windows before moving application data.")
             }
-            try ApplicationDataLocation.prepare()
+            try Self.prepareDataLocation()
         } catch {
             let alert = NSAlert()
             alert.messageText = String(localized: "Boreal data location is unavailable")
@@ -47,7 +47,7 @@ struct BorealApp: App {
                 guard panel.runModal() == .OK, let parent = panel.url else { exit(EXIT_FAILURE) }
                 do {
                     try ApplicationDataLocation.schedule(parent: parent)
-                    try ApplicationDataLocation.prepare()
+                    try Self.prepareDataLocation()
                 } catch {
                     alert.informativeText = error.localizedDescription
                     _ = alert.runModal()
@@ -55,7 +55,7 @@ struct BorealApp: App {
                 }
             case .alertThirdButtonReturn where UserDefaults.standard.string(forKey: ApplicationDataLocation.pendingPathKey) != nil:
                 ApplicationDataLocation.cancel()
-                do { try ApplicationDataLocation.prepare() }
+                do { try Self.prepareDataLocation() }
                 catch {
                     alert.informativeText = error.localizedDescription
                     _ = alert.runModal()
@@ -66,6 +66,38 @@ struct BorealApp: App {
             }
         }
         _store = State(initialValue: BorealStore())
+    }
+
+    /// Moving the data can take minutes. The copy runs in the background while
+    /// a small window shows that the app is working.
+    private static func prepareDataLocation() throws {
+        guard UserDefaults.standard.string(forKey: ApplicationDataLocation.pendingPathKey) != nil else {
+            return try ApplicationDataLocation.prepare()
+        }
+        let label = NSTextField(labelWithString: String(localized: "Moving Boreal data. Don’t disconnect the disk…"))
+        let indicator = NSProgressIndicator()
+        indicator.isIndeterminate = true
+        indicator.startAnimation(nil)
+        let stack = NSStackView(views: [label, indicator])
+        stack.orientation = .vertical
+        stack.spacing = 14
+        stack.edgeInsets = NSEdgeInsets(top: 24, left: 28, bottom: 24, right: 28)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 100), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.title = "Boreal"
+        window.contentView = stack
+        window.center()
+
+        let operation = DataLocationOperation()
+        Thread.detachNewThread { operation.run() }
+        let session = NSApplication.shared.beginModalSession(for: window)
+        while operation.result == nil {
+            _ = NSApplication.shared.runModalSession(session)
+            RunLoop.current.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05))
+        }
+        NSApplication.shared.endModalSession(session)
+        window.close()
+        try operation.result?.get()
     }
 
     private var selectedLocale: Locale {
@@ -137,4 +169,22 @@ extension Notification.Name {
     static let borealControllerQuickMenu = Notification.Name("Boreal.controllerQuickMenu")
     static let borealOpenRuntimeSettings = Notification.Name("Boreal.openRuntimeSettings")
     static let borealRuntimeImportCompleted = Notification.Name("Boreal.runtimeImportCompleted")
+}
+
+private nonisolated final class DataLocationOperation: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storedResult: Result<Void, Error>?
+
+    var result: Result<Void, Error>? {
+        lock.lock()
+        defer { lock.unlock() }
+        return storedResult
+    }
+
+    func run() {
+        let value = Result { try ApplicationDataLocation.prepare() }
+        lock.lock()
+        defer { lock.unlock() }
+        storedResult = value
+    }
 }

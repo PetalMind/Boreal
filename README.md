@@ -16,6 +16,8 @@ The current app target requires macOS 27.0 or later. Open `Boreal.xcodeproj` in 
 xcodebuild -project Boreal.xcodeproj -scheme Boreal -destination 'platform=macOS' -derivedDataPath /tmp/Boreal-build build
 ```
 
+The unit tests run with `xcodebuild test … -only-testing:BorealTests`; `.github/workflows/ci.yml` runs them for every push.
+
 Xcode may require an appropriate local signing team. Install or import supported runtimes only from their authorized sources; do not assume any third-party runtime is included or licensed for redistribution.
 
 ## Compatibility notes

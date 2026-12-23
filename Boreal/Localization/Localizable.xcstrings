@@ -8652,6 +8652,40 @@
     "Test Controller" : {
 
     },
+    "Moving Boreal data. Don’t disconnect the disk…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moving Boreal data. Don’t disconnect the disk…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenoszenie danych Boreal. Nie odłączaj dysku…"
+          }
+        }
+      }
+    },
+    "The selected disk does not have enough free space for the Boreal data. Your data remains in its current folder." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected disk does not have enough free space for the Boreal data. Your data remains in its current folder."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na wybranym dysku brakuje miejsca na dane Boreal. Dane pozostają w dotychczasowym folderze."
+          }
+        }
+      }
+    },
     "The Boreal data folder is not writable." : {
       "extractionState" : "manual",
       "localizations" : {

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Never read a rebuilt or missing save folder as deleted saves during Cloud Save sync. Losing most files on one side now asks before anything is deleted, and being offline no longer blocks a launch.
+- Back up save data before rebuilding or removing an environment, stop when the backup fails, and carry saves into the rebuilt environment. Backups can be restored after a rebuild or a reinstallation.
+- Keep an environment that still contains an installed game, including during automatic cleanup.
+- Read the library record by record, keep a copy of a damaged file, fall back to the last good library and never overwrite data of a newer version.
+- Save library changes in order and while quitting. Library refreshes no longer replace changes made while they run, and owned GOG games stay listed while the GOG catalog is unavailable.
+- Fix a force quit being reported as a failed launch, sessions being closed twice, and launches updating the wrong game when the library changes in the meantime.
+- Fix deadlocks of external tools with long output, follow Steam game processes reliably, and repair DLSS and OptiScaler installation and rollback.
+- Store the IsThereAnyDeal API key in the keychain instead of the preferences file.
+- Show progress and check the free space when Boreal data moves to another disk.
+- Build and test every push with Xcode 27.
+
 ## 1.0.26 — 2026-11-03
 
 - Load bundled Wine libraries during Sikarugir prefix creation and game launch.

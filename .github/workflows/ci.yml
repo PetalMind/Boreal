@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and unit tests
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+      - name: Build and test
+        run: |
+          status=0
+          xcodebuild test \
+            -project Boreal.xcodeproj \
+            -scheme Boreal \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/Boreal.xcresult" \
+            -only-testing:BorealTests \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || status=$?
+          grep -E "error:|✘|Test run with|\*\* " "$RUNNER_TEMP/xcodebuild.log" | sort -u || true
+          if [ "$status" -ne 0 ]; then tail -n 60 "$RUNNER_TEMP/xcodebuild.log"; fi
+          exit "$status"
+      - name: Upload results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            ${{ runner.temp }}/Boreal.xcresult
+            ${{ runner.temp }}/xcodebuild.log
+          retention-days: 7

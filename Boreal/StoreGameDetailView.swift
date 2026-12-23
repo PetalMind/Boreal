@@ -47,7 +47,7 @@ struct StoreGameDetailView: View {
 
     @Environment(BorealStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage(ITADPriceService.apiKeyDefaultsKey) private var itadAPIKey = ""
+    @State private var itadCredentials = ITADCredentials.shared
     @AppStorage(ITADPriceService.countryCodeDefaultsKey) private var itadCountryCode = "PL"
     let game: StoreLibraryGame
     var discoveryGame: AppleGamingWikiGame? = nil
@@ -336,12 +336,12 @@ struct StoreGameDetailView: View {
         .task(id: game.id) {
             await store.loadSteamCurrentPlayerCountIfNeeded(for: game.id)
         }
-        .task(id: "\(game.id)-itad-\(itadAPIKey)-\(itadCountryCode)") {
+        .task(id: "\(game.id)-itad-\(itadCredentials.apiKey)-\(itadCountryCode)") {
             if let discoveryGame {
                 await store.ensureDiscoveryPrice(for: discoveryGame)
             }
         }
-        .task(id: "\(game.id)-offers-\(selectedTab.rawValue)-\(priceHistoryRange.rawValue)-\(itadAPIKey)-\(itadCountryCode)") {
+        .task(id: "\(game.id)-offers-\(selectedTab.rawValue)-\(priceHistoryRange.rawValue)-\(itadCredentials.apiKey)-\(itadCountryCode)") {
             guard selectedTab == .offers, let discoveryGame else { return }
             await store.ensureDiscoveryOffers(for: discoveryGame)
             priceHistoryLoading = true

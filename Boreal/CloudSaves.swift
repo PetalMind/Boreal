@@ -666,53 +666,11 @@ nonisolated enum GOGCloudMetadataDecoder {
 // MARK: - Keychain
 
 nonisolated enum GOGCredentialKeychain {
-    private static let service = "com.boreal.gog"
-    private static let account = "refreshToken"
+    private static let item = KeychainItem(service: "com.boreal.gog", account: "refreshToken")
 
-    static func store(refreshToken: String) throws {
-        let data = Data(refreshToken.utf8)
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
-        let update: [String: Any] = [kSecValueData as String: data]
-        let status = SecItemUpdate(query as CFDictionary, update as CFDictionary)
-        if status == errSecItemNotFound {
-            var item = query
-            item[kSecValueData as String] = data
-            guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else { throw KeychainError.unavailable }
-        } else if status != errSecSuccess {
-            throw KeychainError.unavailable
-        }
-    }
-
-    static func read() throws -> String? {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
-        ]
-        var result: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status != errSecItemNotFound else { return nil }
-        guard status == errSecSuccess, let data = result as? Data else { throw KeychainError.unavailable }
-        return String(data: data, encoding: .utf8)
-    }
-
-    static func remove() throws {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
-        let status = SecItemDelete(query as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainError.unavailable }
-    }
-
-    enum KeychainError: Error { case unavailable }
+    static func store(refreshToken: String) throws { try item.store(refreshToken) }
+    static func read() throws -> String? { try item.read() }
+    static func remove() throws { try item.remove() }
 }
 
 // MARK: - Persisted manifest and coordinator

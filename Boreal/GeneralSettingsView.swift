@@ -12,7 +12,7 @@ struct GeneralSettingsView: View {
     @AppStorage(BorealSoundSettings.completedDownloads) private var soundsForCompletedDownloads = true
     @AppStorage(BorealSoundSettings.installations) private var soundsForInstallations = true
     @AppStorage(BorealSoundSettings.errorsAndWarnings) private var soundsForErrorsAndWarnings = true
-    @AppStorage(ITADPriceService.apiKeyDefaultsKey) private var itadAPIKey = ""
+    @State private var itadCredentials = ITADCredentials.shared
     @AppStorage(ITADPriceService.countryCodeDefaultsKey) private var itadCountryCode = "PL"
 
     var body: some View {
@@ -57,7 +57,7 @@ struct GeneralSettingsView: View {
 
                 SettingsCard(.Settings.discoveryPricesTitle, subtitle: .Settings.discoveryPricesSubtitle, symbol: "tag.fill") {
                     SettingsRow(.Settings.apiKeyLabel) {
-                        SecureField(.Settings.apiKeyPlaceholder, text: $itadAPIKey, prompt: Text(.Settings.apiKeyPlaceholder))
+                        SecureField(.Settings.apiKeyPlaceholder, text: $itadCredentials.apiKey, prompt: Text(.Settings.apiKeyPlaceholder))
                             .frame(width: 260)
                     }
                     Divider()
@@ -81,7 +81,7 @@ struct GeneralSettingsView: View {
             .padding(.bottom, 28)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onChange(of: itadAPIKey) { _, _ in store.invalidateDiscoveryPrices() }
+        .onChange(of: itadCredentials.apiKey) { _, _ in store.invalidateDiscoveryPrices() }
         .onChange(of: itadCountryCode) { _, _ in store.invalidateDiscoveryPrices() }
     }
 }

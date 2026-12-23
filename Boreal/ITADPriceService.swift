@@ -124,6 +124,7 @@ nonisolated protocol DiscoveryPricingLoading: Sendable {
 }
 
 actor ITADPriceService: DiscoveryPricingLoading {
+    /// Only read to move the key of older versions into the keychain.
     static let apiKeyDefaultsKey = "itadAPIKey"
     static let countryCodeDefaultsKey = "itadCountryCode"
     static let steamShopID = 61
@@ -155,10 +156,7 @@ actor ITADPriceService: DiscoveryPricingLoading {
         cacheURL = applicationSupportURL?.appending(path: "Discovery/itad-prices.json", directoryHint: .notDirectory)
     }
 
-    static var isConfigured: Bool {
-        let value = UserDefaults.standard.string(forKey: apiKeyDefaultsKey) ?? ProcessInfo.processInfo.environment["ITAD_API_KEY"]
-        return !((value ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-    }
+    @MainActor static var isConfigured: Bool { ITADCredentials.shared.effectiveAPIKey != nil }
 
     func loadOverview(for game: AppleGamingWikiGame) async -> DiscoveryPriceSummary? {
         let cacheKey = "\(countryCode)|\(game.id)"
@@ -221,7 +219,7 @@ actor ITADPriceService: DiscoveryPricingLoading {
     }
 
     private func post<Request: Encodable, Response: Decodable>(_ body: Request, endpoint: String) async -> Response? {
-        guard let apiKey = configuredAPIKey,
+        guard let apiKey = await configuredAPIKey(),
               let url = URL(string: endpoint, relativeTo: Self.baseURL) else { return nil }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -240,7 +238,7 @@ actor ITADPriceService: DiscoveryPricingLoading {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.timeoutInterval = 15
-        request.setValue(configuredAPIKey, forHTTPHeaderField: "ITAD-API-Key")
+        request.setValue(await configuredAPIKey(), forHTTPHeaderField: "ITAD-API-Key")
         return await requestData(request: request)
     }
 
@@ -250,11 +248,8 @@ actor ITADPriceService: DiscoveryPricingLoading {
         return data
     }
 
-    private var configuredAPIKey: String? {
-        let stored = UserDefaults.standard.string(forKey: Self.apiKeyDefaultsKey)
-        let value = stored ?? ProcessInfo.processInfo.environment["ITAD_API_KEY"]
-        let key = value?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return key?.isEmpty == false ? key : nil
+    private func configuredAPIKey() async -> String? {
+        await MainActor.run { ITADCredentials.shared.effectiveAPIKey }
     }
 
     private var countryCode: String {

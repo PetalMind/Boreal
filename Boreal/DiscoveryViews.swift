@@ -659,7 +659,7 @@ private struct DiscoveryMacProfile: Sendable {
 struct DiscoveryGameTile: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(BorealStore.self) private var store
-    @AppStorage(ITADPriceService.apiKeyDefaultsKey) private var itadAPIKey = ""
+    @State private var itadCredentials = ITADCredentials.shared
     @AppStorage(ITADPriceService.countryCodeDefaultsKey) private var itadCountryCode = "PL"
     let game: AppleGamingWikiGame
     var horizontal = false
@@ -693,7 +693,7 @@ struct DiscoveryGameTile: View {
         .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).hover, value: isHovered)
         .shadow(color: .black.opacity(isHovered ? 0.18 : 0), radius: 12, y: 3)
         .onHover { isHovered = $0 }
-        .task(id: "\(game.id)-\(itadAPIKey)-\(itadCountryCode)") {
+        .task(id: "\(game.id)-\(itadCredentials.apiKey)-\(itadCountryCode)") {
             // Catalog rows already carry artwork, tags and store identity for Steam games.
             // Fetch full descriptions on the detail screen instead of for every card.
             do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
@@ -701,7 +701,7 @@ struct DiscoveryGameTile: View {
                 await store.ensureDiscoveryMetadata(for: game)
             }
             guard !Task.isCancelled else { return }
-            if !itadAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if !itadCredentials.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 await store.ensureDiscoveryPrice(for: game)
             }
         }
@@ -884,7 +884,7 @@ struct DiscoveryGameTile: View {
                 .font(horizontal ? .caption : .caption2)
                 .foregroundStyle(.secondary)
                 .help(
-                    itadAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    itadCredentials.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                         ? "Add an IsThereAnyDeal API key in Settings to load prices." : "No current offer was found.")
         }
     }
