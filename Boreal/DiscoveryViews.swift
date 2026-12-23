@@ -34,13 +34,14 @@ struct DiscoveryView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let contentWidth = max(1, min(1600, geometry.size.width - 40))
+            let inset = BorealSpacing.pageInset(for: geometry.size.width)
+            let contentWidth = max(1, geometry.size.width - inset * 2)
             ScrollViewReader { scrollProxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 20, pinnedViews: [.sectionHeaders]) {
+                    LazyVStack(alignment: .leading, spacing: BorealSpacing.group, pinnedViews: [.sectionHeaders]) {
                         header
                         if let catalog = store.discoveryCatalog {
-                            catalogSummary(catalog)
+                            catalogSummary(width: contentWidth)
                             Section {
                                 if !query.isEmpty, let message = store.discoverySearchMessage {
                                     Label(message, systemImage: "magnifyingglass")
@@ -49,11 +50,10 @@ struct DiscoveryView: View {
                                 if let notice = catalog.sourceNotice {
                                     Label(LocalizedStringKey(notice), systemImage: "info.circle")
                                         .font(.callout).foregroundStyle(.secondary)
-                                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                                        .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                                        .frame(maxWidth: .infinity, alignment: .leading)
                                 }
                                 if case .failed(let message) = store.discoveryState {
-                                    Label(message, systemImage: "wifi.exclamationmark").font(.caption).foregroundStyle(.orange)
+                                    Label(message, systemImage: "wifi.exclamationmark").font(.callout).foregroundStyle(.orange)
                                 }
                                 if query.isEmpty && scope == .recommended && projection.filters == projectionRequest.filters && !projection.recommended.isEmpty
                                 {
@@ -62,10 +62,9 @@ struct DiscoveryView: View {
                                 catalogContent(catalog, width: contentWidth)
                             } header: {
                                 filters(catalog, width: contentWidth)
-                                    .padding(.vertical, 10)
-                                    .padding(.horizontal, 12)
-                                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-                                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(.primary.opacity(0.08)))
+                                    .padding(.horizontal, inset)
+                                    .background(Color(nsColor: .windowBackgroundColor))
+                                    .padding(.horizontal, -inset)
                                     .id("discovery-results")
                             }
                         } else {
@@ -79,9 +78,9 @@ struct DiscoveryView: View {
                         }
                     }
                     .frame(width: contentWidth, alignment: .leading)
-                    .padding(.horizontal, 20)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 20)
+                    .padding(.horizontal, inset)
+                    .padding(.top, BorealSpacing.group)
+                    .padding(.bottom, BorealSpacing.section)
                 }
                 .onChange(of: projectionRequest.filters) { _, _ in
                     page = 0
@@ -142,108 +141,35 @@ struct DiscoveryView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 16) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(.Navigation.discoveryTitle)
-                        .font(.title2.weight(.bold))
-                    Text("Find games and check the best available way to play them on your Mac.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 12)
-                Button("Data sources", systemImage: "info.circle") { showGuide = true }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .help("View Discovery data sources")
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Find games and check the best available way to play them on your Mac.")
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(macProfile.summary).foregroundStyle(.secondary)
             }
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    macProfileLabel
-                    Spacer(minLength: 8)
-                    Text("Community catalog").font(.caption).foregroundStyle(.tertiary)
-                }
-                macProfileLabel
-            }
+            Spacer(minLength: 12)
+            Button("Data sources") { showGuide = true }
+                .help("View Discovery data sources")
         }
-        .padding(20)
-        .background(
-            LinearGradient(colors: [.accentColor.opacity(0.13), .accentColor.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 18)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.primary.opacity(0.08)))
     }
 
-    private var macProfileLabel: some View {
-        Label(macProfile.summary, systemImage: "laptopcomputer")
-            .font(.caption.weight(.medium))
-            .foregroundStyle(.primary.opacity(0.86))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(.primary.opacity(0.05), in: Capsule())
-            .overlay(Capsule().stroke(.primary.opacity(0.08)))
-    }
-
-    private func catalogSummary(_ catalog: AppleGamingWikiCatalog) -> some View {
+    private func catalogSummary(width: CGFloat) -> some View {
         let unknownCount = projection.unknownCount
-        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], alignment: .leading, spacing: 10) {
-            summaryStat(
-                value: projection.trackedCount.formatted(),
-                label: "games",
-                symbol: "gamecontroller.fill"
-            )
-            summaryStat(
-                value: projection.macSupportCount.formatted(),
-                label: "Mac paths",
-                symbol: "apple.logo"
-            )
-            if projection.trackedCount - unknownCount > 0 {
-                summaryStat(
-                    value: (projection.trackedCount - unknownCount).formatted(),
-                    label: "games with reports",
-                    symbol: "checkmark.seal"
-                )
-            }
-            if unknownCount > 0 {
-                summaryStat(value: unknownCount.formatted(), label: "without compatibility report", symbol: "questionmark.circle")
-            }
+        let reportCount = projection.trackedCount - unknownCount
+        return BorealStatRow(columns: width >= 700 ? 4 : 2) {
+            BorealStat(title: "Games", value: projection.trackedCount.formatted())
+            BorealStat(title: "Run on Mac", value: projection.macSupportCount.formatted())
+            if reportCount > 0 { BorealStat(title: "With compatibility report", value: reportCount.formatted()) }
+            if unknownCount > 0 { BorealStat(title: "Without compatibility report", value: unknownCount.formatted()) }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(
-            "\(projection.trackedCount) \(String(localized: "games")), "
-                + "\(projection.macSupportCount) \(String(localized: "Mac paths")), "
-                + "\(unknownCount) \(String(localized: "without compatibility report"))"
-        )
-    }
-
-    private func summaryStat(value: String, label: String, symbol: String) -> some View {
-        Label {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(value).font(.callout.weight(.semibold))
-                Text(LocalizedStringKey(label)).font(.caption).foregroundStyle(.secondary)
-            }
-        } icon: {
-            Image(systemName: symbol).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 11)
-        .padding(.vertical, 8)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(.primary.opacity(0.05)))
     }
 
     private func filters(_ catalog: AppleGamingWikiCatalog, width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("Browse", selection: $scope) {
-                ForEach(DiscoveryScope.allCases, id: \.self) { value in
-                    Label(value.title, systemImage: value.symbol).tag(value)
-                }
+            VStack(alignment: .leading, spacing: 0) {
+                BorealTabStrip(tabs: DiscoveryScope.allCases, selection: $scope) { $0.title }
+                Divider()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .controlSize(.large)
 
             if width >= 960 {
                 HStack(spacing: 8) {
@@ -285,13 +211,14 @@ struct DiscoveryView: View {
                             activeFilterChip("Has compatibility report", reset: { hasCompatibilityReportOnly = false })
                         }
                         Button("Reset filters", systemImage: "xmark") { resetFilters() }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
+                            .buttonStyle(.link)
+                            .labelStyle(.titleOnly)
                             .help("Clear active filters")
                     }
                 }
             }
         }
+        .padding(.bottom, 12)
     }
 
     private func filterMenus(_ catalog: AppleGamingWikiCatalog) -> some View {
@@ -315,17 +242,11 @@ struct DiscoveryView: View {
     }
 
     private func activeFilterChip(_ title: String, reset: @escaping () -> Void) -> some View {
-        Button {
-            reset()
-        } label: {
-            HStack(spacing: 5) {
-                Text(LocalizedStringKey(title))
-                Image(systemName: "xmark.circle.fill")
-                    .font(.caption2)
-            }
+        Button(action: reset) {
+            Label { Text(LocalizedStringKey(title)) } icon: { Image(systemName: "xmark") }
+                .labelStyle(BorealTokenLabelStyle())
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
+        .buttonStyle(.plain)
         .help("Remove active filter")
     }
 
@@ -340,8 +261,8 @@ struct DiscoveryView: View {
         } label: {
             Label(genre == "All genres" ? String(localized: "Genre") : genre, systemImage: "tag")
         }
-        .menuStyle(.borderedButton)
-        .controlSize(.large)
+        .menuStyle(.button)
+        .fixedSize()
     }
 
     private var compatibilityMenu: some View {
@@ -355,8 +276,8 @@ struct DiscoveryView: View {
                 rating == "All ratings" ? String(localized: "Compatibility") : (AppleGamingWikiRating(rawValue: rating)?.displayName ?? rating),
                 systemImage: "checkmark.seal")
         }
-        .menuStyle(.borderedButton)
-        .controlSize(.large)
+        .menuStyle(.button)
+        .fixedSize()
     }
 
     private var storefrontMenu: some View {
@@ -367,8 +288,8 @@ struct DiscoveryView: View {
         } label: {
             Label(storefront == "All stores" ? String(localized: "Store") : storefront, systemImage: "bag")
         }
-        .menuStyle(.borderedButton)
-        .controlSize(.large)
+        .menuStyle(.button)
+        .fixedSize()
     }
 
     private var windowsMethodMenu: some View {
@@ -380,8 +301,8 @@ struct DiscoveryView: View {
         } label: {
             Label(windowsMethod == .all ? String(localized: "Windows path") : windowsMethod.title, systemImage: "wineglass")
         }
-        .menuStyle(.borderedButton)
-        .controlSize(.large)
+        .menuStyle(.button)
+        .fixedSize()
     }
 
     private var filtersMenu: some View {
@@ -391,8 +312,8 @@ struct DiscoveryView: View {
         } label: {
             Label("Filters", systemImage: "line.3.horizontal.decrease.circle")
         }
-        .menuStyle(.borderedButton)
-        .controlSize(.large)
+        .menuStyle(.button)
+        .fixedSize()
     }
 
     private var sortMenu: some View {
@@ -405,8 +326,8 @@ struct DiscoveryView: View {
         } label: {
             Label(sortLabel, systemImage: "arrow.up.arrow.down")
         }
-        .menuStyle(.borderedButton)
-        .controlSize(.large)
+        .menuStyle(.button)
+        .fixedSize()
     }
 
     private var sortLabel: String {
@@ -444,16 +365,12 @@ struct DiscoveryView: View {
 
     private func recommended(_ games: [AppleGamingWikiGame], width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Best compatibility").font(.title3.bold())
-                    Text("Strongest available community compatibility reports.").font(.callout).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Text("\(min(4, games.count)) \(String(localized: "results"))").font(.callout).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 3) {
+                BorealSectionHeader("Best compatibility")
+                Text("Strongest available community compatibility reports.").font(.callout).foregroundStyle(.secondary)
             }
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
+                HStack(alignment: .top, spacing: 20) {
                     ForEach(Array(games.prefix(4))) { game in
                         DiscoveryGameTile(game: game, scope: scope, windowsMethod: windowsMethod) { selectGame(game) }.frame(width: min(280, width))
                     }
@@ -467,15 +384,11 @@ struct DiscoveryView: View {
         let start = min(page * pageSize, games.count)
         let end = min(start + pageSize, games.count)
         let visibleGames = Array(games[start..<end])
-        let columnCount = max(1, Int((width + 16) / 256))
-        let cardWidth = max(1, (width - CGFloat(columnCount - 1) * 16) / CGFloat(columnCount))
-        let columns = Array(repeating: GridItem(.fixed(cardWidth), spacing: 16), count: columnCount)
+        let columnCount = max(1, Int((width + 20) / 260))
+        let cardWidth = max(1, (width - CGFloat(columnCount - 1) * 20) / CGFloat(columnCount))
+        let columns = Array(repeating: GridItem(.fixed(cardWidth), spacing: 20, alignment: .top), count: columnCount)
         return VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text(scope.title).font(.title3.bold())
-                Text("\(games.count.formatted()) \(String(localized: "results"))").foregroundStyle(.secondary)
-                Spacer()
-            }
+            BorealSectionHeader(scope.title, detail: Text("\(games.count.formatted()) \(String(localized: "results"))"))
             if games.count > pageSize && projection.filters == projectionRequest.filters {
                 pageControls(resultCount: games.count)
             }
@@ -489,7 +402,7 @@ struct DiscoveryView: View {
                     Button("Reset filters") { resetFilters() }
                 }
             } else if listLayout {
-                LazyVStack(spacing: 8) {
+                LazyVStack(spacing: 4) {
                     ForEach(visibleGames) { game in
                         DiscoveryGameTile(game: game, horizontal: width >= 480, scope: scope, windowsMethod: windowsMethod, artworkWidth: 176) {
                             selectGame(game)
@@ -497,7 +410,7 @@ struct DiscoveryView: View {
                     }
                 }
             } else {
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: 28) {
                     ForEach(visibleGames) { game in
                         DiscoveryGameTile(game: game, scope: scope, windowsMethod: windowsMethod) { selectGame(game) }
                             .frame(width: cardWidth)
@@ -578,7 +491,7 @@ struct DiscoveryView: View {
                 }
                 Text("Find the best way to play").font(.title2.bold())
                 Text("Discover games, compare compatibility reports and choose a setup for your Mac.").foregroundStyle(.secondary)
-            }.padding(16).background(.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 12))
+            }
             Text("Data sources").font(.headline)
             Label(
                 "Compatibility reports: AppleGamingWiki. Store metadata and artwork: Steam. Price data: IsThereAnyDeal when configured.",
@@ -603,7 +516,8 @@ struct DiscoveryView: View {
 
     private func guideRow(_ title: String, _ description: String, _ symbol: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol).font(.title2).frame(width: 44, height: 44).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+            Image(systemName: symbol).font(.title3).foregroundStyle(.secondary).frame(width: 28)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline)
                 Text(description).font(.callout).foregroundStyle(.secondary)
@@ -679,19 +593,16 @@ struct DiscoveryGameTile: View {
                     Spacer(minLength: 0)
                 }
                 .padding(12)
+                .background(.primary.opacity(isHovered ? 0.06 : 0), in: RoundedRectangle(cornerRadius: BorealRadius.surface, style: .continuous))
             } else {
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 10) {
                     artwork
-                    details.padding(14)
+                    details
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.primary.opacity(isHovered ? 0.075 : 0.035), in: RoundedRectangle(cornerRadius: 16))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(.primary.opacity(isHovered ? 0.16 : 0.08)))
         .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).hover, value: isHovered)
-        .shadow(color: .black.opacity(isHovered ? 0.18 : 0), radius: 12, y: 3)
         .onHover { isHovered = $0 }
         .task(id: "\(game.id)-\(itadCredentials.apiKey)-\(itadCountryCode)") {
             // Catalog rows already carry artwork, tags and store identity for Steam games.
@@ -717,8 +628,13 @@ struct DiscoveryGameTile: View {
                     fallbackImageURL: metadata?.coverImageURL ?? game.coverURL,
                     title: game.title,
                     isLoading: store.isDiscoveryMetadataLoading(for: game),
-                    height: horizontal ? 106 : 152
+                    height: horizontal ? 100 : 140
                 )
+                .clipShape(RoundedRectangle(cornerRadius: BorealRadius.artwork, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: BorealRadius.artwork, style: .continuous)
+                        .strokeBorder(.primary.opacity(isHovered ? 0.3 : 0.08))
+                }
             }
             .buttonStyle(.plain)
 
@@ -728,13 +644,13 @@ struct DiscoveryGameTile: View {
                 Image(systemName: store.isDiscoveryGameSaved(game) ? "bookmark.fill" : "bookmark")
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(.black.opacity(0.52), in: Circle())
-                    .overlay(Circle().stroke(.white.opacity(0.2)))
+                    .frame(width: 32, height: 32)
+                    .background(.black.opacity(0.55), in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .contentShape(Circle())
-            .padding(9)
+            .padding(3)
             .help(store.isDiscoveryGameSaved(game) ? "Remove from saved games" : "Save to Discovery")
             .accessibilityLabel(store.isDiscoveryGameSaved(game) ? "Saved" : "Save")
             .accessibilityAddTraits(store.isDiscoveryGameSaved(game) ? .isSelected : [])
@@ -742,7 +658,7 @@ struct DiscoveryGameTile: View {
     }
 
     private var details: some View {
-        VStack(alignment: .leading, spacing: horizontal ? 7 : 9) {
+        VStack(alignment: .leading, spacing: 6) {
             Button(action: open) {
                 Text(game.title)
                     .font(.headline.weight(.semibold))
@@ -752,28 +668,28 @@ struct DiscoveryGameTile: View {
             .buttonStyle(.plain)
 
             Text(genreDescription)
-                .font(.caption)
+                .font(.callout)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
 
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    platformBadge
+                HStack(spacing: 14) {
                     compatibilityBadge
+                    platformBadge
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    platformBadge
+                VStack(alignment: .leading, spacing: 4) {
                     compatibilityBadge
+                    platformBadge
                 }
             }
 
-            discoveryPrice
-            HStack(spacing: 8) {
-                storeReference
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                discoveryPrice
                 Spacer(minLength: 2)
+                storeReference
             }
         }
-        .frame(maxWidth: .infinity, minHeight: horizontal ? 118 : 168, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     private var genreDescription: String {
@@ -787,7 +703,7 @@ struct DiscoveryGameTile: View {
             DiscoveryRatingLabel(title: "Compatibility", rating: rating)
         } else {
             Label("No compatibility data", systemImage: "questionmark.circle")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(.secondary)
         }
     }
 
@@ -811,11 +727,8 @@ struct DiscoveryGameTile: View {
 
     private var platformBadge: some View {
         Label(platformTitle, systemImage: platformSymbol)
-            .font(horizontal ? .caption2.weight(.semibold) : .caption2.weight(.semibold))
+            .font(.callout)
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 4)
-            .background(Color.secondary.opacity(0.1), in: Capsule())
     }
 
     private var platformTitle: String {
@@ -865,23 +778,22 @@ struct DiscoveryGameTile: View {
     @ViewBuilder private var discoveryPrice: some View {
         if let offer = store.discoveryPriceSummary(for: game)?.bestOffer {
             HStack(spacing: 6) {
-                Spacer(minLength: 4)
                 Text(offer.price.formatted)
-                    .font(horizontal ? .headline.weight(.semibold) : .callout.weight(.semibold))
+                    .font(.callout.weight(.semibold))
                     .foregroundStyle(.primary)
                 if let discount = offer.discountLabel {
                     Text(discount)
-                        .font(.caption2.weight(.bold))
+                        .font(.callout.weight(.semibold))
                         .foregroundStyle(.green)
                 }
             }
         } else if store.isDiscoveryPriceLoading(for: game) {
             Label("Loading price…", systemImage: "arrow.triangle.2.circlepath")
-                .font(horizontal ? .caption : .caption2)
+                .font(.callout)
                 .foregroundStyle(.secondary)
         } else {
             Text("Price unavailable")
-                .font(horizontal ? .caption : .caption2)
+                .font(.callout)
                 .foregroundStyle(.secondary)
                 .help(
                     itadCredentials.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -898,12 +810,12 @@ struct DiscoveryGameTile: View {
         {
             Link(destination: url) {
                 Label(storeName, systemImage: "bag")
-                    .font(horizontal ? .caption : .caption2)
+                    .font(.callout)
             }
             .help("Open Steam store page")
         } else if let storeName {
             Text(storeName)
-                .font(horizontal ? .caption : .caption2)
+                .font(.callout)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         } else if let steamID,
@@ -911,12 +823,12 @@ struct DiscoveryGameTile: View {
         {
             Link(destination: url) {
                 Label("Steam", systemImage: "bag")
-                    .font(horizontal ? .caption : .caption2)
+                    .font(.callout)
             }
             .help("Open Steam store page")
         } else {
             Text("Store unavailable")
-                .font(horizontal ? .caption : .caption2)
+                .font(.callout)
                 .foregroundStyle(.tertiary)
         }
     }
@@ -927,8 +839,8 @@ struct SavedDiscoveryGamesView: View {
     var searchText: String
     @State private var selectedGame: AppleGamingWikiGame?
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Saved from Discovery").font(.headline)
+        VStack(alignment: .leading, spacing: 14) {
+            BorealSectionHeader("Saved from Discovery")
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 12) {
                     ForEach(store.savedDiscoveryGames.filter { searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText) }) { game in
@@ -936,8 +848,8 @@ struct SavedDiscoveryGamesView: View {
                     }
                 }
             }
-        }.padding(.horizontal, 24).padding(.vertical, 12)
-            .sheet(item: $selectedGame) { DiscoveryGameDetailView(game: $0) }
+        }
+        .sheet(item: $selectedGame) { DiscoveryGameDetailView(game: $0) }
     }
 }
 
@@ -954,11 +866,6 @@ private struct DiscoveryArtwork: View {
         // Layout uses the card's proposed width, never the bitmap's intrinsic size.
         GeometryReader { geometry in
             ZStack {
-                LinearGradient(
-                    colors: [.indigo.opacity(0.78), .cyan.opacity(0.34)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
                 if let loadedImage {
                     Image(nsImage: loadedImage)
                         .resizable()
@@ -966,11 +873,11 @@ private struct DiscoveryArtwork: View {
                         .frame(width: geometry.size.width, height: height)
                         .clipped()
                 } else if imageURL != nil && !attemptedLoad {
-                    placeholder.overlay { ProgressView().tint(.white) }
+                    BorealArtworkPlaceholder(symbolSize: 0).overlay { ProgressView().controlSize(.small) }
                 } else if isLoading {
-                    placeholder.overlay { ProgressView().tint(.white) }
+                    BorealArtworkPlaceholder(symbolSize: 0).overlay { ProgressView().controlSize(.small) }
                 } else {
-                    placeholder
+                    BorealArtworkPlaceholder(title: title, symbolSize: 30)
                 }
             }
             .frame(width: geometry.size.width, height: height)
@@ -993,19 +900,6 @@ private struct DiscoveryArtwork: View {
             attemptedLoad = true
         }
     }
-
-    private var placeholder: some View {
-        VStack(spacing: 9) {
-            Image(systemName: "gamecontroller.fill")
-                .font(.system(size: 34, weight: .medium))
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 18)
-        }
-        .foregroundStyle(.white.opacity(0.88))
-    }
 }
 
 extension Sequence where Element: Hashable {
@@ -1027,7 +921,7 @@ private struct DiscoveryRatingLabel: View {
         } icon: {
             Image(systemName: rating.symbol)
         }
-        .font(compact ? .caption2 : .callout.weight(.semibold))
+        .font(compact ? .caption : .callout)
         .foregroundStyle(rating.color)
     }
 }
@@ -1077,10 +971,8 @@ extension AppleGamingWikiRating {
     nonisolated var rank: Int { Self.allCases.firstIndex(of: self) ?? 5 }
     var color: Color {
         switch self {
-        case .perfect: .green
-        case .playable: .teal
-        case .runs: .cyan
-        case .menu: .orange
+        case .perfect, .playable: .green
+        case .runs, .menu: .orange
         case .unplayable: .red
         case .unknown, .notApplicable: .secondary
         }

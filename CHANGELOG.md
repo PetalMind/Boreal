@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Redesign the library: a native sidebar with game counts, artwork covers with the title and status underneath, adjustable cover size, one filter bar with removable filters, and a Continue playing section.
+- Redesign the game page: artwork from edge to edge, one prominent action, key figures above the tabs, and flat sections instead of nested cards.
+- Give Discovery, Downloads, Accounts, app details, installation sheets and settings the same spacing, neutral surfaces and status colours in light and dark appearance.
 - Never read a rebuilt or missing save folder as deleted saves during Cloud Save sync. Losing most files on one side now asks before anything is deleted, and being offline no longer blocks a launch.
 - Back up save data before rebuilding or removing an environment, stop when the backup fails, and carry saves into the rebuilt environment. Backups can be restored after a rebuild or a reinstallation.
 - Keep an environment that still contains an installed game, including during automatic cleanup.

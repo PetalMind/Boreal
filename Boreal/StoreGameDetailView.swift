@@ -131,73 +131,48 @@ struct StoreGameDetailView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let hasRail = geometry.size.width >= 1080
-            let inset: CGFloat = geometry.size.width < 600 ? 16 : 24
-            let railWidth: CGFloat = 250
-            let contentWidth = max(0, geometry.size.width - inset * 2 - (hasRail ? railWidth + 20 : 0))
+            let pageWidth = geometry.size.width
+            let inset = BorealSpacing.pageInset(for: pageWidth)
+            let hasRail = pageWidth >= 1080
+            let railWidth: CGFloat = 280
+            let columnGap: CGFloat = 36
+            let innerWidth = max(0, pageWidth - inset * 2)
+            let contentWidth = max(0, innerWidth - (hasRail ? railWidth + columnGap : 0))
             ScrollView {
-                HStack(alignment: .top, spacing: 20) {
+                VStack(alignment: .leading, spacing: 0) {
+                    hero(width: pageWidth, inset: inset)
                     VStack(alignment: .leading, spacing: 0) {
-                        hero(width: contentWidth)
-                            .environment(\.colorScheme, .dark)
+                        headlineStats(width: innerWidth)
                         detailTabBar
-                            .opacity(transitionContentVisible ? 1 : 0)
-                            .offset(y: transitionContentVisible || reduceMotion ? 0 : 8)
-                            .animation(motion.panel?.delay(reduceMotion ? 0 : 0.04), value: transitionContentVisible)
-                        VStack(alignment: .leading, spacing: 12) {
-                            if currentGame.resolvedEntitlementState == .accountDisconnected {
-                                entitlementDisconnectedNotice
+                        HStack(alignment: .top, spacing: columnGap) {
+                            VStack(alignment: .leading, spacing: BorealSpacing.section) {
+                                notices
+                                tabContent(width: contentWidth)
+                                    .id(selectedTab)
+                                    .transition(.opacity)
+                                    .animation(motion.stateChange, value: selectedTab)
+                                if !hasRail { detailsSidebar }
                             }
-                            if store.installation(for: currentGame)?.state == .volumeUnavailable {
-                                volumeUnavailableNotice
-                            }
-                            if storeOperation != nil { operationStatus }
-                            tabContent(width: contentWidth)
-                                .id(selectedTab)
-                                .transition(.opacity)
-                                .animation(motion.stateChange, value: selectedTab)
-                            if !hasRail { detailsSidebar }
+                            .frame(width: contentWidth, alignment: .leading)
+                            if hasRail { detailsSidebar.frame(width: railWidth) }
                         }
-                        .padding(.top, 16)
-                        .opacity(transitionContentVisible ? 1 : 0)
-                        .offset(y: transitionContentVisible || reduceMotion ? 0 : 10)
-                        .animation(motion.panel?.delay(reduceMotion ? 0 : 0.08), value: transitionContentVisible)
+                        .padding(.top, BorealSpacing.group + 4)
                     }
-                    .frame(width: contentWidth, alignment: .leading)
-                    if hasRail {
-                        detailsSidebar.frame(width: railWidth)
-                            .opacity(transitionContentVisible ? 1 : 0)
-                            .offset(y: transitionContentVisible || reduceMotion ? 0 : 10)
-                            .animation(motion.panel?.delay(reduceMotion ? 0 : 0.08), value: transitionContentVisible)
-                    }
+                    .padding(.horizontal, inset)
+                    .padding(.bottom, BorealSpacing.section)
+                    .opacity(transitionContentVisible ? 1 : 0)
+                    .offset(y: transitionContentVisible || reduceMotion ? 0 : 10)
+                    .animation(motion.panel?.delay(reduceMotion ? 0 : 0.04), value: transitionContentVisible)
                 }
-                .padding(.horizontal, inset)
-                .padding(.top, 16)
-                .padding(.bottom, 24)
-                .frame(width: geometry.size.width, alignment: .topLeading)
+                .frame(width: pageWidth, alignment: .topLeading)
             }
             .background {
-                ZStack {
-                    if isTransitioning {
-                        GeometryReader { backgroundGeometry in
-                            GameArtworkView(
-                                game: currentGame,
-                                width: backgroundGeometry.size.width,
-                                height: backgroundGeometry.size.height,
-                                kind: .hero,
-                                displayMode: .fill,
-                                showsChrome: false
-                            )
-                            .blur(radius: 12)
-                            .opacity(transitionPhase == .details ? 0.18 : 0)
-                            .scaleEffect(transitionPhase == .details ? 1 : 1.035)
-                            .animation(motion.panel?.delay(reduceMotion ? 0 : 0.04), value: transitionPhase)
-                        }
-                        .clipped()
-                        Color(nsColor: .windowBackgroundColor)
-                            .opacity(transitionPhase == .details ? 0.85 : 0)
-                            .animation(motion.panel?.delay(reduceMotion ? 0 : 0.04), value: transitionPhase)
-                    }
+                // Covers the library once the cover has landed in the header.
+                if isTransitioning {
+                    Color(nsColor: .windowBackgroundColor)
+                        .opacity(transitionPhase == .details ? 1 : 0)
+                        .animation(motion.panel, value: transitionPhase)
+                        .ignoresSafeArea()
                 }
             }
         }
@@ -388,107 +363,87 @@ struct StoreGameDetailView: View {
         }
     }
 
-    private var entitlementDisconnectedNotice: some View {
-        Label {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Store account disconnected")
-                    .font(.callout.weight(.semibold))
-                Text(store.installation(for: currentGame)?.state.representsAnInstallation == true
+    @ViewBuilder private var notices: some View {
+        if currentGame.resolvedEntitlementState == .accountDisconnected {
+            notice(
+                "Store account disconnected",
+                message: store.installation(for: currentGame)?.state.representsAnInstallation == true
                     ? "The local installation and its play history were kept. Reconnect the account to install, update, or verify this game."
-                    : "The entitlement is unavailable until this store account is connected again.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        } icon: {
-            Image(systemName: "person.crop.circle.badge.exclamationmark")
-                .foregroundStyle(.orange)
+                    : "The entitlement is unavailable until this store account is connected again.",
+                symbol: "person.crop.circle.badge.exclamationmark"
+            )
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.orange.opacity(0.25)) }
+        if store.installation(for: currentGame)?.state == .volumeUnavailable {
+            notice(
+                "Installation volume unavailable",
+                message: "Boreal found the saved installation identity, but the volume is not mounted. Connect the disk before launching or managing this installation.",
+                symbol: "externaldrive.badge.xmark"
+            )
+        }
+        if storeOperation != nil { operationStatus }
     }
 
-    private var volumeUnavailableNotice: some View {
+    private func notice(_ title: LocalizedStringKey, message: LocalizedStringKey, symbol: String) -> some View {
         Label {
             VStack(alignment: .leading, spacing: 3) {
-                Text("Installation volume unavailable")
-                    .font(.callout.weight(.semibold))
-                Text("Boreal found the saved installation identity, but the volume is not mounted. Connect the disk before launching or managing this installation.")
-                    .font(.caption)
+                Text(title).font(.body.weight(.semibold))
+                Text(message)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         } icon: {
-            Image(systemName: "externaldrive.badge.xmark")
-                .foregroundStyle(.orange)
+            Image(systemName: symbol).foregroundStyle(.orange)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.orange.opacity(0.25)) }
+        .borealSurface()
     }
 
-    private func hero(width: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .center, spacing: width < 620 ? 16 : 24) {
-                transitionableGameArtwork(
-                    width: width < 620 ? 82 : 124,
-                    height: width < 620 ? 123 : 186
-                )
-                VStack(alignment: .leading, spacing: 8) {
-                    heroIdentity
-                    if width >= 620 {
-                        heroBadges
-                        primaryActions.padding(.top, 2)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .opacity(transitionContentVisible ? 1 : 0)
-                .offset(y: transitionContentVisible || reduceMotion ? 0 : 14)
-                .scaleEffect(transitionContentVisible || reduceMotion ? 1 : 0.98)
-                .animation(motion.panel, value: transitionContentVisible)
-            }
-            if width < 620 {
-                heroBadges
-                    .opacity(transitionContentVisible ? 1 : 0)
-                    .offset(y: transitionContentVisible || reduceMotion ? 0 : 12)
-                    .animation(motion.panel, value: transitionContentVisible)
+    private func hero(width: CGFloat, inset: CGFloat) -> some View {
+        let isCompact = width < 620
+        return HStack(alignment: .bottom, spacing: isCompact ? 16 : 28) {
+            transitionableGameArtwork(
+                width: isCompact ? 92 : 156,
+                height: isCompact ? 138 : 234
+            )
+            .shadow(color: .black.opacity(0.4), radius: 18, y: 8)
+            VStack(alignment: .leading, spacing: isCompact ? 12 : 18) {
+                heroIdentity(isCompact: isCompact)
                 primaryActions
-                    .opacity(transitionContentVisible ? 1 : 0)
-                    .offset(y: transitionContentVisible || reduceMotion ? 0 : 10)
-                    .scaleEffect(transitionContentVisible || reduceMotion ? 1 : 0.97)
-                    .animation(motion.panel, value: transitionContentVisible)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .opacity(transitionContentVisible ? 1 : 0)
+            .offset(y: transitionContentVisible || reduceMotion ? 0 : 12)
+            .animation(motion.panel, value: transitionContentVisible)
         }
-        .padding(width < 620 ? 16 : 20)
-        .frame(maxWidth: .infinity, minHeight: 214, alignment: .leading)
-        .background {
-            GeometryReader { geometry in
-                GameArtworkView(
-                    game: currentGame,
-                    width: geometry.size.width,
-                    height: geometry.size.height,
-                    usesCustomArtwork: false,
-                    kind: .hero,
-                    displayMode: .fill,
-                    showsChrome: false
-                )
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .clipped()
-                    .overlay {
-                        LinearGradient(colors: [.black.opacity(0.94), .black.opacity(0.72), .black.opacity(0.12)], startPoint: .leading, endPoint: .trailing)
-                    }
-                    .overlay {
-                        LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .top, endPoint: .bottom)
-                    }
-                    .opacity(!isTransitioning || transitionPhase == .details ? 1 : 0)
-                    .scaleEffect(!isTransitioning || transitionPhase == .details ? 1 : 1.035)
-                    .animation(motion.panel?.delay(reduceMotion ? 0 : 0.04), value: transitionPhase)
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.13)) }
+        .padding(.horizontal, inset)
+        .padding(.top, isCompact ? 72 : 96)
+        .padding(.bottom, 28)
+        .frame(maxWidth: .infinity, minHeight: isCompact ? 300 : min(500, max(380, width * 0.36)), alignment: .bottomLeading)
+        .background { heroArtwork }
+        // Text sits on darkened artwork, whatever the system appearance is.
+        .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
+    }
+
+    private var heroArtwork: some View {
+        GeometryReader { geometry in
+            GameArtworkView(
+                game: currentGame,
+                width: geometry.size.width,
+                height: geometry.size.height,
+                usesCustomArtwork: false,
+                kind: .hero,
+                displayMode: .fill,
+                showsChrome: false
+            )
+            .overlay { Color.black.opacity(0.18) }
+            .overlay { BorealArtworkScrim(strength: 0.9) }
+        }
+        // Continues the picture under the toolbar and the sidebar.
+        .backgroundExtensionEffect()
+        .opacity(transitionContentVisible ? 1 : 0)
+        .animation(motion.panel, value: transitionPhase)
     }
 
     @ViewBuilder private func transitionableGameArtwork(width: CGFloat, height: CGFloat) -> some View {
@@ -496,7 +451,7 @@ struct StoreGameDetailView: View {
             game: currentGame,
             width: width,
             height: height,
-            cornerRadius: isTransitioning ? 20 : 16
+            cornerRadius: BorealRadius.surface
         )
         if let transitionNamespace,
            (transitionPhase == .opening || transitionPhase == .closing) {
@@ -511,46 +466,42 @@ struct StoreGameDetailView: View {
         }
     }
 
-    private var heroIdentity: some View {
+    private func heroIdentity(isCompact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 4) {
-                if discoveryGame == nil {
-                    if linkedApplication?.usesStoreMetadataOnly == true {
-                        Text(.Library.importedGames)
-                    } else {
-                        Text(currentGame.provider.rawValue)
-                    }
-                    Text("·")
-                    Text(.Library.inYourLibrary)
-                    if discoveryGame == nil,
-                       currentGame.provider == .gog,
-                       gogContentSystemBuildGameID == currentGame.id,
-                       let gogContentSystemBuild {
-                        Text("·")
-                        gogContentSystemHeroBadge(gogContentSystemBuild)
-                    }
-                } else {
-                    Text(currentGame.provider.rawValue)
-                    Text("·")
-                    Text(.Library.discoveryLabel)
-                }
-            }
-                .font(.caption.weight(.semibold))
-                .tracking(0.5)
-                .foregroundStyle(.white.opacity(0.65))
-                .fixedSize(horizontal: false, vertical: true)
             Text(currentGame.name)
-                .font(.largeTitle.bold())
+                .font(.system(size: isCompact ? 26 : 40, weight: .bold))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
-            if let developer = currentGame.developer {
-                Button { onSelectProducer(developer) } label: {
-                    Text(developer).font(.callout).foregroundStyle(.white.opacity(0.85))
-                        .multilineTextAlignment(.leading)
-                }
-                .buttonStyle(.plain)
-                .help("Show all games by \(developer)")
+                .accessibilityAddTraits(.isHeader)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) { heroFacts }.fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 5) { heroFacts }
             }
+            .font(.body)
+            .foregroundStyle(.white.opacity(0.85))
+        }
+    }
+
+    @ViewBuilder private var heroFacts: some View {
+        if let developer = currentGame.developer {
+            Button { onSelectProducer(developer) } label: {
+                Text(developer).multilineTextAlignment(.leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Show all games by \(developer)")
+        }
+        if discoveryGame == nil, linkedApplication?.usesStoreMetadataOnly == true {
+            Text(.Library.importedGames)
+        } else {
+            Text(currentGame.provider.rawValue)
+        }
+        StorePlatformBadge(game: currentGame)
+        StoreRatingBadge(rating: currentGame.storeRating)
+        if discoveryGame == nil,
+           currentGame.provider == .gog,
+           gogContentSystemBuildGameID == currentGame.id,
+           let gogContentSystemBuild {
+            gogContentSystemHeroBadge(gogContentSystemBuild)
         }
     }
 
@@ -566,11 +517,11 @@ struct StoreGameDetailView: View {
         } else if build.updateAvailable == false {
             title = Text(LocalizedStringResource("Build is current", defaultValue: "Build is current", table: "Library"))
             symbol = "checkmark.circle.fill"
-            tint = .cyan
+            tint = .white.opacity(0.85)
         } else {
             title = Text(verbatim: build.versionName ?? String(build.buildID.suffix(7)))
             symbol = "shippingbox"
-            tint = .white.opacity(0.78)
+            tint = .white.opacity(0.85)
         }
 
         let publicBuildLabel = String(localized: LocalizedStringResource("Public build", defaultValue: "Public build", table: "Library"))
@@ -581,37 +532,10 @@ struct StoreGameDetailView: View {
         }
 
         return Label { title } icon: { Image(systemName: symbol) }
-            .font(.caption2.weight(.semibold))
             .foregroundStyle(tint)
             .lineLimit(1)
             .truncationMode(.tail)
             .help(helpText)
-    }
-
-    private var heroBadges: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { heroBadgeContent }.fixedSize(horizontal: true, vertical: false)
-            VStack(alignment: .leading, spacing: 6) { heroBadgeContent }
-        }
-    }
-
-    @ViewBuilder private var heroBadgeContent: some View {
-        if currentGame.supportsNativeMacOS != true {
-            Label {
-                HStack(spacing: 4) {
-                    Text(compatibilityRating.localizedTitle)
-                    Text(.Library.compatibilityLabel)
-                }
-            } icon: {
-                Image(systemName: compatibilityRating.symbol)
-            }
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(compatibilityTint)
-                .padding(.horizontal, 9).padding(.vertical, 5)
-                .background(compatibilityTint.opacity(0.12), in: Capsule())
-        }
-        StoreRatingBadge(rating: currentGame.storeRating)
-        StorePlatformBadge(game: currentGame)
     }
 
     private var visibleTabs: [DetailTab] {
@@ -635,12 +559,40 @@ struct StoreGameDetailView: View {
             .animation(motion.control, value: selectedTab)
     }
 
+    /// The figures a player checks first, visible above every tab.
+    private func headlineStats(width: CGFloat) -> some View {
+        let columns = width >= 700 ? (discoveryGame == nil ? 4 : 3) : (width >= 340 ? 2 : 1)
+        return TimelineView(.periodic(from: .now, by: 1)) { _ in
+            BorealStatRow(columns: columns) {
+                if let discoveryGame {
+                    let offer = store.discoveryPriceSummary(for: discoveryGame)?.bestOffer
+                    BorealStat(
+                        title: .Library.bestPrice,
+                        value: offer?.price.formatted ?? String(localized: .Library.emDash),
+                        detail: offer?.shop.name
+                    )
+                } else {
+                    BorealStat(title: .Library.playtime, value: playtime)
+                    BorealStat(title: .Library.lastPlayed, value: lastPlayedValue)
+                }
+                BorealStat(title: requiredStorageTitle, value: formattedRequiredStorage)
+                BorealStat(
+                    title: .Library.compatibilityTitle,
+                    value: String(localized: currentGame.supportsNativeMacOS == true ? .Compatibility.nativeTitle : compatibilityRating.localizedTitle),
+                    detail: currentGame.supportsNativeMacOS == true ? nil : communityReportSummary,
+                    tone: currentGame.supportsNativeMacOS == true ? .positive : compatibilityRating.tone,
+                    symbol: currentGame.supportsNativeMacOS == true ? "apple.logo" : compatibilityRating.symbol
+                )
+            }
+        }
+    }
+
     @ViewBuilder private func tabContent(width: CGFloat) -> some View {
         switch selectedTab {
         case .overview:
             overviewMainColumn(width: width)
         case .compatibility:
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: BorealSpacing.section) {
                 compatibilitySection
                 if linkedApplication != nil { launchPlanSection }
                 if linkedEnvironment != nil {
@@ -668,9 +620,8 @@ struct StoreGameDetailView: View {
     }
 
     private var gogContentSystemSection: some View {
-        detailCard(
-            LocalizedStringResource("GOG Content System", defaultValue: "GOG Content System", table: "Library"),
-            symbol: "shippingbox"
+        railCard(
+            LocalizedStringResource("GOG Content System", defaultValue: "GOG Content System", table: "Library")
         ) {
             HStack {
                 Text(LocalizedStringResource("Public build", defaultValue: "Public build", table: "Library"))
@@ -700,24 +651,20 @@ struct StoreGameDetailView: View {
             } else if let build = gogContentSystemBuild {
                 metric(
                     LocalizedStringResource("Installed build", defaultValue: "Installed build", table: "Library"),
-                    value: build.installedBuildID ?? (store.isInstalled(currentGame) ? "Unavailable" : "Not installed"),
-                    symbol: "internaldrive"
+                    value: build.installedBuildID ?? (store.isInstalled(currentGame) ? "Unavailable" : "Not installed")
                 )
                 metric(
                     LocalizedStringResource("Latest version", defaultValue: "Latest version", table: "Library"),
-                    value: build.versionName ?? build.buildID,
-                    symbol: "arrow.down.circle"
+                    value: build.versionName ?? build.buildID
                 )
                 metric(
                     LocalizedStringResource("Build ID", defaultValue: "Build ID", table: "Library"),
-                    value: build.buildID,
-                    symbol: "number"
+                    value: build.buildID
                 )
                 if let publishedAt = build.publishedAt {
                     metric(
                         LocalizedStringResource("Published", defaultValue: "Published", table: "Library"),
-                        value: publishedAt,
-                        symbol: "calendar"
+                        value: publishedAt
                     )
                 }
                 if build.updateAvailable == true {
@@ -733,7 +680,7 @@ struct StoreGameDetailView: View {
                         systemImage: "checkmark.circle.fill"
                     )
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.mint)
+                    .foregroundStyle(.green)
                 } else if build.installedBuildID != nil {
                     Label(
                         LocalizedStringResource("Update status unavailable", defaultValue: "Update status unavailable", table: "Library"),
@@ -893,7 +840,7 @@ struct StoreGameDetailView: View {
                     .padding(.vertical, 10)
                 }
             } else if gogAdditionalContent.isEmpty {
-                detailCard(LocalizedStringResource("No additional content", table: "Library"), symbol: "shippingbox") {
+                detailCard(LocalizedStringResource("No additional content", table: "Library")) {
                     Text(LocalizedStringResource(
                         "GOG has no DLC, language packs, patches, or bonus files listed for this game.", table: "Library"
                     ))
@@ -903,7 +850,7 @@ struct StoreGameDetailView: View {
                 additionalContentToolbar
                 let groups = filteredGOGAdditionalContent
                 if groups.isEmpty {
-                    detailCard(LocalizedStringResource("No matching content", table: "Library"), symbol: "magnifyingglass") {
+                    detailCard(LocalizedStringResource("No matching content", table: "Library")) {
                         Text(LocalizedStringResource("Change the search or filter to see more content.", table: "Library"))
                             .font(.callout).foregroundStyle(.secondary)
                         Button(.Library.clearSearchAndFilters) {
@@ -968,7 +915,7 @@ struct StoreGameDetailView: View {
     }
 
     private func additionalContentLoadError(_ error: String) -> some View {
-        detailCard(LocalizedStringResource("Couldn’t load additional content", table: "Library"), symbol: "exclamationmark.triangle") {
+        detailCard(LocalizedStringResource("Couldn’t load additional content", table: "Library")) {
             if gogAdditionalContentLoadedGameID == currentGame.id {
                 Text(LocalizedStringResource("The list could not be refreshed. Previously loaded content is still shown.", table: "Library"))
                     .font(.callout).foregroundStyle(.secondary)
@@ -1013,8 +960,7 @@ struct StoreGameDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardFill, in: RoundedRectangle(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color(nsColor: .separatorColor)) }
+        .borealSurface()
     }
 
     private func additionalContentRow(groupID: String, item: GOGAdditionalContentItem) -> some View {
@@ -1156,7 +1102,7 @@ struct StoreGameDetailView: View {
                     Button(.Library.install, systemImage: "shippingbox.and.arrow.backward") {
                         store.installGOGAdditionalContent(installer, for: currentGame)
                     }
-                    .buttonStyle(.borderedProminent).tint(.blue).controlSize(.small)
+                    .buttonStyle(.borderedProminent).controlSize(.small)
                     .disabled(installationReason != nil)
                 } else {
                     Menu {
@@ -1179,7 +1125,7 @@ struct StoreGameDetailView: View {
                     Label(additionalContentDownloadTitle(installed: installed, hasLocalFiles: !localFiles.isEmpty, state: downloadState),
                           systemImage: "arrow.down.circle")
                 }
-                .buttonStyle(.borderedProminent).tint(.blue).controlSize(.small)
+                .buttonStyle(.borderedProminent).controlSize(.small)
             }
             if !localFiles.isEmpty {
                 Button {
@@ -1429,39 +1375,21 @@ struct StoreGameDetailView: View {
                 )
             }
         }
-        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color(nsColor: .separatorColor)) }
     }
 
-    @ViewBuilder private func overviewMainColumn(width: CGFloat) -> some View {
-        if discoveryGame != nil {
-            discoveryOverview(width: width)
-        } else {
-            VStack(alignment: .leading, spacing: 12) {
-                libraryOverview(width: width)
-                if currentGame.supportsNativeMacOS != true { compatibilityOverview(width: width) }
-                mediaSection(width: width)
-                overviewEditorialGrid(width: width)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private func discoveryOverview(width: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            discoveryPriceCard
-            if currentGame.supportsNativeMacOS != true { compatibilityOverview(width: width) }
+    private func overviewMainColumn(width: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: BorealSpacing.section) {
+            if discoveryGame != nil { discoveryPriceCard }
             mediaSection(width: width)
-            overviewEditorialGrid(width: width)
+            aboutGameSection
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private var discoveryPriceCard: some View {
         if let discoveryGame {
-            detailCard(.Library.priceTitle, symbol: "tag.fill", actionTitle: .Library.viewOffers, action: { selectedTab = .offers }) {
+            detailCard(.Library.priceTitle, actionTitle: .Library.viewOffers, action: { selectedTab = .offers }) {
                 if let summary = store.discoveryPriceSummary(for: discoveryGame) {
                     if let offer = summary.bestOffer {
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -1469,10 +1397,8 @@ struct StoreGameDetailView: View {
                                 .font(.system(size: 24, weight: .bold))
                             if let discount = offer.discountLabel {
                                 Text(discount)
-                                    .font(.caption.weight(.bold))
+                                    .font(.callout.weight(.bold))
                                     .foregroundStyle(.green)
-                                    .padding(.horizontal, 7).padding(.vertical, 4)
-                                    .background(.green.opacity(0.12), in: Capsule())
                             }
                             Spacer()
                             Text(offer.shop.name).font(.callout).foregroundStyle(.secondary)
@@ -1517,8 +1443,8 @@ struct StoreGameDetailView: View {
     @ViewBuilder private var discoveryOffersSection: some View {
         if let discoveryGame {
             let summary = store.discoveryPriceSummary(for: discoveryGame)
-            VStack(alignment: .leading, spacing: 12) {
-                detailCard(.Library.offersTitle, symbol: "tag.fill") {
+            VStack(alignment: .leading, spacing: BorealSpacing.section) {
+                detailCard(.Library.offersTitle) {
                     if let summary {
                         if let offer = summary.bestOffer {
                             HStack(alignment: .firstTextBaseline) {
@@ -1590,7 +1516,7 @@ struct StoreGameDetailView: View {
                 }
                 if let url = URL(string: offer.url) {
                     Link(.Library.viewOffer, destination: url)
-                        .font(.caption).foregroundStyle(.cyan)
+                        .font(.callout)
                 }
             }
         }
@@ -1598,7 +1524,7 @@ struct StoreGameDetailView: View {
     }
 
     private func discoveryPriceHistorySection(for game: AppleGamingWikiGame) -> some View {
-        detailCard(.Library.priceHistoryTitle, symbol: "chart.xyaxis.line") {
+        detailCard(.Library.priceHistoryTitle) {
             Picker(.Library.period, selection: $priceHistoryRange) {
                 ForEach(DiscoveryPriceHistoryRange.allCases, id: \.self) { range in
                     Text(range.rawValue).tag(range)
@@ -1637,7 +1563,7 @@ struct StoreGameDetailView: View {
         let environmentID = linkedEnvironment!.id
         let statuses = store.dependencyStatuses(for: environmentID, application: linkedApplication)
         let readyCount = statuses.filter { $0.state.satisfiesDependency }.count
-        return detailCard(.Library.dependenciesTitle, symbol: "shippingbox.fill") {
+        return detailCard(.Library.dependenciesTitle) {
             VStack(alignment: .leading, spacing: 10) {
                 Label {
                     Text("\(readyCount)/\(statuses.count) components ready")
@@ -1720,41 +1646,6 @@ struct StoreGameDetailView: View {
         }
     }
 
-    private func overviewEditorialGrid(width: CGFloat) -> some View {
-        let layout = width >= 880 ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))
-        return layout {
-            aboutGameSection.frame(maxWidth: .infinity, alignment: .leading)
-            gameSetupSection.frame(maxWidth: width >= 880 ? width * 0.4 : .infinity, alignment: .leading)
-        }
-    }
-
-    @ViewBuilder private var gameSetupSection: some View {
-        if let environment = linkedEnvironment, let application = linkedApplication {
-            detailCard(.Library.gameSetupTitle, symbol: "gearshape.fill") {
-                metric(.Library.runtime, value: environment.runtime, symbol: "internaldrive")
-                metric(.Library.graphics, value: environment.graphics, symbol: "display")
-                metric(.Library.windowsVersion, value: environment.windowsVersion, symbol: "window.ceiling")
-                let required = store.dependencyStatuses(for: environment.id, application: application).filter { $0.recommendation == .required }
-                let componentStatus: LocalizedStringResource = if required.isEmpty {
-                    .Library.noneRequired
-                } else if required.allSatisfy({ $0.state.satisfiesDependency }) {
-                    .Library.ready
-                } else {
-                    .Library.requiresAttention
-                }
-                metric(.Library.components, value: componentStatus, symbol: "checkmark.circle")
-                HStack(spacing: 10) {
-                    Button(.Library.configure) { compatibilityApplication = application }
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
-                    Button(.Library.components, systemImage: "arrow.right") { selectedTab = .compatibility }
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
-                }
-            }
-        }
-    }
-
     private var compatibilityRating: CompatibilityRating {
         if let discoveryGame {
             switch discoveryGame.bestRating {
@@ -1768,94 +1659,13 @@ struct StoreGameDetailView: View {
         return currentGame.compatibility?.tier.rating ?? linkedApplication?.compatibility ?? .unknown
     }
 
-    private var compatibilityTint: Color {
-        switch compatibilityRating {
-        case .excellent, .good: .mint
-        case .limited: .orange
-        case .unsupported: .red
-        case .unknown: .secondary
-        }
-    }
-
-    private func compatibilityOverview(width: CGFloat) -> some View {
-        detailCard(.Library.compatibilityTitle, symbol: "gamecontroller.fill") {
-            let layout = width >= 1000 ? AnyLayout(HStackLayout(alignment: .center, spacing: 22)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
-            layout {
-                let summaryLayout = width >= 1000 || width < 520 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 16))
-                summaryLayout {
-                    HStack(spacing: 16) {
-                        Image(systemName: compatibilityRating.symbol)
-                            .font(.system(size: 25, weight: .bold))
-                            .foregroundStyle(compatibilityTint)
-                            .frame(width: 48, height: 48)
-                            .background(compatibilityTint.opacity(0.14), in: Circle())
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack(spacing: 4) {
-                                Text(compatibilityRating.localizedTitle)
-                                Text(.Library.compatibilityLabel)
-                            }
-                                .font(.system(size: 18, weight: .semibold))
-                            Text(discoveryGame != nil ? .Library.basedOnAppleGamingWiki : (currentGame.compatibility == nil ? .Library.noCommunityReports : .Library.basedOnCommunityReports))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if width < 1000 { compatibilityDetailsButton.frame(maxWidth: width >= 520 ? 140 : .infinity) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: width < 360 ? 1 : 2), alignment: .leading, spacing: 12) {
-                    if let graphics = linkedEnvironment?.graphics {
-                        compatibilityFact(.Library.graphics, value: graphics, symbol: "display")
-                    } else {
-                        compatibilityFact(.Library.graphics, value: .Library.notConfigured, symbol: "display")
-                    }
-                    if let discoveryGame {
-                        compatibilityFact(.Library.community, value: "\(discoveryGame.availableRatings.count) \(String(localized: .Compatibility.methods)) · \(String(localized: discoveryGame.bestRating.localizedDisplayName))", symbol: "person.2.fill")
-                    } else if let compatibility = currentGame.compatibility {
-                        compatibilityFact(.Library.community, value: "\(compatibility.reportCount.formatted()) \(String(localized: .Compatibility.reports)) · \(String(localized: compatibility.tier.localizedTitle))", symbol: "person.2.fill")
-                    } else {
-                        compatibilityFact(.Library.community, value: .Library.noReports, symbol: "person.2.fill")
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                if width >= 1000 { compatibilityDetailsButton.frame(width: 150) }
-            }
-        }
-    }
-
-    private var compatibilityDetailsButton: some View {
-        Button(.Library.viewDetails, systemImage: "arrow.right") { selectedTab = .compatibility }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
-    }
-
-    private func compatibilityFact(_ title: LocalizedStringResource, value: String, symbol: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: symbol).font(.title3).foregroundStyle(.indigo.opacity(0.9))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
-                Text(value).font(.caption.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private func compatibilityFact(_ title: LocalizedStringResource, value: LocalizedStringResource, symbol: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: symbol).font(.title3).foregroundStyle(.indigo.opacity(0.9))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
-                Text(value).font(.caption.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
     private var aboutGameSection: some View {
-        detailCard(.Library.aboutThisGameTitle, symbol: "doc.text.fill") {
+        detailCard(.Library.aboutThisGameTitle) {
             if let summary = currentGame.summary, !summary.isEmpty {
                 Text(summary)
-                    .font(.callout).foregroundStyle(.secondary).lineSpacing(2)
-                    .lineLimit(showsFullDescription ? nil : 4)
+                    .font(.body).lineSpacing(4)
+                    .lineLimit(showsFullDescription ? nil : 6)
+                    .frame(maxWidth: 720, alignment: .leading)
                     .textSelection(.enabled)
                 if summary.count > 160 {
                     Button(showsFullDescription ? .Library.showLess : .Library.readMore) { showsFullDescription.toggle() }
@@ -1866,9 +1676,9 @@ struct StoreGameDetailView: View {
             }
             if let developer = currentGame.developer {
                 Divider()
-                metric(.Library.developer, value: developer, symbol: "person.2")
+                metric(.Library.developer, value: developer)
             }
-            metric(.Library.source, value: currentGame.provider.rawValue, symbol: "bag")
+            metric(.Library.source, value: currentGame.provider.rawValue)
             if let discoveryGame {
                 switch store.gogRevivedAvailability(for: discoveryGame) {
                 case .available(let entry):
@@ -1904,17 +1714,19 @@ struct StoreGameDetailView: View {
     private var primaryActions: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
-                primaryLaunchAction.frame(minHeight: 44)
-                cloudSaveCompactStatus
+                primaryLaunchAction
                 secondaryHeroActions
-            }.fixedSize(horizontal: true, vertical: false)
+                cloudSaveCompactStatus.padding(.leading, 6)
+            }
+            .fixedSize(horizontal: true, vertical: false)
             VStack(alignment: .leading, spacing: 10) {
-                primaryLaunchAction.frame(minHeight: 44)
-                cloudSaveCompactStatus
-                secondaryHeroActions
+                primaryLaunchAction
+                HStack(spacing: 10) {
+                    secondaryHeroActions
+                    cloudSaveCompactStatus
+                }
             }
         }
-        .tint(.blue)
     }
 
     @ViewBuilder private var cloudSaveCompactStatus: some View {
@@ -1924,37 +1736,19 @@ struct StoreGameDetailView: View {
                 switch state {
                 case .synced:
                     Label("Synced", systemImage: "icloud.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.green)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 6)
-                        .background(.green.opacity(0.12), in: Capsule())
                 case .syncing:
                     Label("Syncing…", systemImage: "icloud.and.arrow.up")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.cyan)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 6)
-                        .background(.cyan.opacity(0.12), in: Capsule())
                 case .conflict:
-                    Label("Conflict", systemImage: "exclamationmark.icloud")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.orange)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 6)
-                        .background(.orange.opacity(0.12), in: Capsule())
+                    Label("Conflict", systemImage: "exclamationmark.icloud").foregroundStyle(.orange)
                 case .reauthenticationRequired:
-                    Label("Sign-in required", systemImage: "person.crop.circle.badge.exclamationmark")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.orange)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 6)
-                        .background(.orange.opacity(0.12), in: Capsule())
+                    Label("Sign-in required", systemImage: "person.crop.circle.badge.exclamationmark").foregroundStyle(.orange)
                 case .unavailable, .needsConfiguration, .checking, .failed:
                     EmptyView()
                 }
             }
-            .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            .font(.callout)
+            .foregroundStyle(.white.opacity(0.85))
+            .transition(.opacity)
             .animation(motion.stateChange, value: state)
         }
     }
@@ -2015,20 +1809,13 @@ struct StoreGameDetailView: View {
             FavoriteButton(
                 isFavorite: isFavorite,
                 showsBackground: false,
-                favoriteColor: .purple,
-                inactiveColor: .secondary,
                 helpText: String(localized: isFavorite ? .Library.removeFromFavorites : .Library.addToFavorites),
                 accessibilityText: String(localized: isFavorite ? .Library.removeFromFavorites : .Library.addToFavorites)
             ) {
                 store.toggleFavorite(key: "\(currentGame.provider.rawValue):\(currentGame.externalID)")
             }
             .frame(width: 44, height: 44)
-            .background(.black.opacity(0.34), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .stroke(.white.opacity(0.14))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .background(.ultraThinMaterial, in: Circle())
             moreActionsMenu
         }
     }
@@ -2144,12 +1931,13 @@ struct StoreGameDetailView: View {
                 Button(.Library.uninstall, systemImage: "trash", role: .destructive) { showsUninstallConfirmation = true }
             }
         } label: {
-            squareMenuLabel(symbol: "ellipsis")
+            BorealCircleActionLabel(symbol: "ellipsis")
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
+        .fixedSize()
         .help(Text(.Library.moreActions))
-        .accessibilityLabel(Text(.Library.moreActions))
         .accessibilityLabel(Text(.Library.moreActions))
     }
 
@@ -2257,19 +2045,6 @@ struct StoreGameDetailView: View {
         )
     }
 
-    private func squareMenuLabel(symbol: String) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.88))
-            .frame(width: 44, height: 44)
-            .background(.black.opacity(0.34))
-            .overlay {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .stroke(.white.opacity(0.14))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-    }
-
     private func canChooseRuntime(for app: WindowsApplication) -> Bool {
         guard let provider = app.storeProvider else { return false }
         return [.epic, .gog].contains(provider)
@@ -2295,7 +2070,7 @@ struct StoreGameDetailView: View {
         } label: {
             Label(.Library.prepareToPlay, systemImage: "wand.and.stars")
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
         .buttonStyle(BorealPrimaryActionButtonStyle())
         .fixedSize()
     }
@@ -2329,7 +2104,7 @@ struct StoreGameDetailView: View {
             Spacer()
         }
         .padding(16)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .borealSurface()
     }
 
     @ViewBuilder private var retryAction: some View {
@@ -2363,17 +2138,6 @@ struct StoreGameDetailView: View {
         return formatDuration(totalSeconds)
     }
 
-    private func libraryOverview(width: CGFloat) -> some View {
-        TimelineView(.periodic(from: .now, by: 1)) { _ in
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: width >= 760 ? 4 : (width >= 360 ? 2 : 1)), spacing: 12) {
-                overviewMetric(.Library.playtime, value: playtime, symbol: "clock")
-                overviewMetric(.Library.lastPlayed, value: lastPlayedValue, symbol: "calendar")
-                overviewMetric(requiredStorageTitle, value: formattedRequiredStorage, symbol: "internaldrive")
-                overviewMetric(.Library.compatibilityTitle, value: String(localized: currentGame.supportsNativeMacOS == true ? .Compatibility.nativeTitle : compatibilityRating.localizedTitle), symbol: compatibilityRating.symbol, tint: currentGame.supportsNativeMacOS == true ? .mint : compatibilityTint)
-            }
-        }
-    }
-
     private var lastPlayedValue: String {
         if store.activePlaySessionStart(for: currentGame) != nil { return String(localized: .Library.playingNow) }
         return currentGame.lastPlayed?.formatted(date: .abbreviated, time: .omitted) ?? String(localized: .Library.never)
@@ -2389,17 +2153,17 @@ struct StoreGameDetailView: View {
         let sessions = activitySessions
         let statistics = GameActivityStatistics(sessions: sessions, now: date, heatmapDayCount: max(84, activityDayCount))
         let columns = activityWidth >= 900 ? 5 : (activityWidth >= 560 ? 3 : (activityWidth >= 350 ? 2 : 1))
-        return VStack(alignment: .leading, spacing: 12) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: columns), spacing: 12) {
-                activityMetric(.Library.totalPlaytime, value: formatDuration(sessions.reduce(0) { $0 + $1.duration }), symbol: "clock")
-                activityMetric(.Library.sessions, value: "\(sessions.count)", symbol: "gamecontroller")
-                activityMetric(.Library.averageSession, value: formatDuration(statistics.averageSession), symbol: "chart.bar.fill")
-                activityMetric(.Library.longestSession, value: formatDuration(statistics.longestSession), symbol: "trophy")
-                activityMetric(.Library.lastPlayed, value: lastPlayedValue, symbol: "calendar", subtitle: currentGame.lastPlayed.map { $0.formatted(.relative(presentation: .named)) })
+        return VStack(alignment: .leading, spacing: BorealSpacing.section) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 20, alignment: .topLeading), count: columns), alignment: .leading, spacing: 18) {
+                BorealStat(title: .Library.totalPlaytime, value: formatDuration(sessions.reduce(0) { $0 + $1.duration }))
+                BorealStat(title: .Library.sessions, value: sessions.count.formatted())
+                BorealStat(title: .Library.averageSession, value: formatDuration(statistics.averageSession))
+                BorealStat(title: .Library.longestSession, value: formatDuration(statistics.longestSession))
+                BorealStat(title: .Library.lastPlayed, value: lastPlayedValue, detail: currentGame.lastPlayed.map { $0.formatted(.relative(presentation: .named)) })
             }
             if activityWidth >= 760 {
-                HStack(alignment: .top, spacing: 12) {
-                    activityTrackingCard.frame(width: (activityWidth - 12) * 0.56)
+                HStack(alignment: .top, spacing: 36) {
+                    activityTrackingCard.frame(width: (activityWidth - 36) * 0.56)
                     activityWeekCard(statistics, at: date)
                 }
             } else {
@@ -2407,8 +2171,8 @@ struct StoreGameDetailView: View {
                 activityWeekCard(statistics, at: date)
             }
             if activityWidth >= 900 {
-                HStack(alignment: .top, spacing: 12) {
-                    activityChart(statistics).frame(width: (activityWidth - 12) * 0.62)
+                HStack(alignment: .top, spacing: 36) {
+                    activityChart(statistics).frame(width: (activityWidth - 36) * 0.6)
                     activityHeatmap(statistics)
                 }
             } else {
@@ -2421,31 +2185,8 @@ struct StoreGameDetailView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { activityWidth = $0 }
     }
 
-    private func activityMetric(_ title: LocalizedStringResource, value: String, symbol: String, subtitle: String? = nil) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 23, weight: .medium))
-                .foregroundStyle(.blue)
-                .frame(width: 44, height: 44)
-                .background(.blue.opacity(0.09), in: RoundedRectangle(cornerRadius: 9))
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
-                Text(value).font(.system(size: 18, weight: .semibold)).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.85)
-                if let subtitle {
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, minHeight: 76)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 11))
-        .overlay { RoundedRectangle(cornerRadius: 11).stroke(Color(nsColor: .separatorColor)) }
-    }
-
     private var activityTrackingCard: some View {
-        activityCard(.Library.trackedByBoreal, symbol: "info.circle.fill", minimumHeight: 100) {
+        activityCard(.Library.trackedByBoreal, minimumHeight: 100) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 16) {
                     Text(.Library.activityTrackingDescription)
@@ -2453,11 +2194,7 @@ struct StoreGameDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     Button(.Library.learnMore) { showsActivityInfo = true }
-                        .buttonStyle(.plain)
-                        .font(.caption.weight(.medium))
-                        .padding(.horizontal, 16).padding(.vertical, 10)
-                        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 7))
-                        .overlay { RoundedRectangle(cornerRadius: 7).stroke(Color(nsColor: .separatorColor)) }
+                        .buttonStyle(.bordered)
                         .fixedSize()
                         .popover(isPresented: $showsActivityInfo) {
                             Text(.Library.activityTrackingDetails)
@@ -2540,7 +2277,7 @@ struct StoreGameDetailView: View {
     }
 
     private func activityWeekCard(_ statistics: GameActivityStatistics, at date: Date) -> some View {
-        activityCard(.Library.thisWeek, symbol: "calendar.badge.clock", minimumHeight: 100) {
+        activityCard(.Library.thisWeek, minimumHeight: 100) {
             HStack(alignment: .top) {
                 if let week = Calendar.autoupdatingCurrent.dateInterval(of: .weekOfYear, for: date) {
                     Text("\(week.start.formatted(.dateTime.day().month())) – \(week.end.addingTimeInterval(-1).formatted(.dateTime.day().month().year()))")
@@ -2568,15 +2305,15 @@ struct StoreGameDetailView: View {
 
     private func activityChart(_ statistics: GameActivityStatistics) -> some View {
         let days = Array(statistics.days.suffix(activityDayCount))
-        return activityCard(.Library.playtimeOverTime, symbol: "chart.xyaxis.line", minimumHeight: 180, showsPeriod: true) {
+        return activityCard(.Library.playtimeOverTime, minimumHeight: 180, showsPeriod: true) {
             Chart(days) { day in
                 AreaMark(x: .value(.Library.date, day.date), y: .value(.Library.minutes, day.duration / 60))
-                    .foregroundStyle(LinearGradient(colors: [.blue.opacity(0.3), .blue.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(LinearGradient(colors: [Color.accentColor.opacity(0.25), Color.accentColor.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                 LineMark(x: .value(.Library.date, day.date), y: .value(.Library.minutes, day.duration / 60))
-                    .foregroundStyle(.blue).lineStyle(StrokeStyle(lineWidth: 2))
+                    .foregroundStyle(Color.accentColor).lineStyle(StrokeStyle(lineWidth: 2))
                 if activityDayCount == 7 {
                     PointMark(x: .value(.Library.date, day.date), y: .value(.Library.minutes, day.duration / 60))
-                        .foregroundStyle(.blue).symbolSize(28)
+                        .foregroundStyle(Color.accentColor).symbolSize(28)
                 }
                 if let selection = selectedActivityDate,
                    Calendar.autoupdatingCurrent.isDate(day.date, inSameDayAs: selection) {
@@ -2623,7 +2360,7 @@ struct StoreGameDetailView: View {
     private func activityHeatmap(_ statistics: GameActivityStatistics) -> some View {
         let days = Array(statistics.days.suffix(84))
         let maximum = days.map(\.duration).max() ?? 0
-        return activityCard(.Library.activityHeatmap, symbol: "square.grid.3x3.fill", minimumHeight: 180) {
+        return activityCard(.Library.activityHeatmap, minimumHeight: 180) {
             HStack(alignment: .center, spacing: 16) {
                 VStack(spacing: 8) {
                     HStack {
@@ -2657,7 +2394,7 @@ struct StoreGameDetailView: View {
                             activityLevelLabel(level)
                         }
                     }
-                }.font(.system(size: 11)).foregroundStyle(.secondary).fixedSize()
+                }.font(.caption).foregroundStyle(.secondary).fixedSize()
             }
             .frame(height: 126)
         }
@@ -2678,7 +2415,7 @@ struct StoreGameDetailView: View {
         let sortedSessions = sessions.sorted { $0.startedAt > $1.startedAt }
         let visibleSessions = showsAllActivitySessions ? sortedSessions : Array(sortedSessions.prefix(5))
 
-        return activityCard(.Library.sessionHistory, symbol: "list.bullet.rectangle", sessionCount: sessions.count) {
+        return activityCard(.Library.sessionHistory, sessionCount: sessions.count) {
             if sessions.isEmpty {
                 Text(.Library.noSessionsDescription)
                     .font(.callout).foregroundStyle(.secondary).padding(.vertical, 18)
@@ -2696,18 +2433,14 @@ struct StoreGameDetailView: View {
                             Divider().gridCellUnsizedAxes(.horizontal)
                             GridRow {
                                 HStack(spacing: 9) {
-                                    Circle().fill(session.isActive ? .blue : .green).frame(width: 7, height: 7)
+                                    Circle().fill(session.isActive ? Color.accentColor : Color.green).frame(width: 7, height: 7)
                                     Text(session.startedAt.formatted(date: .abbreviated, time: .omitted))
                                 }
                                 Text(session.startedAt.formatted(date: .omitted, time: .shortened))
                                 Text(session.endedAt?.formatted(date: .omitted, time: .shortened) ?? "—")
                                 Text(formatDuration(session.duration)).monospacedDigit()
                                 Text(session.isActive ? .Library.playingNow : .Library.completed)
-                                    .font(.caption2.weight(.medium))
-                                    .foregroundStyle(session.isActive ? .blue : .green)
-                                    .padding(.horizontal, 8).padding(.vertical, 3)
-                                    .background((session.isActive ? Color.blue : Color.green).opacity(0.12), in: Capsule())
-                            }.font(.caption)
+                            }.font(.callout)
                         }
                     }.frame(width: max(560, activityWidth - 28), alignment: .leading)
                 }
@@ -2733,32 +2466,28 @@ struct StoreGameDetailView: View {
     }
 
     private func activityCard<Content: View>(
-        _ title: LocalizedStringResource, symbol: String, minimumHeight: CGFloat = 0,
+        _ title: LocalizedStringResource, minimumHeight: CGFloat = 0,
         showsPeriod: Bool = false, sessionCount: Int? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Image(systemName: symbol)
-                    .foregroundStyle(symbol == "info.circle.fill" ? Color.cyan : Color.primary.opacity(0.9))
-                Text(title).font(.callout.weight(.semibold)).lineLimit(1)
+                Text(title)
+                    .font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
                 if showsPeriod {
-                    HStack(spacing: 3) {
+                    Picker(.Library.period, selection: $activityDayCount) {
                         ForEach([7, 30, 90, 365], id: \.self) { days in
-                            Button { activityDayCount = days } label: {
-                                Text(days == 365 ? "1Y" : "\(days)D")
-                                    .font(.system(size: 11, weight: .medium))
-                                    .frame(width: activityWidth < 430 ? 29 : 39, height: 24)
-                                    .background(activityDayCount == days ? Color.blue : .clear, in: Capsule())
-                                    .foregroundStyle(activityDayCount == days ? .white : .secondary)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(days == 365 ? "1 year" : "\(days) days")
-                            .accessibilityAddTraits(activityDayCount == days ? .isSelected : [])
+                            Text(days == 365 ? "1Y" : "\(days)D")
+                                .accessibilityLabel(days == 365 ? "1 year" : "\(days) days")
+                                .tag(days)
                         }
                     }
-                    .padding(4).background(Color.primary.opacity(0.04), in: Capsule())
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
                 }
                 if let sessionCount {
                     HStack(spacing: 4) {
@@ -2771,10 +2500,7 @@ struct StoreGameDetailView: View {
             .frame(minHeight: 30)
             content()
         }
-        .padding(14)
         .frame(maxWidth: .infinity, minHeight: minimumHeight, alignment: .topLeading)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 11))
-        .overlay { RoundedRectangle(cornerRadius: 11).stroke(Color(nsColor: .separatorColor)) }
     }
 
     private var activitySessions: [GamePlaySession] {
@@ -2790,7 +2516,7 @@ struct StoreGameDetailView: View {
     private func heatmapColor(for duration: TimeInterval, maximum: TimeInterval) -> Color {
         guard duration > 0, maximum > 0 else { return .secondary.opacity(0.12) }
         let level = min(1, max(0.2, duration / maximum))
-        return .blue.opacity(0.25 + level * 0.75)
+        return Color.accentColor.opacity(0.25 + level * 0.75)
     }
 
     private func formatDuration(_ duration: TimeInterval) -> String {
@@ -2802,44 +2528,6 @@ struct StoreGameDetailView: View {
         if hours > 0 { return String(format: "%d %@ %02d %@", hours, hoursUnit, minutes, minutesUnit) }
         if minutes > 0 { return "\(minutes) \(minutesUnit)" }
         return "\(seconds) \(String(localized: .Library.secondsShort))"
-    }
-
-    private func overviewMetric(_ title: LocalizedStringResource, value: String, symbol: String, tint: Color = .blue) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: symbol)
-                .font(.title2)
-                .foregroundStyle(tint)
-                .frame(width: 44, height: 44)
-                .background(tint.opacity(0.12), in: Circle())
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
-                Text(value).font(.system(size: 17, weight: .semibold)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-        .background(cardFill, in: RoundedRectangle(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color(nsColor: .separatorColor)) }
-    }
-
-    private func overviewMetric(_ title: String, value: String, symbol: String, tint: Color = .blue) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: symbol)
-                .font(.title2)
-                .foregroundStyle(tint)
-                .frame(width: 44, height: 44)
-                .background(tint.opacity(0.12), in: Circle())
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
-                Text(value).font(.system(size: 17, weight: .semibold)).foregroundStyle(title == "Compatibility" ? tint : .primary).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-        .background(cardFill, in: RoundedRectangle(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color(nsColor: .separatorColor)) }
     }
 
     private var formattedDownloadSize: String {
@@ -2859,16 +2547,6 @@ struct StoreGameDetailView: View {
               let bytes = estimate.installedBytes, bytes > 0 else { return String(localized: .Library.notProvided) }
         let formatted = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
         return estimate.source.isExactManifest ? formatted : "≈ \(formatted)"
-    }
-
-    private var sizeSource: String {
-        if store.installedSize(for: currentGame).map({ $0 > 0 }) == true { return "Installed files" }
-        switch currentGame.sizeEstimate?.source {
-        case .gogManifest: return "GOG manifest"
-        case .epicManifest: return "Epic manifest"
-        case .steamStoreRequirement: return "Steam store requirement"
-        case nil: return "Unavailable"
-        }
     }
 
     private var installationLocation: String {
@@ -2904,7 +2582,6 @@ struct StoreGameDetailView: View {
             } else {
                 ProgressView()
                     .progressViewStyle(.linear)
-                    .tint(.cyan)
             }
 
             if !progressSummary(progress).isEmpty {
@@ -2960,8 +2637,7 @@ struct StoreGameDetailView: View {
         .padding(18)
         .frame(minHeight: 124, alignment: .topLeading)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color(nsColor: .separatorColor)) }
+        .borealSurface()
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(progress.phase.title) \(game.name), \(progress.phase.detail)")
     }
@@ -3001,7 +2677,7 @@ struct StoreGameDetailView: View {
         let visibleCount: CGFloat = width >= 1150 ? 5 : (width >= 850 ? 4 : (width >= 620 ? 3 : 2))
         let thumbnailWidth = max(156, (width - 28 - (visibleCount - 1) * 10) / visibleCount)
         if !mediaItems.isEmpty {
-            detailCard(.Library.mediaTitle, symbol: "photo", actionTitle: .Library.viewAllMedia, action: {
+            detailCard(.Library.mediaTitle, actionTitle: .Library.viewAllMedia, action: {
                 selectedMedia = StoreMediaSelection(items: mediaItems, initialIndex: 0)
             }) {
                 ScrollView(.horizontal) {
@@ -3035,7 +2711,7 @@ struct StoreGameDetailView: View {
                 gogContentSystemSection
             }
             if store.installedLocation(for: currentGame) != nil || store.installedSize(for: currentGame) != nil || currentGame.sizeEstimate != nil {
-                detailCard(.Library.installationTitle, symbol: "internaldrive.fill") {
+                railCard(.Library.installationTitle) {
                     Label {
                         Text(installationState == .volumeUnavailable
                             ? "Volume unavailable"
@@ -3046,11 +2722,11 @@ struct StoreGameDetailView: View {
                             : (installationIsReady ? "checkmark.circle.fill" : "arrow.down.circle"))
                     }
                         .font(.callout.weight(.semibold))
-                        .foregroundStyle(installationState == .volumeUnavailable ? Color.orange : (installationIsReady ? Color.mint : Color.secondary))
+                        .foregroundStyle(installationState == .volumeUnavailable ? Color.orange : (installationIsReady ? Color.green : Color.secondary))
                     Divider()
-                    metric(requiredStorageTitle, value: formattedRequiredStorage, symbol: "internaldrive")
+                    metric(requiredStorageTitle, value: formattedRequiredStorage)
                     if let environment = linkedEnvironment {
-                        metric(.Library.prefix, value: store.formattedBytes(environment.storageBytes), symbol: "shippingbox")
+                        metric(.Library.prefix, value: store.formattedBytes(environment.storageBytes))
                     }
                     if store.installedLocation(for: currentGame) != nil {
                         Divider()
@@ -3062,7 +2738,7 @@ struct StoreGameDetailView: View {
                         }
                     }
                     if currentGame.sizeEstimate?.downloadBytes != nil {
-                        metric(.Library.download, value: formattedDownloadSize, symbol: "arrow.down.circle")
+                        metric(.Library.download, value: formattedDownloadSize)
                     }
                     if store.installedLocation(for: currentGame) != nil {
                         Button(.Library.manageFiles, systemImage: "arrow.right") { selectedTab = .files }
@@ -3072,12 +2748,13 @@ struct StoreGameDetailView: View {
                 }
             }
             if let environment = linkedEnvironment {
-                detailCard(.Library.environmentTitle, symbol: "shippingbox") {
-                    metric(.Library.runtime, value: environment.runtime, symbol: "gearshape.2")
-                    metric(.Library.graphics, value: environment.graphics, symbol: "display")
-                    metric(.Library.windowsVersion, value: environment.windowsVersion, symbol: "window.ceiling")
-                    metric(.Library.architecture, value: environment.architecture, symbol: "cpu")
+                railCard(.Library.environmentTitle) {
+                    metric(.Library.runtime, value: environment.runtime)
+                    metric(.Library.graphics, value: environment.graphics)
+                    metric(.Library.windowsVersion, value: environment.windowsVersion)
+                    metric(.Library.architecture, value: environment.architecture)
                     if let application = linkedApplication {
+                        metric(.Library.components, value: componentStatus(for: environment, application: application))
                         Button(.Library.configure, systemImage: "arrow.right") { compatibilityApplication = application }
                             .buttonStyle(.bordered)
                             .controlSize(.large)
@@ -3092,7 +2769,7 @@ struct StoreGameDetailView: View {
                     applicationID: application.id
                 )
             }
-            detailCard(.Library.actionsTitle, symbol: "ellipsis") {
+            railCard(.Library.actionsTitle) {
                 if store.installedLocation(for: currentGame) != nil {
                     Button(.Library.openGameFolder, systemImage: "folder") { showGameFiles() }
                         .buttonStyle(BorealRailActionButtonStyle())
@@ -3130,16 +2807,23 @@ struct StoreGameDetailView: View {
         }
     }
 
+    private func componentStatus(for environment: WindowsEnvironment, application: WindowsApplication) -> LocalizedStringResource {
+        let required = store.dependencyStatuses(for: environment.id, application: application)
+            .filter { $0.recommendation == .required }
+        if required.isEmpty { return .Library.noneRequired }
+        return required.allSatisfy { $0.state.satisfiesDependency } ? .Library.ready : .Library.requiresAttention
+    }
+
     private var installationFilesSection: some View {
-        detailCard(.Library.installationTitle, symbol: "folder.fill") {
+        detailCard(.Library.installationTitle) {
             if let path = store.installedLocation(for: currentGame)?.path {
-                metric(.Library.location, value: path, symbol: "folder")
+                metric(.Library.location, value: path)
                 Button(.Library.openInstallationFolder, systemImage: "folder") { showGameFiles() }
                     .buttonStyle(.bordered)
                     .controlSize(.large)
             }
             if let application = linkedApplication {
-                metric(.Library.executable, value: URL(fileURLWithPath: application.executablePath).lastPathComponent, symbol: "doc")
+                metric(.Library.executable, value: URL(fileURLWithPath: application.executablePath).lastPathComponent)
             }
             diskStorageCard
         }
@@ -3147,10 +2831,10 @@ struct StoreGameDetailView: View {
 
     private var diskStorageCard: some View {
         let report = store.gameDiskReport(for: currentGame)
-        return detailCard(.Library.diskUsageTitle, symbol: "internaldrive.fill") {
+        return detailCard(.Library.diskUsageTitle) {
             ForEach(GameDiskStorageCategory.allCases, id: \.self) { category in
                 let item = report?.item(category)
-                metric(diskStorageTitle(category), value: item?.bytes.map(store.formattedBytes) ?? String(localized: .Library.unavailable), symbol: category == .shaders ? "sparkles" : "internaldrive")
+                metric(diskStorageTitle(category), value: item?.bytes.map(store.formattedBytes) ?? String(localized: .Library.unavailable))
             }
             Divider()
             Text(.Library.shaderCache).font(.subheadline.weight(.semibold))
@@ -3186,50 +2870,28 @@ struct StoreGameDetailView: View {
         }
     }
 
-    private var libraryStatus: String {
-        if linkedApplication != nil { return "Managed by Boreal" }
-        if store.isInstalled(currentGame) { return "Installed" }
-        return "In your library"
-    }
-
-    private var libraryStatusSymbol: String {
-        if linkedApplication?.status == .running { return "play.circle.fill" }
-        if linkedApplication != nil { return "checkmark.seal.fill" }
-        if store.isInstalled(currentGame) { return "checkmark.circle.fill" }
-        return "books.vertical.fill"
-    }
-
-    private var actionContext: String {
-        if linkedApplication?.status == .running { return "The game is running now." }
-        if storeOperation != nil { return "An installation task is currently in progress." }
-        if linkedApplication != nil { return "Ready to launch with its configured Boreal runtime." }
-        if store.isInstalled(currentGame), store.usesManagedRuntime(for: currentGame) {
-            return "Installed locally and ready to prepare its Boreal environment."
-        }
-        if store.isInstalled(currentGame) { return "Installed locally and ready to open." }
-        return "Owned on \(currentGame.provider.rawValue). Install it when you are ready to play."
-    }
-
-    private var cardFill: Color {
-        Color(nsColor: .controlBackgroundColor)
-    }
-
-    private func detailCard<Content: View>(_ title: LocalizedStringResource, symbol: String, actionTitle: LocalizedStringResource? = nil, action: @escaping () -> Void = {}, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label(title, systemImage: symbol).font(.headline)
-                Spacer(minLength: 8)
+    /// A titled block on the page background.
+    private func detailCard<Content: View>(_ title: LocalizedStringResource, actionTitle: LocalizedStringResource? = nil, action: @escaping () -> Void = {}, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            BorealSectionHeader(title) {
                 if let actionTitle {
-                    Button(actionTitle, systemImage: "arrow.right", action: action)
-                        .font(.callout.weight(.medium)).buttonStyle(.borderless).foregroundStyle(Color.accentColor)
+                    Button(actionTitle, action: action).buttonStyle(.link)
                 }
             }
             content()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The same block in the side column, on its own surface.
+    private func railCard<Content: View>(_ title: LocalizedStringResource, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            content()
+        }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardFill, in: RoundedRectangle(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color(nsColor: .separatorColor)) }
+        .borealSurface()
     }
 
     private var linkedApplication: WindowsApplication? {
@@ -3257,14 +2919,12 @@ struct StoreGameDetailView: View {
 
     private var compatibilitySection: some View {
         VStack(alignment: .leading, spacing: 13) {
-            Label(.Library.macCompatibility, systemImage: "checkmark.shield.fill")
-                .font(.headline)
-            HStack(alignment: .top, spacing: 16) {
+            BorealSectionHeader(.Library.macCompatibility)
+            HStack(alignment: .top, spacing: 12) {
                 Image(systemName: compatibilityRating.symbol)
-                    .font(.system(size: 25, weight: .bold))
-                    .foregroundStyle(compatibilityTint)
-                    .frame(width: 48, height: 48)
-                    .background(compatibilityTint.opacity(0.14), in: Circle())
+                    .font(.title2)
+                    .foregroundStyle(compatibilityRating.tone.color)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(compatibilityRating.localizedTitle)
                         .font(.title3.weight(.semibold))
@@ -3305,10 +2965,7 @@ struct StoreGameDetailView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color(nsColor: .separatorColor)) }
     }
 
     private var launchPlanSection: some View {
@@ -3317,7 +2974,7 @@ struct StoreGameDetailView: View {
         let resolution = store.lastCompatibilityResolutions[application.id]
         let backend = resolution?.recommendedGraphicsStack.backend ?? profile.graphicsBackend
         let prefix = resolution?.recommendedPrefixMode ?? profile.prefixMode ?? .wow64
-        return detailCard("Launch plan", symbol: "point.3.connected.trianglepath.dotted", actionTitle: "Configure", action: { compatibilityApplication = application }) {
+        return detailCard("Launch plan", actionTitle: "Configure", action: { compatibilityApplication = application }) {
             HStack {
                 Text("The configuration Boreal will use when starting this game.")
                     .font(.caption)
@@ -3344,7 +3001,7 @@ struct StoreGameDetailView: View {
         let environmentID = linkedEnvironment!.id
         let statuses = store.dependencyStatuses(for: environmentID, application: linkedApplication)
         let actions = statuses.filter { $0.recommendation == .required && !$0.state.satisfiesDependency }
-        return detailCard("Required actions", symbol: "exclamationmark.circle.fill") {
+        return detailCard("Required actions") {
             if actions.isEmpty {
                 Label("No action is required before launch.", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
@@ -3375,7 +3032,7 @@ struct StoreGameDetailView: View {
         if let application = linkedApplication {
             let resolution = store.lastCompatibilityResolutions[application.id]
             let warnings = resolution?.warnings ?? []
-            detailCard("Known issues", symbol: "exclamationmark.triangle.fill") {
+            detailCard("Known issues") {
                 if resolution == nil {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
@@ -3395,7 +3052,7 @@ struct StoreGameDetailView: View {
 
     @ViewBuilder private var configurationReasonsSection: some View {
         if let application = linkedApplication, let resolution = store.lastCompatibilityResolutions[application.id] {
-            detailCard("Why this configuration?", symbol: "lightbulb.fill") {
+            detailCard("Why this configuration?") {
                 if let api = resolution.detectedDirectX.api {
                     compatibilityExplanation("The game uses \(api.displayName).", detail: resolution.detectedDirectX.evidence.first?.detail, symbol: "checkmark.circle.fill", tint: .green)
                 }
@@ -3408,11 +3065,11 @@ struct StoreGameDetailView: View {
 
     private func launchPlanItem(_ title: LocalizedStringResource, value: String, source: String, symbol: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: symbol).foregroundStyle(.cyan).frame(width: 18)
+            Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 18)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.caption).foregroundStyle(.secondary)
                 Text(value).font(.callout.weight(.semibold)).lineLimit(2)
-                Text(source).font(.caption2.weight(.medium)).foregroundStyle(.cyan.opacity(0.85))
+                Text(source).font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -3472,11 +3129,11 @@ struct StoreGameDetailView: View {
 
     private func launchPlanGameAPILabel(value: String, source: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "square.3.layers.3d").foregroundStyle(.cyan).frame(width: 18)
+            Image(systemName: "square.3.layers.3d").foregroundStyle(.secondary).frame(width: 18)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Game API").font(.caption).foregroundStyle(.secondary)
                 Text(value).font(.callout.weight(.semibold)).lineLimit(2)
-                Text(source).font(.caption2.weight(.medium)).foregroundStyle(.cyan.opacity(0.85))
+                Text(source).font(.caption).foregroundStyle(.secondary)
             }
             Image(systemName: "chevron.up.chevron.down")
                 .font(.caption2.weight(.semibold))
@@ -3528,7 +3185,7 @@ struct StoreGameDetailView: View {
         if hasMissingRequiredDependencies { return .orange }
         switch application.status {
         case .ready, .running: return .green
-        case .preparing, .starting, .installing: return .blue
+        case .preparing, .starting, .installing: return .accentColor
         case .needsAttention: return .orange
         case .unavailable: return .red
         }
@@ -3580,39 +3237,27 @@ struct StoreGameDetailView: View {
         }
     }
 
-    private func metric(_ title: LocalizedStringResource, value: String, symbol: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Label { Text(title) } icon: { Image(systemName: symbol) }
-                .font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
-            Text(value).font(.caption.weight(.medium))
-                .multilineTextAlignment(.trailing).textSelection(.enabled)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    private func metric(_ title: LocalizedStringResource, value: String) -> some View {
+        metricRow(title, value: Text(value))
     }
 
-    private func metric(_ title: LocalizedStringResource, value: LocalizedStringResource, symbol: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Label { Text(title) } icon: { Image(systemName: symbol) }
-                .font(.caption).foregroundStyle(.secondary)
+    private func metric(_ title: LocalizedStringResource, value: LocalizedStringResource) -> some View {
+        metricRow(title, value: Text(value))
+    }
+
+    private func metricRow(_ title: LocalizedStringResource, value: Text) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(title)
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
-            Text(value).font(.caption.weight(.medium))
+            value
                 .multilineTextAlignment(.trailing)
+                .textSelection(.enabled)
         }
+        .font(.callout)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func metric(_ title: String, value: String, symbol: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Label(title, systemImage: symbol).font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
-            Text(value).font(.caption.weight(.medium))
-                .multilineTextAlignment(.trailing).textSelection(.enabled)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private func showGameFiles() {

@@ -81,8 +81,7 @@ struct EnvironmentsView: View {
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
         }
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(.separator.opacity(0.7), lineWidth: 0.5))
+        .borealSurface()
         .animation(motion.panel, value: expandedID)
     }
 }

@@ -12,20 +12,23 @@ struct AccountsView: View {
 
     var body: some View {
         GeometryReader { geometry in
+            let inset = BorealSpacing.pageInset(for: geometry.size.width)
             ScrollView {
-                if geometry.size.width >= 1080 {
-                    HStack(alignment: .top, spacing: 32) {
-                        accountsContent.frame(maxWidth: .infinity)
-                        informationPanel.frame(width: 310)
+                Group {
+                    if geometry.size.width >= 1080 {
+                        HStack(alignment: .top, spacing: 44) {
+                            accountsContent.frame(maxWidth: .infinity)
+                            informationPanel.frame(width: 290)
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: BorealSpacing.section) {
+                            accountsContent
+                            informationPanel
+                        }
                     }
-                    .padding(32)
-                } else {
-                    VStack(alignment: .leading, spacing: 28) {
-                        accountsContent
-                        informationPanel
-                    }
-                    .padding(28)
                 }
+                .padding(.horizontal, inset)
+                .padding(.vertical, BorealSpacing.section)
             }
         }
         .task {
@@ -109,24 +112,32 @@ struct AccountsView: View {
 
     private var accountsContent: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("ACCOUNTS").font(.caption.weight(.medium)).tracking(1.3).foregroundStyle(.secondary)
-            HStack {
-                Text("Connect your game libraries").font(.system(size: 30, weight: .bold))
-                Spacer()
-                Button("Learn more", systemImage: "book") { showsHelp = true }
-                    .controlSize(.large)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Connect your game libraries")
+                        .font(.largeTitle.weight(.bold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 12)
+                    Button("Learn more") { showsHelp = true }
+                }
+                Text("Link your accounts to import your games and keep them in sync.")
+                    .foregroundStyle(.secondary)
             }
-            Text("Link your accounts to import your games and keep them in sync.")
-                .foregroundStyle(.secondary)
-                .padding(.bottom, 12)
-            steamCard
-            gogCard
-            epicCard
+            .padding(.bottom, 8)
+            VStack(spacing: 0) {
+                steamCard
+                Divider().padding(.leading, 78)
+                gogCard
+                Divider().padding(.leading, 78)
+                epicCard
+            }
+            .borealSurface()
+            BorealSectionHeader("Other ways to add games").padding(.top, 16)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) { otherStoresCard; manualGameCard }
                 VStack(spacing: 12) { otherStoresCard; manualGameCard }
             }
-            .padding(.top, 8)
         }
         .sheet(isPresented: $showsHelp) {
             VStack(alignment: .leading, spacing: 18) {
@@ -242,7 +253,7 @@ struct AccountsView: View {
 
     private var disconnectedStatus: some View {
         Label("Not connected", systemImage: "circle.fill")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.callout).foregroundStyle(.secondary)
     }
 
     private func connectedStatus(_ name: String?) -> some View {
@@ -250,7 +261,7 @@ struct AccountsView: View {
             Label("Connected", systemImage: "circle.fill").foregroundStyle(.green)
             if let name { Text(name).foregroundStyle(.secondary) }
         }
-        .font(.caption)
+        .font(.callout)
     }
 
     private func accountCard<Status: View, Actions: View>(
@@ -259,17 +270,15 @@ struct AccountsView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 18) {
-                Image(logo).resizable().scaledToFit().padding(10)
-                    .frame(width: 66, height: 66)
-                    .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 15))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 7) {
+                BorealStoreMark(assetName: logo, size: 30)
+                    .frame(width: 40, height: 40)
+                VStack(alignment: .leading, spacing: 5) {
                     Text(title).font(.title3.weight(.semibold))
                     Text(subtitle).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     status()
                 }
                 Spacer(minLength: 0)
-                actions().controlSize(.large).fixedSize()
+                actions().fixedSize()
             }
             HStack {
                 if store.isLibrarySyncing(provider) {
@@ -285,10 +294,10 @@ struct AccountsView: View {
                 Spacer()
                 AccountSyncToggle(provider: provider)
             }
-            .font(.caption)
+            .font(.callout)
+            .padding(.leading, 58)
         }
         .padding(20)
-        .borealSurface(cornerRadius: 16)
     }
 
     private var otherStoresCard: some View {
@@ -305,42 +314,35 @@ struct AccountsView: View {
 
     private func actionCard(_ title: String, detail: String, symbol: String, button: String, action: @escaping () -> Void) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: symbol).font(.title2).frame(width: 42, height: 46)
+            Image(systemName: symbol).font(.title2).foregroundStyle(.secondary).frame(width: 32)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).fontWeight(.semibold)
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+                Text(detail).font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            Button(button, action: action).controlSize(.large).fixedSize()
+            Button(button, action: action).fixedSize()
         }
         .padding(16).frame(maxWidth: .infinity, minHeight: 66)
-        .borealSurface(cornerRadius: 16)
+        .borealSurface()
     }
 
     private var informationPanel: some View {
         VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 12) {
-                ZStack {
-                    LinearGradient(colors: [.indigo.opacity(0.4), .cyan.opacity(0.12), .clear], startPoint: .topTrailing, endPoint: .bottomLeading)
-                    if store.storeGames.isEmpty {
-                        Image(systemName: "square.stack.3d.up.fill")
-                            .font(.system(size: 64)).foregroundStyle(.white.opacity(0.6))
-                    } else {
-                        HStack(spacing: 10) {
-                            ForEach(Array(store.storeGames.prefix(3))) { game in
-                                GameArtworkView(game: game, width: 92, height: 138)
-                                    .rotationEffect(.degrees(-12))
-                            }
+                if !store.storeGames.isEmpty {
+                    HStack(spacing: 10) {
+                        ForEach(Array(store.storeGames.prefix(3))) { game in
+                            GameArtworkView(game: game, width: 86, height: 129)
                         }
                     }
+                    .accessibilityHidden(true)
                 }
-                .frame(height: 164).clipped().accessibilityHidden(true)
-                Text("All your games in one place").font(.title2.weight(.semibold))
+                Text("All your games in one place").font(.title3.weight(.semibold))
                 Text("Connect your stores to build a unified library, manage installations and launch your games with Boreal.")
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(18)
-            .background(.black.opacity(0.16), in: RoundedRectangle(cornerRadius: 16))
             feature("Automatic sync", detail: "Keep your library up to date every 8 hours.", symbol: "arrow.triangle.2.circlepath")
             feature("Import game details", detail: "Covers, descriptions and store links.", symbol: "list.bullet")
             feature("Install and play", detail: "Use Wine, GPTK or native macOS where supported.", symbol: "play")
@@ -351,16 +353,15 @@ struct AccountsView: View {
                     .font(.callout).foregroundStyle(.secondary)
                 Button("Open connection guide ↗") { showsHelp = true }.buttonStyle(.link)
             }
-            .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-            .borealSurface(cornerRadius: 14)
         }
     }
 
     private func feature(_ title: String, detail: String, symbol: String) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            Image(systemName: symbol).font(.title2)
-                .frame(width: 46, height: 46)
-                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+            Image(systemName: symbol).font(.title3)
+                .foregroundStyle(.secondary)
+                .frame(width: 26)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(title).fontWeight(.semibold)
                 Text(detail).foregroundStyle(.secondary).font(.callout)

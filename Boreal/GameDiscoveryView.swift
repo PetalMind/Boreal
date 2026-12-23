@@ -8,7 +8,7 @@ struct GameDiscoveryBanner: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "sparkle.magnifyingglass")
-                .foregroundStyle(.blue)
+                .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Found \(candidateCount) new \(candidateCount == 1 ? "game" : "games")")
                     .font(.headline)
@@ -22,7 +22,7 @@ struct GameDiscoveryBanner: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .borealSurface(cornerRadius: 12)
+        .borealSurface()
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
     }

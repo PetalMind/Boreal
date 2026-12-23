@@ -137,16 +137,7 @@ struct StoreMediaThumbnail: View {
     }
 
     private var placeholder: some View {
-        ZStack {
-            LinearGradient(
-                colors: [Color.indigo.opacity(0.62), Color.black.opacity(0.92)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            Image(systemName: "photo")
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(.white.opacity(0.72))
-        }
+        BorealArtworkPlaceholder(symbol: "photo", symbolSize: 18)
     }
 }
 

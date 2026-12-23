@@ -407,7 +407,7 @@ private struct StorageItemRow: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(width: 24, height: 24)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
+                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name)
                 if let detail = item.detail {

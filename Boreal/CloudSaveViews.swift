@@ -312,7 +312,7 @@ struct CloudSaveCard: View {
                         }
                     } icon: {
                         Image(systemName: "folder.fill")
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 12)
                     Button("Change") {
@@ -474,7 +474,7 @@ struct CloudSaveCard: View {
                 .foregroundStyle(.orange)
         case .authenticating:
             Label("Connecting…", systemImage: "arrow.triangle.2.circlepath")
-                .foregroundStyle(.cyan)
+                .foregroundStyle(.secondary)
         case .disconnected:
             Label("GOG not connected", systemImage: "person.crop.circle.badge.xmark")
                 .foregroundStyle(.orange)
@@ -492,7 +492,7 @@ struct CloudSaveCard: View {
                         .foregroundStyle(.green)
                 case .syncing:
                     Label("Syncing…", systemImage: "arrow.triangle.2.circlepath")
-                        .foregroundStyle(.cyan)
+                        .foregroundStyle(.secondary)
                         .borealActivityPulse(isActive: true)
                 case .checking:
                     Label("Checking…", systemImage: "ellipsis.circle")
@@ -550,7 +550,7 @@ struct CloudSaveCard: View {
             }
         }
         .padding(14)
-        .background(.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+        .borealSurface()
     }
 
     private func saveSummary(_ title: String, summary: CloudSaveSummary) -> some View {

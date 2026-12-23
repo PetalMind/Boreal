@@ -53,13 +53,7 @@ struct ConsoleModeView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [Color(red: 0.025, green: 0.045, blue: 0.095), Color(red: 0.008, green: 0.012, blue: 0.025), .black],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-                .ignoresSafeArea()
-            Circle().fill(.cyan.opacity(0.07)).frame(width: 900, height: 900).blur(radius: 140).offset(x: -560, y: -420)
+            Color(red: 0.035, green: 0.035, blue: 0.04).ignoresSafeArea()
             VStack(alignment: .leading, spacing: 0) {
                 header
                 Divider().opacity(0.18)
@@ -122,7 +116,7 @@ struct ConsoleModeView: View {
     private var header: some View {
         HStack(spacing: 38) {
             HStack(spacing: 12) {
-                Image(systemName: "sparkles.rectangle.stack.fill").foregroundStyle(.cyan)
+                Image(systemName: "sparkles.rectangle.stack.fill").foregroundStyle(.secondary)
                 Text("BOREAL").font(.system(size: 28, weight: .black, design: .rounded)).tracking(2.4)
             }
             HStack(spacing: 8) {
@@ -234,14 +228,14 @@ struct ConsoleModeView: View {
                     Button {
                         toggleDownload(operation)
                     } label: { HStack(spacing: 18) {
-                        Image(systemName: "arrow.down.circle.fill").font(.title2).foregroundStyle(.cyan)
+                        Image(systemName: "arrow.down.circle.fill").font(.title2).foregroundStyle(.secondary)
                         VStack(alignment: .leading, spacing: 5) {
                             Text(operation.game.name).font(.title3.weight(.semibold))
                             Text(operation.state.progress.map { progressText($0) } ?? "Preparing")
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Text(operation.state.isCancellable ? "Pause" : "Resume").foregroundStyle(.cyan)
+                        Text(operation.state.isCancellable ? "Pause" : "Resume").fontWeight(.semibold)
                     }}
                     .buttonStyle(.plain)
                     .padding(18).background(.white.opacity(focusedControl == index ? 0.16 : 0.08), in: RoundedRectangle(cornerRadius: 16))
@@ -392,7 +386,7 @@ struct ConsoleModeView: View {
     }
 
     private func consoleFocusOutline(_ visible: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 16).stroke(visible ? .cyan : .clear, lineWidth: 3)
+        RoundedRectangle(cornerRadius: 16).stroke(visible ? .white : .clear, lineWidth: 3)
     }
 
     private func primaryDetailTitle(_ item: LibraryItem) -> String {
@@ -432,7 +426,7 @@ struct ConsoleModeView: View {
 
     private var onboarding: some View {
         VStack(spacing: 18) {
-            Image(systemName: "gamecontroller.fill").font(.system(size: 48)).foregroundStyle(.cyan)
+            Image(systemName: "gamecontroller.fill").font(.system(size: 48)).foregroundStyle(.secondary)
             Text("Welcome to Boreal Fullscreen").font(.title.bold())
             Text("Use your controller to navigate.\nA Select · B Back · Y More options")
                 .multilineTextAlignment(.center).foregroundStyle(.secondary)
@@ -752,8 +746,7 @@ private struct ConsoleNavButtonStyle: ButtonStyle {
             .scaleEffect(BorealMotionEnvironment(reduceMotion: reduceMotion).interactionScale(isPressed: configuration.isPressed))
             .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).instant, value: configuration.isPressed)
             .padding(.horizontal, 15).padding(.vertical, 11)
-            .background(selected ? Color.cyan.opacity(0.2) : .clear, in: Capsule())
-            .overlay(Capsule().stroke(selected ? Color.cyan.opacity(0.65) : .clear, lineWidth: 1))
+            .background(selected ? Color.white.opacity(0.16) : .clear, in: Capsule())
     }
 }
 
@@ -772,8 +765,8 @@ private struct ConsoleHomeHero: View {
                 )
                 HStack(alignment: .bottom, spacing: 30) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Label(item.running ? "PLAYING NOW" : "CONTINUE PLAYING", systemImage: item.running ? "dot.radiowaves.left.and.right" : "play.circle.fill")
-                            .font(.caption.bold()).tracking(1.3).foregroundStyle(item.running ? .green : .cyan)
+                        Label(item.running ? "Playing now" : "Continue playing", systemImage: item.running ? "dot.radiowaves.left.and.right" : "play.circle.fill")
+                            .font(.headline).foregroundStyle(item.running ? .green : .white.opacity(0.8))
                         Text(item.name)
                             .font(.system(size: 44, weight: .bold, design: .rounded))
                             .lineLimit(2)
@@ -784,7 +777,7 @@ private struct ConsoleHomeHero: View {
                         HStack(spacing: 14) {
                             Label(item.running ? "Running" : (item.readyToPlay ? "Play" : "View game"), systemImage: item.running ? "waveform" : "play.fill")
                                 .font(.headline).padding(.horizontal, 20).padding(.vertical, 12)
-                                .background(.cyan, in: Capsule()).foregroundStyle(.black)
+                                .background(.white, in: Capsule()).foregroundStyle(.black)
                             Label(item.source.title, systemImage: item.kind.consoleSymbol).foregroundStyle(.white.opacity(0.75))
                             Label(item.compatibility.rawValue, systemImage: item.compatibility.symbol).foregroundStyle(.white.opacity(0.75))
                         }
@@ -824,7 +817,7 @@ private struct ConsoleHomeHero: View {
     }
 
     private var heroPlaceholder: some View {
-        LinearGradient(colors: [.indigo.opacity(0.82), .cyan.opacity(0.28), .black], startPoint: .topLeading, endPoint: .bottomTrailing)
+        Color(white: 0.13)
             .overlay(alignment: .trailing) {
                 Image(systemName: item.kind.consoleSymbol).font(.system(size: 170, weight: .thin)).foregroundStyle(.white.opacity(0.1)).padding(70)
             }
@@ -879,8 +872,8 @@ private struct ConsoleGameCard: View {
                 .font(.caption.weight(.semibold))
             }
             .padding(14).background(.white.opacity(focused ? 0.16 : 0.075), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(focused ? .cyan : .white.opacity(0.07), lineWidth: focused ? 3 : 1))
-            .shadow(color: focused ? .cyan.opacity(0.22) : .black.opacity(0.2), radius: focused ? 18 : 8, y: 8)
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(focused ? .white : .white.opacity(0.07), lineWidth: focused ? 3 : 1))
+            .shadow(color: .black.opacity(focused ? 0.4 : 0.2), radius: focused ? 18 : 8, y: 8)
             .scaleEffect(focused && !reduceMotion ? 1.035 : 1)
             .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).hover, value: focused)
         }

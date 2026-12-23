@@ -9,7 +9,6 @@ struct AppDetailView: View {
     @State private var showsRemoveConfirmation = false
     @State private var showsRenameDialog = false
     @State private var renameValue = ""
-    @State private var showsAdvanced = false
     @State private var showsCompatibilityConfigurator = false
     @State private var showsEnvironmentInspector = false
     @State private var showsSaves = false
@@ -18,171 +17,37 @@ struct AppDetailView: View {
     @AppStorage("developerMode") private var developerMode = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                HStack(spacing: 24) {
-                    AppIconView(symbol: app.iconSymbol, size: 112)
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text(app.name).font(.largeTitle).fontWeight(.semibold)
-                        Text(app.publisher).foregroundStyle(.secondary)
-                        ApplicationStatusLabel(status: app.status)
-                        if app.isInstallerOnly {
-                            Label("Installer only", systemImage: "shippingbox.fill")
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(.orange)
-                        }
-                        HStack(spacing: 12) {
-                            primaryAction
-                                .buttonStyle(.borderedProminent).controlSize(.large)
-                            Menu {
-                                Button("Compatibility Settings…", systemImage: "slider.horizontal.3") { showsCompatibilityConfigurator = true }
-                                if !app.isInstallerOnly, !app.isSteamRuntimeHost {
-                                    Button("Change Main Executable…", systemImage: "doc.badge.gearshape") {
-                                        selectMainExecutable()
-                                    }
-                                    .disabled(app.status == .running || app.status.isBusy)
-                                }
-                                if !app.isInstallerOnly {
-                                    Button("Saves…", systemImage: "externaldrive.badge.timemachine") { showsSaves = true }
-                                    Button("Per-game Overrides…", systemImage: "gearshape.2") { showsAdvancedGameConfiguration = true }
-                                }
-                                if !app.isInstallerOnly, !app.isSteamRuntimeHost {
-                                    Button("Install Patch or DLC…", systemImage: "shippingbox.and.arrow.backward") {
-                                        selectWindowsInstaller()
-                                    }
-                                    .disabled(app.status == .running || app.status.isBusy)
-                                }
-                                if GameLaunchCompatibility.supportsDLSSUnlocker(for: app) {
-                                    Divider()
-                                    if store.dlssUnlockerInstalled(for: app) {
-                                        Button("Remove GTA SA DLSS Unlocker", systemImage: "arrow.uturn.backward", role: .destructive) {
-                                            showsDLSSUnlockerUninstallConfirmation = true
-                                        }
-                                        .disabled(app.status == .running || app.status.isBusy)
-                                    } else {
-                                        Button("Install GTA SA DLSS Unlocker…", systemImage: "arrow.down.app") {
-                                            selectDLSSUnlockerArchive()
-                                        }
-                                        .disabled(app.status == .running || app.status.isBusy)
-                                    }
-                                }
-                                let gameActions = store.auxiliaryExecutables(for: app)
-                                if !gameActions.isEmpty {
-                                    Divider()
-                                    Section("Game Actions") {
-                                        ForEach(gameActions) { action in
-                                            Menu {
-                                                Button("Run", systemImage: "play.fill") {
-                                                    store.runAuxiliaryExecutable(action, for: app.id)
-                                                }
-                                                Button("Use as Main Executable", systemImage: "star") {
-                                                    store.setPrimaryExecutable(URL(fileURLWithPath: action.executablePath), for: app.id)
-                                                }
-                                            } label: {
-                                                Label(action.displayName, systemImage: action.role.symbol)
-                                            }
-                                            .disabled(app.status == .running || app.status.isBusy)
-                                        }
-                                    }
-                                }
-                                Divider()
-                                Button("Show in Finder", systemImage: "folder") { revealExecutable() }
-                                if isCustomInstalled {
-                                    Button("Rename Game…", systemImage: "pencil") {
-                                        renameValue = app.name
-                                        showsRenameDialog = true
-                                    }
-                                }
-                                if app.status == .running {
-                                    Button("Force Quit", systemImage: "xmark.octagon", role: .destructive) { store.forceQuit(app.id) }
-                                }
-                                if developerMode, let environment = store.environment(id: app.environmentID) {
-                                    Divider()
-                                    Button("Environment Inspector…", systemImage: "stethoscope") { showsEnvironmentInspector = true }
-                                    Button("Open C: Drive", systemImage: "externaldrive") { openCDrive(environment) }
-                                    Button("View Logs", systemImage: "doc.text.magnifyingglass") { openLogs(environment) }
-                                }
-                                Divider()
-                                Button("Remove App…", systemImage: "trash", role: .destructive) { showsRemoveConfirmation = true }
-                            } label: { Image(systemName: "ellipsis") }.menuStyle(.borderlessButton).fixedSize()
-                        }.padding(.top, 5)
+        GeometryReader { geometry in
+            let inset = BorealSpacing.pageInset(for: geometry.size.width)
+            let width = max(0, geometry.size.width - inset * 2)
+            ScrollView {
+                VStack(alignment: .leading, spacing: BorealSpacing.section) {
+                    header(isCompact: width < 560)
+                    if app.status == .needsAttention { attentionCard }
+                    if !app.isInstallerOnly,
+                       store.compatibilityProfile(for: app).temporalUpscaling.optiScaler.frameGenerationEnabled {
+                        FrameGenerationStatusView(applicationID: app.id)
                     }
-                    Spacer()
-                }
-
-                if app.status == .needsAttention { attentionCard }
-
-                if !app.isInstallerOnly,
-                   store.compatibilityProfile(for: app).temporalUpscaling.optiScaler.frameGenerationEnabled
-                {
-                    FrameGenerationStatusView(
-                        applicationID: app.id
-                    )
-                }
-
-                Divider()
-
-                Grid(alignment: .leading, horizontalSpacing: 48, verticalSpacing: 24) {
-                    GridRow {
-                        infoGroup("Compatibility") {
-                            CompatibilityLabel(rating: app.compatibility)
-                            if let profile = app.communityCompatibility {
-                                Text("Wine · \(profile.tier.title)")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            } else {
-                                Text(app.compatibility == .unknown ? "No unambiguous compatibility result found." : "Configuration verified by Boreal.")
-                                    .font(.caption).foregroundStyle(.secondary)
+                    stats(columns: width >= 700 ? 4 : (width >= 340 ? 2 : 1))
+                    if width >= 900 {
+                        HStack(alignment: .top, spacing: 44) {
+                            configurationSection
+                            VStack(alignment: .leading, spacing: BorealSpacing.section) {
+                                activitySection
+                                environmentSection
                             }
                         }
-                        infoGroup("Environment") {
-                            Text(app.windowsVersion)
-                            Label(store.environment(id: app.environmentID) == nil ? "Unavailable" : "Ready", systemImage: store.environment(id: app.environmentID) == nil ? "xmark.circle.fill" : "checkmark.circle.fill")
-                                .font(.caption)
-                                .foregroundStyle(store.environment(id: app.environmentID) == nil ? .red : .green)
-                        }
-                    }
-                    GridRow {
-                        infoGroup("Graphics") {
-                            Text(app.graphics)
-                            Text(graphicsSummary).font(.caption).foregroundStyle(.secondary)
-                        }
-                        infoGroup("Storage") {
-                            Text(store.formattedBytes(app.storageBytes))
-                            Text("Application and environment data").font(.caption).foregroundStyle(.secondary)
-                        }
+                    } else {
+                        configurationSection
+                        activitySection
+                        environmentSection
                     }
                 }
-
-                DisclosureGroup("Configuration", isExpanded: $showsAdvanced) {
-                    VStack(spacing: 2) {
-                        DetailRow(title: "Windows version", value: app.windowsVersion, symbol: "rectangle.on.rectangle")
-                        DetailRow(title: "Graphics", value: app.graphics, symbol: "display")
-                        DetailRow(title: "Environment", value: store.environment(id: app.environmentID)?.name ?? "Unavailable", symbol: "externaldrive")
-                        DetailRow(title: app.isInstallerOnly ? "Installer" : String(localized: "Main executable"), value: URL(fileURLWithPath: app.executablePath).lastPathComponent, symbol: app.isInstallerOnly ? "shippingbox" : "doc.badge.gearshape")
-                        ForEach(store.auxiliaryExecutables(for: app)) { action in
-                            DetailRow(
-                                title: action.role.displayName,
-                                value: URL(fileURLWithPath: action.executablePath).lastPathComponent,
-                                symbol: action.role.symbol
-                            )
-                        }
-                    }.padding(.top, 10)
-                }
-
-                Button("Configure Wine…", systemImage: "slider.horizontal.3") {
-                    showsCompatibilityConfigurator = true
-                }
-                .buttonStyle(.bordered)
-                .disabled(app.status == .running || app.status.isBusy)
-
-                activitySection
-
-                if let environment = store.environment(id: app.environmentID) {
-                    environmentSection(environment)
-                }
+                .padding(.horizontal, inset)
+                .padding(.vertical, BorealSpacing.section)
+                .frame(maxWidth: 1200, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
-            .padding(36)
-            .frame(maxWidth: 900, alignment: .leading)
         }
         .confirmationDialog("Remove \(app.name)?", isPresented: $showsRemoveConfirmation) {
             Button("Remove App and Environment", role: .destructive) { store.removeApplication(app.id); didRemove() }
@@ -217,6 +82,171 @@ struct AppDetailView: View {
         .sheet(isPresented: $showsAdvancedGameConfiguration) {
             GameAdvancedConfigurationView(application: store.application(id: app.id) ?? app)
         }
+    }
+
+    private func header(isCompact: Bool) -> some View {
+        HStack(alignment: .center, spacing: isCompact ? 16 : 24) {
+            AppIconView(symbol: app.iconSymbol, size: isCompact ? 72 : 112)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(app.name)
+                    .font(.system(size: isCompact ? 24 : 34, weight: .bold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(app.publisher).foregroundStyle(.secondary)
+                HStack(spacing: 14) {
+                    ApplicationStatusLabel(status: app.status)
+                    if app.isInstallerOnly {
+                        Label("Installer only", systemImage: "shippingbox")
+                            .font(.callout)
+                            .foregroundStyle(.orange)
+                    }
+                }
+                HStack(spacing: 10) {
+                    primaryAction.buttonStyle(BorealPrimaryActionButtonStyle())
+                    moreMenu
+                }
+                .padding(.top, 10)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var moreMenu: some View {
+        Menu {
+                Button("Compatibility Settings…", systemImage: "slider.horizontal.3") { showsCompatibilityConfigurator = true }
+                if !app.isInstallerOnly, !app.isSteamRuntimeHost {
+                    Button("Change Main Executable…", systemImage: "doc.badge.gearshape") {
+                        selectMainExecutable()
+                    }
+                    .disabled(app.status == .running || app.status.isBusy)
+                }
+                if !app.isInstallerOnly {
+                    Button("Saves…", systemImage: "externaldrive.badge.timemachine") { showsSaves = true }
+                    Button("Per-game Overrides…", systemImage: "gearshape.2") { showsAdvancedGameConfiguration = true }
+                }
+                if !app.isInstallerOnly, !app.isSteamRuntimeHost {
+                    Button("Install Patch or DLC…", systemImage: "shippingbox.and.arrow.backward") {
+                        selectWindowsInstaller()
+                    }
+                    .disabled(app.status == .running || app.status.isBusy)
+                }
+                if GameLaunchCompatibility.supportsDLSSUnlocker(for: app) {
+                    Divider()
+                    if store.dlssUnlockerInstalled(for: app) {
+                        Button("Remove GTA SA DLSS Unlocker", systemImage: "arrow.uturn.backward", role: .destructive) {
+                            showsDLSSUnlockerUninstallConfirmation = true
+                        }
+                        .disabled(app.status == .running || app.status.isBusy)
+                    } else {
+                        Button("Install GTA SA DLSS Unlocker…", systemImage: "arrow.down.app") {
+                            selectDLSSUnlockerArchive()
+                        }
+                        .disabled(app.status == .running || app.status.isBusy)
+                    }
+                }
+                let gameActions = store.auxiliaryExecutables(for: app)
+                if !gameActions.isEmpty {
+                    Divider()
+                    Section("Game Actions") {
+                        ForEach(gameActions) { action in
+                            Menu {
+                                Button("Run", systemImage: "play.fill") {
+                                    store.runAuxiliaryExecutable(action, for: app.id)
+                                }
+                                Button("Use as Main Executable", systemImage: "star") {
+                                    store.setPrimaryExecutable(URL(fileURLWithPath: action.executablePath), for: app.id)
+                                }
+                            } label: {
+                                Label(action.displayName, systemImage: action.role.symbol)
+                            }
+                            .disabled(app.status == .running || app.status.isBusy)
+                        }
+                    }
+                }
+                Divider()
+                Button("Show in Finder", systemImage: "folder") { revealExecutable() }
+                if isCustomInstalled {
+                    Button("Rename Game…", systemImage: "pencil") {
+                        renameValue = app.name
+                        showsRenameDialog = true
+                    }
+                }
+                if app.status == .running {
+                    Button("Force Quit", systemImage: "xmark.octagon", role: .destructive) { store.forceQuit(app.id) }
+                }
+                if developerMode, let environment = store.environment(id: app.environmentID) {
+                    Divider()
+                    Button("Environment Inspector…", systemImage: "stethoscope") { showsEnvironmentInspector = true }
+                    Button("Open C: Drive", systemImage: "externaldrive") { openCDrive(environment) }
+                    Button("View Logs", systemImage: "doc.text.magnifyingglass") { openLogs(environment) }
+                }
+                Divider()
+                Button("Remove App…", systemImage: "trash", role: .destructive) { showsRemoveConfirmation = true }
+        } label: {
+            BorealCircleActionLabel(symbol: "ellipsis")
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(Text(.Library.moreActions))
+        .accessibilityLabel(Text(.Library.moreActions))
+    }
+
+    private func stats(columns: Int) -> some View {
+        let isAvailable = store.environment(id: app.environmentID) != nil
+        return BorealStatRow(columns: columns) {
+            BorealStat(
+                title: "Compatibility",
+                value: String(localized: app.compatibility.localizedTitle),
+                detail: compatibilityDetail,
+                tone: app.compatibility.tone,
+                symbol: app.compatibility.symbol
+            )
+            BorealStat(
+                title: "Environment",
+                value: app.windowsVersion,
+                detail: isAvailable ? String(localized: "Ready") : String(localized: "Unavailable"),
+                tone: isAvailable ? .neutral : .critical,
+                symbol: isAvailable ? nil : "xmark.circle.fill"
+            )
+            BorealStat(title: "Graphics", value: app.graphics, detail: graphicsSummary)
+            BorealStat(
+                title: "Storage",
+                value: store.formattedBytes(app.storageBytes),
+                detail: String(localized: "Application and environment data")
+            )
+        }
+    }
+
+    private var compatibilityDetail: String {
+        if let profile = app.communityCompatibility { return "Wine · \(profile.tier.title)" }
+        return app.compatibility == .unknown
+            ? String(localized: "No unambiguous compatibility result found.")
+            : String(localized: "Configuration verified by Boreal.")
+    }
+
+    private var configurationSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            BorealSectionHeader("Configuration") {
+                Button("Configure Wine…") { showsCompatibilityConfigurator = true }
+                    .disabled(app.status == .running || app.status.isBusy)
+            }
+            VStack(spacing: 0) {
+                DetailRow(title: "Windows version", value: app.windowsVersion, symbol: "rectangle.on.rectangle")
+                DetailRow(title: "Graphics", value: app.graphics, symbol: "display")
+                DetailRow(title: "Environment", value: store.environment(id: app.environmentID)?.name ?? "Unavailable", symbol: "externaldrive")
+                DetailRow(title: app.isInstallerOnly ? "Installer" : String(localized: "Main executable"), value: URL(fileURLWithPath: app.executablePath).lastPathComponent, symbol: app.isInstallerOnly ? "shippingbox" : "doc.badge.gearshape")
+                ForEach(store.auxiliaryExecutables(for: app)) { action in
+                    DetailRow(
+                        title: action.role.displayName,
+                        value: URL(fileURLWithPath: action.executablePath).lastPathComponent,
+                        symbol: action.role.symbol
+                    )
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var isCustomInstalled: Bool {
@@ -289,9 +319,12 @@ struct AppDetailView: View {
 
     private var attentionCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("\(app.name) couldn’t open", systemImage: "exclamationmark.triangle.fill")
-                .font(.headline)
-                .foregroundStyle(.orange)
+            Label {
+                Text("\(app.name) couldn’t open")
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            }
+            .font(.headline)
             Text("Boreal prepared the Windows environment, but the application exited unexpectedly.")
             HStack {
                 Button("Try Again", systemImage: "arrow.clockwise") { store.retry(app.id) }
@@ -325,14 +358,14 @@ struct AppDetailView: View {
             }
         }
         .padding(16)
-        .background(.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(.orange.opacity(0.25)))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .borealSurface()
     }
 
     private var activitySection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Activity").font(.headline)
-            VStack(spacing: 2) {
+            BorealSectionHeader("Activity")
+            VStack(spacing: 0) {
                 DetailRow(title: "Last opened", value: app.lastOpened?.formatted(date: .abbreviated, time: .shortened) ?? "Never", symbol: "clock")
                 DetailRow(title: "Last result", value: app.lastResult ?? "No activity yet", symbol: "checkmark.circle")
                 DetailRow(title: "Runtime", value: store.environment(id: app.environmentID)?.runtime ?? "Unavailable", symbol: "gearshape.2")
@@ -354,29 +387,39 @@ struct AppDetailView: View {
         }
     }
 
-    private func environmentSection(_ environment: WindowsEnvironment) -> some View {
+    @ViewBuilder private var environmentSection: some View {
+        if let environment = store.environment(id: app.environmentID) { environmentDetails(environment) }
+    }
+
+    private func environmentDetails(_ environment: WindowsEnvironment) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Environment").font(.headline)
-            VStack(spacing: 2) {
+            BorealSectionHeader("Environment")
+            VStack(spacing: 0) {
                 DetailRow(title: "Windows", value: environment.windowsVersion, symbol: "rectangle.on.rectangle")
                 DetailRow(title: "Status", value: "Ready", symbol: "checkmark.circle")
                 DetailRow(title: "Created", value: environment.createdAt.formatted(date: .abbreviated, time: .omitted), symbol: "calendar")
                 DetailRow(title: "Storage", value: store.formattedBytes(environment.storageBytes), symbol: "internaldrive")
             }
-            HStack {
-                Button("Open C: Drive", systemImage: "folder") { openCDrive(environment) }
-                if canRecreateWithGPTK {
-                    Button("Recreate Environment with GPTK", systemImage: "arrow.triangle.2.circlepath") {
-                        store.recreateEnvironment(app.id, with: .gamePortingToolkit)
-                    }
-                }
-                if developerMode {
-                    Button("Reveal Environment in Finder", systemImage: "finder") {
-                        if let root = environment.rootPath { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: root)]) }
-                    }
-                    Button("View Logs", systemImage: "doc.text.magnifyingglass") { openLogs(environment) }
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack { environmentActions(environment) }
+                VStack(alignment: .leading) { environmentActions(environment) }
             }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func environmentActions(_ environment: WindowsEnvironment) -> some View {
+        Button("Open C: Drive", systemImage: "folder") { openCDrive(environment) }
+        if canRecreateWithGPTK {
+            Button("Recreate Environment with GPTK", systemImage: "arrow.triangle.2.circlepath") {
+                store.recreateEnvironment(app.id, with: .gamePortingToolkit)
+            }
+        }
+        if developerMode {
+            Button("Reveal Environment in Finder", systemImage: "finder") {
+                if let root = environment.rootPath { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: root)]) }
+            }
+            Button("View Logs", systemImage: "doc.text.magnifyingglass") { openLogs(environment) }
         }
     }
 
@@ -392,10 +435,6 @@ struct AppDetailView: View {
         let profile = store.compatibilityProfile(for: app)
         let api = profile.graphicsAPI ?? GameGraphicsProfiles.profile(for: app)?.defaultAPI ?? .automatic
         return "\(api.displayName) · \(profile.graphicsBackend.displayName) translation"
-    }
-
-    private func infoGroup<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 7) { Text(title).font(.headline); content() }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func revealExecutable() {

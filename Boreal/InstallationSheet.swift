@@ -45,7 +45,7 @@ struct InstallationSheet: View {
         HStack(alignment: .top, spacing: 20) {
             AppIconView(symbol: iconSymbol, size: 96)
                 .frame(width: 112, height: 112)
-                .background(.black.opacity(0.16), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .borealSurface()
             VStack(alignment: .leading, spacing: 9) {
                 Text(candidate.name)
                     .font(.system(size: 27, weight: .bold))
@@ -105,7 +105,7 @@ struct InstallationSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             Label("What will happen?", systemImage: "info.circle.fill")
                 .font(.headline)
-                .foregroundStyle(.blue)
+                .foregroundStyle(.secondary)
             Text(actionExplanation)
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -128,8 +128,7 @@ struct InstallationSheet: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(.blue.opacity(0.35)) }
+        .borealSurface()
     }
 
     private var selectedRuntimeLabel: String {
@@ -225,8 +224,7 @@ struct InstallationSheet: View {
                             .pickerStyle(.menu)
                         }
                     }
-                    .background(.black.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.primary.opacity(0.10)) }
+                    .borealSurface()
                 }
 
                 informationCard
@@ -249,14 +247,10 @@ struct InstallationSheet: View {
                     .progressViewStyle(BorealDownloadProgressStyle())
                 installationSteps
                     .padding(16)
-                    .background(.black.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.primary.opacity(0.10)) }
+                    .borealSurface()
                 Label("You may keep using Boreal while this operation finishes.", systemImage: "info.circle.fill")
                     .font(.callout)
-                    .foregroundStyle(.blue)
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .foregroundStyle(.secondary)
             }
         case .succeeded:
             Label(

@@ -65,8 +65,8 @@ struct ControllerSettingsView: View {
 
     private var header: some View {
         HStack(spacing: 14) {
-            Image(systemName: "gamecontroller.fill").font(.title2).foregroundStyle(.cyan)
-                .frame(width: 42, height: 42).background(.cyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 11))
+            Image(systemName: "gamecontroller").font(.title2).foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Controller Settings").font(.title2.weight(.semibold))
                 Text(manager.controllers.first?.name ?? "No controller detected").foregroundStyle(.secondary)
@@ -74,7 +74,6 @@ struct ControllerSettingsView: View {
             Spacer()
             Label(manager.controllers.isEmpty ? "Not connected" : "Connected", systemImage: manager.controllers.isEmpty ? "circle" : "checkmark.circle.fill")
                 .foregroundStyle(manager.controllers.isEmpty ? Color.secondary : Color.green)
-                .padding(.horizontal, 12).padding(.vertical, 7).background(.thinMaterial, in: Capsule())
         }.padding(.horizontal, 28).padding(.vertical, 18)
     }
 
@@ -126,7 +125,7 @@ struct ControllerSettingsView: View {
                             .font(.system(size: 30, weight: .medium))
                             .foregroundStyle(.secondary)
                             .frame(width: 58, height: 58)
-                            .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 14))
+                            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
                         VStack(alignment: .leading, spacing: 5) {
                             Text("No controller detected").font(.headline)
                             Text("Connect a controller in System Settings. Boreal will update this screen automatically.")
@@ -142,7 +141,7 @@ struct ControllerSettingsView: View {
             }
             if let input = manager.lastInput {
                 settingsSection("Live input", subtitle: "Latest input reported by GameController.") {
-                    Label(input.displayName, systemImage: "circle.fill").foregroundStyle(.cyan)
+                    Label(input.displayName, systemImage: "circle.fill").foregroundStyle(Color.accentColor)
                 }
             }
             permissionSection
@@ -207,8 +206,7 @@ struct ControllerSettingsView: View {
             VStack(alignment: .leading, spacing: 12, content: content)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(18)
-                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.055), lineWidth: 1))
+                .borealSurface()
         }.padding(.bottom, 22)
     }
 
@@ -260,7 +258,7 @@ private struct ControllerPreview: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Image(systemName: "rectangle.on.rectangle").foregroundStyle(.cyan)
+                Image(systemName: "rectangle.on.rectangle").foregroundStyle(Color.accentColor)
             }
 
             Controller2DView(family: family, state: manager.liveState)
@@ -286,15 +284,13 @@ private struct ControllerPreview: View {
                 triggerRow("RT", value: manager.liveState.rightTrigger)
             }
             if let input = manager.lastInput {
-                Label(input.displayName, systemImage: "waveform.path.ecg").font(.caption).foregroundStyle(.cyan)
+                Label(input.displayName, systemImage: "waveform.path.ecg").font(.caption).foregroundStyle(Color.accentColor)
             } else {
                 Text("Move a stick or press a button").font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(20)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.cyan.opacity(0.12), lineWidth: 1))
-        .shadow(color: .black.opacity(0.12), radius: 16, y: 8)
+        .borealSurface(cornerRadius: BorealRadius.feature)
     }
 
     private func telemetryRow(_ title: String, x: Float, y: Float) -> some View {

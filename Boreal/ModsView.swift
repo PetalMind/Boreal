@@ -113,10 +113,7 @@ struct ModsView: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    .white.opacity(0.035),
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                )
+                .borealSurface(cornerRadius: BorealRadius.artwork)
             }
             if isGTAIVGame {
                 gtaIVXLiveLessSection
@@ -322,7 +319,7 @@ struct ModsView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "wrench.and.screwdriver.fill")
                     .font(.title2)
-                    .foregroundStyle(.cyan)
+                    .foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 5) {
                     Text("XLiveLess for GTA IV")
                         .font(.headline)
@@ -409,7 +406,7 @@ struct ModsView: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "arrow.triangle.branch")
                 .font(.title3)
-                .foregroundStyle(.cyan)
+                .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 5) {
                 Text("The Witcher 3 load order")
                     .font(.headline)
@@ -427,11 +424,7 @@ struct ModsView: View {
             Spacer(minLength: 4)
         }
         .padding(13)
-        .background(.cyan.opacity(0.08), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .stroke(.cyan.opacity(0.2))
-        }
+        .borealSurface()
     }
 
     private var definitiveEditionNotice: some View {
@@ -469,11 +462,7 @@ struct ModsView: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.orange.opacity(0.09), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(.orange.opacity(0.25))
-        }
+        .borealSurface()
     }
 
     private func gtaRuntime(_ runtime: ModRuntimeState) -> some View {
@@ -520,11 +509,7 @@ struct ModsView: View {
             }
         }
         .padding(13)
-        .background((runtime.isReady ? Color.green : Color.orange).opacity(0.09), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .stroke((runtime.isReady ? Color.green : Color.orange).opacity(0.22))
-        }
+        .borealSurface()
     }
 
     private func runtimeItem(_ title: String, installed: Bool) -> some View {
@@ -623,11 +608,7 @@ struct ModsView: View {
                     }
                 }
                 .padding(13)
-                .background((health.needsAttention ? Color.orange : Color.green).opacity(0.09), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .stroke((health.needsAttention ? Color.orange : Color.green).opacity(0.22))
-                }
+                .borealSurface()
             }
         }
     }
@@ -654,8 +635,7 @@ struct ModsView: View {
             .disabled(store.isModOperationActive(for: game))
         }
         .padding(12)
-        .background(.orange.opacity(0.11), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(.orange.opacity(0.25)) }
+        .borealSurface()
         .transition(.opacity.combined(with: .move(edge: .top)))
     }
 
@@ -705,7 +685,7 @@ struct ModsView: View {
                             : "Try another filter or search term.")
                     )
                     .frame(maxWidth: .infinity, minHeight: 320)
-                    .background(.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 } else {
                     modTable(visibleMods, state: state)
                     Text(sort == .priority
@@ -773,13 +753,13 @@ struct ModsView: View {
                 Spacer(minLength: 4)
                 Text("\(count)")
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(selectedFilter == filter ? .white.opacity(0.75) : .secondary)
+                    .foregroundStyle(selectedFilter == filter ? .primary : .secondary)
             }
             .font(.callout)
-            .foregroundStyle(selectedFilter == filter ? .white : .primary)
+            .foregroundStyle(.primary)
             .padding(.horizontal, 9)
             .padding(.vertical, 7)
-            .background(selectedFilter == filter ? Color.accentColor.opacity(0.72) : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .background(selectedFilter == filter ? Color.primary.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(count == 0 && selectedFilter != filter)
@@ -800,7 +780,7 @@ struct ModsView: View {
                     Image(systemName: mod.contentType == .unknown ? "shippingbox" : ModFilter.content(mod.contentType).symbol)
                         .foregroundStyle(mod.enabled ? Color.accentColor : .secondary)
                         .frame(width: 20, height: 20)
-                        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(mod.name)
                             .font(.body.weight(.medium))
@@ -1485,7 +1465,7 @@ private struct ModInstallPreviewSheet: View {
                             systemImage: "arrow.triangle.2.circlepath"
                         )
                         .font(.callout)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(.secondary)
                     }
 
                     Group {
@@ -1552,7 +1532,7 @@ private struct ModInstallPreviewSheet: View {
                             }
                         }
                         .padding(12)
-                        .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                 }
                 .padding(.top, 4)

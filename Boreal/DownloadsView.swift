@@ -23,47 +23,43 @@ struct DownloadsView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                downloadsHeader
-                if let operation = focusedOperation {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 18) {
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: BorealSpacing.section) {
+                    downloadsHeader
+                    if let operation = focusedOperation {
+                        if geometry.size.width >= 960 {
+                            HStack(alignment: .top, spacing: 36) {
+                                downloadWorkspace(operation)
+                                downloadInspector(operation)
+                                    .frame(width: 280)
+                            }
+                        } else {
                             downloadWorkspace(operation)
                             downloadInspector(operation)
-                                .frame(width: 286)
                         }
-                        VStack(alignment: .leading, spacing: 18) {
-                            downloadWorkspace(operation)
-                            downloadInspector(operation)
-                        }
+                    } else {
+                        gameOperations
                     }
-                } else {
-                    gameOperations
+                    componentsSection
                 }
-                componentsSection
+                .padding(.horizontal, BorealSpacing.pageInset(for: geometry.size.width))
+                .padding(.vertical, BorealSpacing.section)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .animation(motion.stateChange, value: focusedOperation?.game.id)
             }
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .animation(motion.stateChange, value: focusedOperation?.game.id)
         }
         .task { await store.refreshRuntimeStatuses() }
     }
 
     private var downloadsHeader: some View {
         HStack(alignment: .center, spacing: 14) {
-            Image(systemName: "arrow.down.circle.fill")
-                .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 48, height: 48)
-                .background(Color.accentColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Downloads").font(.largeTitle.bold())
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Downloads").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                 Text(downloadQueueSummary)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 HStack(spacing: 6) {
-                    Image(systemName: "arrow.left.arrow.right")
                     Text(.Settings.parallelDownloadsCurrentLimit)
                     Text(effectiveDownloadWorkerCount, format: .number)
                         .monospacedDigit()
@@ -84,7 +80,7 @@ struct DownloadsView: View {
     }
 
     private func downloadWorkspace(_ operation: (game: StoreLibraryGame, state: StoreGameOperationState)) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: BorealSpacing.section) {
             DownloadOperationCard(
                 game: operation.game,
                 state: operation.state,
@@ -102,25 +98,14 @@ struct DownloadsView: View {
     private func queuePanel(excluding focusedID: UUID) -> some View {
         let remaining = sortedGameOperations.filter { $0.game.id != focusedID }
         return VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Download Queue").font(.headline)
-                if !remaining.isEmpty {
-                    Text("\(remaining.count)")
-                        .font(.caption.bold().monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 7).padding(.vertical, 2)
-                        .background(.white.opacity(0.07), in: Capsule())
-                }
-                Spacer()
-            }
-            .padding(16)
+            BorealSectionHeader("Download Queue", detail: remaining.isEmpty ? nil : Text(remaining.count, format: .number))
+                .padding(.bottom, 10)
             if remaining.isEmpty {
                 Text("No other games are waiting.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, 16).padding(.bottom, 16)
             } else {
-                Divider().opacity(0.7)
+                Divider()
                 ForEach(Array(remaining.enumerated()), id: \.element.game.id) { index, item in
                     DownloadQueueRow(
                         game: item.game,
@@ -131,11 +116,10 @@ struct DownloadsView: View {
                         onRemove: { store.clearStoreGameOperation(for: item.game) }
                     )
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-                    if index < remaining.count - 1 { Divider().padding(.leading, 70).opacity(0.7) }
+                    if index < remaining.count - 1 { Divider().padding(.leading, 54) }
                 }
             }
         }
-        .downloadPanel()
         .animation(motion.stateChange, value: remaining.map { $0.game.id })
     }
 
@@ -188,7 +172,7 @@ struct DownloadsView: View {
     private var componentsSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("Components").font(.title3.bold())
+                BorealSectionHeader("Components")
                 Text("Compatibility runtimes shared by Windows games.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -225,23 +209,7 @@ struct DownloadsView: View {
 
     private var gameOperations: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Game Downloads").font(.title3.bold())
-                    Text(downloadQueueSummary)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if store.hasPausableStoreGameOperations {
-                    Button("Pause All", systemImage: "pause.fill") { store.pauseAllStoreGameOperations() }
-                        .buttonStyle(.plain)
-                }
-                if store.hasResumableStoreGameOperations {
-                    Button("Resume All", systemImage: "play.fill") { store.resumeAllStoreGameOperations() }
-                        .buttonStyle(.bordered)
-                }
-            }
+            BorealSectionHeader("Game Downloads")
             if activeGameOperations.isEmpty && queuedGameOperations.isEmpty {
                 ContentUnavailableView {
                     Label("No Game Downloads", systemImage: "arrow.down.circle")
@@ -249,8 +217,6 @@ struct DownloadsView: View {
                     Text("Games started from Steam, Epic Games, or GOG will appear here with their current status and controls.")
                 }
                 .frame(maxWidth: .infinity, minHeight: 190)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(.separator.opacity(0.55)) }
             } else {
                 ForEach(activeGameOperations, id: \.game.id) { operation in
                     DownloadOperationCard(
@@ -265,16 +231,7 @@ struct DownloadsView: View {
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                 }
                 if !queuedGameOperations.isEmpty {
-                    HStack {
-                        Text("Queue").font(.headline)
-                        Text("\(queuedGameOperations.count)")
-                            .font(.caption.bold().monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(.background.secondary, in: Capsule())
-                        Spacer()
-                    }
+                    BorealSectionHeader("Queue", detail: Text(queuedGameOperations.count, format: .number))
                     .padding(.top, activeGameOperations.isEmpty ? 0 : 6)
                     ForEach(queuedGameOperations, id: \.game.id) { operation in
                         DownloadOperationCard(
@@ -366,7 +323,7 @@ struct DownloadsView: View {
                         HStack(alignment: .top, spacing: 12) {
                             Image(systemName: runtime.isVerified ? "checkmark.seal.fill" : "shippingbox.fill")
                                 .font(.title2)
-                                .foregroundStyle(runtime.isVerified ? Color.green : Color.accentColor)
+                                .foregroundStyle(runtime.isVerified ? Color.green : Color.secondary)
                                 .frame(width: 36)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(family.name).font(.headline)
@@ -460,8 +417,7 @@ struct DownloadsView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     .padding(16)
-                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 13))
-                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(.separator.opacity(0.7), lineWidth: 0.5))
+                    .borealSurface()
                 }
             }
 
@@ -490,8 +446,7 @@ struct DownloadsView: View {
                         if index < store.runtimeComponentUpdates.count - 1 { Divider().padding(.leading, 66) }
                     }
                 }
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 13))
-                .overlay(RoundedRectangle(cornerRadius: 13).stroke(.separator.opacity(0.7), lineWidth: 0.5))
+                .borealSurface()
             }
             if let error = store.runtimeComponentUpdateError {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -584,8 +539,7 @@ struct DownloadsView: View {
                 .buttonStyle(.borderedProminent)
         }
         .padding(16)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 13))
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(.separator.opacity(0.7), lineWidth: 0.5))
+        .borealSurface()
     }
 
     private func prerequisiteView(for runtime: RuntimeStatus) -> some View {
@@ -646,7 +600,7 @@ struct DownloadsView: View {
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                         .padding(12)
-                        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 9))
+                        .borealSurface(cornerRadius: BorealRadius.control)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 340, alignment: .top)
@@ -768,28 +722,28 @@ private struct DownloadOperationCard: View {
                 footer(nil)
             }
         }
-        .padding(presentation == .active ? 20 : 16)
-        .borealSurface(cornerRadius: 18)
+        .padding(presentation == .active ? 24 : 16)
+        .borealSurface(cornerRadius: BorealRadius.feature)
     }
 
     private var header: some View {
         HStack(spacing: 15) {
-            GameArtworkView(game: game, width: 64, height: 96)
+            GameArtworkView(game: game, width: presentation == .active ? 84 : 64, height: presentation == .active ? 126 : 96)
             VStack(alignment: .leading, spacing: 6) {
                 Text(game.name)
-                    .font(.title3.bold())
-                    .lineLimit(2)
+                    .font(presentation == .active ? .title2.bold() : .title3.bold())
+                    .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
                     Label(game.provider.rawValue, systemImage: providerSymbol)
                     if let platform = record?.platform {
                         Label(platform == .nativeMacOS ? "Native macOS" : "Windows", systemImage: platform == .nativeMacOS ? "apple.logo" : "pc")
                     }
                 }
-                .font(.caption)
+                .font(.callout)
                 .foregroundStyle(.secondary)
+                statusBadge
             }
             Spacer(minLength: 16)
-            statusBadge
             actionButtons
         }
     }
@@ -798,20 +752,16 @@ private struct DownloadOperationCard: View {
         switch state {
         case .installing(let progress), .preparingEnvironment(let progress):
             Label(progress.phase.title, systemImage: progress.phase == .downloading ? "arrow.down.circle.fill" : "gearshape.2.fill")
-                .foregroundStyle(.cyan)
-                .downloadStatusBadge()
+                .foregroundStyle(.secondary)
         case .paused:
             Label("Paused", systemImage: "pause.fill")
                 .foregroundStyle(.secondary)
-                .downloadStatusBadge()
         case .awaitingProvider:
             Label("Waiting", systemImage: "clock.fill")
                 .foregroundStyle(.secondary)
-                .downloadStatusBadge()
         case .failed:
             Label("Needs Attention", systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
-                .downloadStatusBadge()
         }
     }
 
@@ -821,7 +771,7 @@ private struct DownloadOperationCard: View {
                 .buttonStyle(.bordered)
         } else if state.isResumable || record != nil {
             Button("Resume", systemImage: "play.fill", action: onResume)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(BorealPrimaryActionButtonStyle(compact: true))
         }
     }
 
@@ -839,14 +789,13 @@ private struct DownloadOperationCard: View {
                 Spacer()
                 if let fraction = progress.clampedFraction {
                     Text("\(Int((fraction * 100).rounded()))%")
-                        .font(.title2.bold().monospacedDigit())
+                        .font(.largeTitle.bold().monospacedDigit())
                         .contentTransition(.numericText())
                 }
             }
             if let fraction = progress.clampedFraction {
                 ProgressView(value: fraction)
                     .progressViewStyle(BorealDownloadProgressStyle())
-                    .scaleEffect(x: 1, y: 1.35, anchor: .center)
             } else {
                 ProgressView()
                     .controlSize(.small)
@@ -862,11 +811,11 @@ private struct DownloadOperationCard: View {
     }
 
     private func metrics(_ progress: StoreGameOperationProgress) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
-            DownloadMetric(title: "NETWORK", value: speed(progress.networkBytesPerSecond), symbol: "arrow.down")
-            DownloadMetric(title: "DISK USAGE", value: speed(progress.diskBytesPerSecond), symbol: "internaldrive")
-            DownloadMetric(title: "PEAK", value: speed(peakSpeed), symbol: "chart.line.uptrend.xyaxis")
-            DownloadMetric(title: "ELAPSED", value: elapsed(since: progress.startedAt), symbol: "clock")
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 20, alignment: .topLeading)], alignment: .leading, spacing: 16) {
+            BorealStat(title: "Network", value: speed(progress.networkBytesPerSecond))
+            BorealStat(title: "Disk usage", value: speed(progress.diskBytesPerSecond))
+            BorealStat(title: "Peak", value: speed(peakSpeed))
+            BorealStat(title: "Elapsed", value: elapsed(since: progress.startedAt))
         }
     }
 
@@ -890,7 +839,6 @@ private struct DownloadOperationCard: View {
                 }
                 .foregroundStyle(.tertiary)
                 .frame(maxWidth: .infinity, minHeight: 150)
-                .background(.black.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
             } else {
                 Chart(chartPoints) { point in
                     AreaMark(
@@ -907,11 +855,11 @@ private struct DownloadOperationCard: View {
                     .lineStyle(StrokeStyle(lineWidth: 2, lineJoin: .round))
                     .interpolationMethod(.catmullRom)
                 }
-                .chartForegroundStyleScale(["Network": Color.cyan, "Disk": Color.orange])
+                .chartForegroundStyleScale(["Network": Color.accentColor, "Disk": Color.secondary])
                 .chartXAxis(.hidden)
                 .chartYAxis {
                     AxisMarks(position: .leading) { value in
-                        AxisGridLine().foregroundStyle(.white.opacity(0.08))
+                        AxisGridLine().foregroundStyle(Color.primary.opacity(0.1))
                         AxisValueLabel {
                             if let bytes = value.as(Double.self) {
                                 Text(shortSpeed(bytes))
@@ -921,8 +869,6 @@ private struct DownloadOperationCard: View {
                 }
                 .chartLegend(position: .top, alignment: .trailing, spacing: 14)
                 .frame(height: 178)
-                .padding(10)
-                .background(.black.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
             }
         }
     }
@@ -1081,27 +1027,6 @@ private struct DownloadOperationCard: View {
     }
 }
 
-private struct DownloadMetric: View {
-    let title: String
-    let value: String
-    let symbol: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Label(title, systemImage: symbol)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Text(value)
-                .font(.headline.monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(.black.opacity(0.11), in: RoundedRectangle(cornerRadius: 11))
-    }
-}
-
 private struct DownloadQueueRow: View {
     let game: StoreLibraryGame
     let state: StoreGameOperationState
@@ -1131,14 +1056,14 @@ private struct DownloadQueueRow: View {
                 Text(statusTitle).font(.caption).foregroundStyle(.secondary)
             }
             if state.isCancellable {
-                Button("Pause", systemImage: "pause", action: onPause).labelStyle(.iconOnly).buttonStyle(.plain)
+                Button("Pause", systemImage: "pause", action: onPause).labelStyle(DownloadIconLabelStyle()).buttonStyle(.plain)
             } else if state.isResumable || record != nil {
-                Button("Resume", systemImage: "play", action: onResume).labelStyle(.iconOnly).buttonStyle(.plain)
+                Button("Resume", systemImage: "play", action: onResume).labelStyle(DownloadIconLabelStyle()).buttonStyle(.plain)
             }
-            Button("Remove", systemImage: "xmark", action: onRemove).labelStyle(.iconOnly).buttonStyle(.plain)
+            Button("Remove", systemImage: "xmark", action: onRemove).labelStyle(DownloadIconLabelStyle()).buttonStyle(.plain)
                 .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 16).padding(.vertical, 10)
+        .padding(.vertical, 10)
     }
 
     private var subtitle: String {
@@ -1158,6 +1083,16 @@ private struct DownloadQueueRow: View {
     }
 }
 
+/// Icon-only label with a hit area large enough for a row action.
+private struct DownloadIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Label { configuration.title } icon: { configuration.icon }
+            .labelStyle(.iconOnly)
+            .frame(width: 32, height: 32)
+            .contentShape(Rectangle())
+    }
+}
+
 private struct DownloadInspectorCard<Content: View>: View {
     let title: String
     @ViewBuilder let content: Content
@@ -1169,11 +1104,12 @@ private struct DownloadInspectorCard<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.headline)
+            Text(LocalizedStringKey(title)).font(.headline).accessibilityAddTraits(.isHeader)
             content
         }
         .padding(16)
-        .downloadPanel()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .borealSurface()
     }
 }
 
@@ -1191,7 +1127,7 @@ private struct InspectorRow: View {
                 .truncationMode(.middle)
                 .textSelection(.enabled)
         }
-        .font(.caption)
+        .font(.callout)
     }
 }
 
@@ -1231,7 +1167,7 @@ private struct D3D11SelfTestCard: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background((result.passed ? Color.green : Color.orange).opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
+        .borealSurface(cornerRadius: BorealRadius.control)
     }
 }
 
@@ -1257,17 +1193,4 @@ private struct TransferChartPoint: Identifiable {
     let bytesPerSecond: Double
     let kind: String
     var id: String { "\(timestamp.timeIntervalSinceReferenceDate)-\(kind)" }
-}
-
-private extension View {
-    func downloadPanel() -> some View {
-        borealSurface(cornerRadius: 16)
-    }
-
-    func downloadStatusBadge() -> some View {
-        font(.caption.weight(.semibold))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(.black.opacity(0.16), in: Capsule())
-    }
 }

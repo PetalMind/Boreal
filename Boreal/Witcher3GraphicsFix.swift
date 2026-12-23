@@ -385,7 +385,7 @@ struct Witcher3GraphicsFixSection: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: status == .installed ? "checkmark.shield.fill" : "display")
                     .font(.title3)
-                    .foregroundStyle(status == .installed ? .green : .cyan)
+                    .foregroundStyle(status == .installed ? .green : .secondary)
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Witcher 3 5.00b D3DMetal fix")
                         .font(.headline)
@@ -436,11 +436,7 @@ struct Witcher3GraphicsFixSection: View {
             }
         }
         .padding(13)
-        .background(.cyan.opacity(0.08), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .stroke(.cyan.opacity(0.2))
-        }
+        .borealSurface()
         .task(id: gameRoot.path) {
             await refreshStatus()
         }

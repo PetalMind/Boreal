@@ -146,9 +146,8 @@ struct ControllerConsoleModeDialog: View {
                 HStack(spacing: 14) {
                     Image(systemName: "gamecontroller.fill")
                         .font(.system(size: 30, weight: .semibold))
-                        .foregroundStyle(.cyan)
+                        .foregroundStyle(.secondary)
                         .frame(width: 48, height: 48)
-                        .background(.cyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Controller detected")
@@ -192,14 +191,12 @@ struct AppIconView: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: size * 0.23, style: .continuous)
-                .fill(LinearGradient(colors: [Color(red: 0.16, green: 0.55, blue: 0.72), Color(red: 0.20, green: 0.30, blue: 0.56)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .fill(Color.primary.opacity(0.09))
             Image(systemName: symbol)
-                .font(.system(size: size * 0.38, weight: .medium))
-                .foregroundStyle(.white)
-                .symbolRenderingMode(.hierarchical)
+                .font(.system(size: size * 0.42, weight: .medium))
+                .foregroundStyle(.secondary)
         }
         .frame(width: size, height: size)
-        .shadow(color: .black.opacity(0.14), radius: 6, y: 3)
         .accessibilityHidden(true)
     }
 }
@@ -236,9 +233,8 @@ struct GameArtworkView: View {
                     .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
                     .overlay {
                         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .stroke(.white.opacity(0.18), lineWidth: 1)
+                            .strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5)
                     }
-                    .shadow(color: .black.opacity(0.22), radius: 12, y: 7)
             } else {
                 artworkSurface
                     .frame(width: width, height: height)
@@ -253,11 +249,7 @@ struct GameArtworkView: View {
 
     private var artworkSurface: some View {
         ZStack {
-            LinearGradient(
-                colors: [.indigo.opacity(0.85), .cyan.opacity(0.5)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            Color(nsColor: .controlBackgroundColor)
             content
         }
     }
@@ -273,7 +265,7 @@ struct GameArtworkView: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.caption)
                         .padding(8)
-                        .foregroundStyle(.yellow)
+                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -381,11 +373,10 @@ struct GameArtworkView: View {
     }
 
     private var placeholder: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "gamecontroller.fill").font(.system(size: min(width, height) * 0.27))
-            Text(game.provider.rawValue.uppercased()).font(.caption2).fontWeight(.bold).tracking(1.4)
-        }
-        .foregroundStyle(.white.opacity(0.9))
+        BorealArtworkPlaceholder(
+            title: min(width, height) >= 110 && kind == .cover ? game.name : nil,
+            symbolSize: min(56, min(width, height) * 0.3)
+        )
     }
 }
 
@@ -393,7 +384,6 @@ private struct BorealArtworkLoadingIndicator: View {
     var body: some View {
         ProgressView()
             .controlSize(.small)
-            .tint(.white)
             .accessibilityLabel("Loading artwork")
     }
 }
@@ -406,7 +396,7 @@ struct StorePlatformBadge: View {
             NativeMacOSBadge()
         } else if game.supportsWindows == true {
             Label("Windows via Boreal", systemImage: "wineglass")
-                .foregroundStyle(game.compatibility?.tier.rating == .unsupported ? .red : .cyan)
+                .foregroundStyle(game.compatibility?.tier.rating == .unsupported ? Color.red : Color.primary)
                 .accessibilityLabel("Windows version can run through Boreal compatibility")
         } else {
             Label("Platform unknown", systemImage: "questionmark.circle")
@@ -419,15 +409,8 @@ struct NativeMacOSBadge: View {
     var compact = false
 
     var body: some View {
-        Label("Natywna", systemImage: "apple.logo")
-            .font(compact ? .caption2.weight(.semibold) : .callout.weight(.semibold))
-            .foregroundStyle(.green)
-            .padding(.horizontal, compact ? 7 : 9)
-            .padding(.vertical, compact ? 4 : 5)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay { Capsule().stroke(Color.green.opacity(0.45), lineWidth: 1) }
-            .shadow(color: .black.opacity(compact ? 0.25 : 0), radius: 5, y: 2)
-            .accessibilityLabel("Natywna wersja macOS")
+        Label { Text(.Compatibility.nativeTitle) } icon: { Image(systemName: "apple.logo") }
+            .font(compact ? .caption.weight(.medium) : .callout.weight(.medium))
     }
 }
 
@@ -438,25 +421,7 @@ struct StoreRatingBadge: View {
         if let rating, let score = rating.displayScore {
             Label(score, systemImage: "star.fill")
                 .font(.callout.weight(.medium))
-                .foregroundStyle(.yellow)
                 .help(rating.label ?? "Store rating")
-        }
-    }
-}
-
-struct CompatibilityLabel: View {
-    let rating: CompatibilityRating
-    var body: some View {
-        Label { Text(rating.localizedTitle) } icon: { Image(systemName: rating.symbol) }
-            .foregroundStyle(color)
-    }
-    private var color: Color {
-        switch rating {
-        case .excellent: .green
-        case .good: .teal
-        case .limited: .orange
-        case .unknown: .secondary
-        case .unsupported: .red
         }
     }
 }
@@ -590,13 +555,18 @@ struct DetailRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: symbol).frame(width: 22).foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
-                Text(value)
-            }
-            Spacer()
+                .accessibilityHidden(true)
+            Text(LocalizedStringKey(title))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 12)
+            Text(value)
+                .multilineTextAlignment(.trailing)
+                .textSelection(.enabled)
         }
-        .padding(.vertical, 5)
+        .padding(.vertical, 9)
+        .overlay(alignment: .bottom) { Divider() }
+        .accessibilityElement(children: .combine)
     }
 }
 

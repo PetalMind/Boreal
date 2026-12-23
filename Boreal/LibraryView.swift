@@ -4,8 +4,6 @@ import UniformTypeIdentifiers
 
 struct LibraryToolbarControls: View {
     @Binding var style: ContentView.LibraryStyle
-    @Binding var sort: LibrarySort
-    @Binding var grouping: LibraryGrouping
     @Binding var sourceFilters: String
     @Binding var availabilityFilters: String
     @Binding var compatibilityFilters: String
@@ -18,21 +16,6 @@ struct LibraryToolbarControls: View {
 
     var body: some View {
         Menu {
-            Menu(.Library.sortBy, systemImage: "arrow.up.arrow.down") {
-                ForEach(LibrarySort.allCases, id: \.self) { value in
-                    Button { sort = value } label: {
-                        Label(value.title, systemImage: sort == value ? "checkmark" : value.symbol)
-                    }
-                }
-            }
-            Menu(.Library.groupBy, systemImage: "rectangle.3.group") {
-                ForEach(LibraryGrouping.allCases, id: \.self) { value in
-                    Button { grouping = value } label: {
-                        Label(value.title, systemImage: grouping == value ? "checkmark" : "rectangle.3.group")
-                    }
-                }
-            }
-            Divider()
             Section(.Library.source) {
                 ForEach(LibrarySourceFilter.allCases, id: \.self) { filterButton($0, title: $0.title, raw: $sourceFilters) }
             }
@@ -48,11 +31,11 @@ struct LibraryToolbarControls: View {
             }
         } label: {
             Label(
-                filterCount == 0 ? .Library.viewOptions : .Library.viewOptionsCount(filterCount),
-                systemImage: "slider.horizontal.3"
+                filterCount == 0 ? .Library.filters : .Library.filtersCount(filterCount),
+                systemImage: filterCount == 0 ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill"
             )
         }
-        .help(Text(.Library.sortGroupFilterHelp))
+        .help(Text(filterCount == 0 ? .Library.filters : .Library.filtersCount(filterCount)))
 
         Picker(.Library.viewLayout, selection: $style) {
             Label(.Library.grid, systemImage: "square.grid.2x2").tag(ContentView.LibraryStyle.grid)
@@ -84,8 +67,8 @@ struct LibraryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var searchText: String
     let style: ContentView.LibraryStyle
-    let sort: LibrarySort
-    let grouping: LibraryGrouping
+    @Binding var sort: LibrarySort
+    @Binding var grouping: LibraryGrouping
     @Binding var sourceFilters: String
     @Binding var availabilityFilters: String
     @Binding var compatibilityFilters: String
@@ -107,6 +90,8 @@ struct LibraryView: View {
     @State private var coverEditorState: LibraryCoverEditorState?
     @State private var pendingFavoriteRemovals: Set<String> = []
     @State private var projectedLibrary = LibraryProjectionCache()
+    @State private var contentWidth: CGFloat = 0
+    @AppStorage("libraryCoverSize") private var coverSize = 168.0
 
     private var motion: BorealMotionEnvironment {
         BorealMotionEnvironment(reduceMotion: reduceMotion)
@@ -154,7 +139,7 @@ struct LibraryView: View {
         rawSet(compatibilityFilters, as: LibraryCompatibilityFilter.self)
     }
 
-    private var compatibilityCountItems: [LibraryItem] {
+    private var sourceScopedItems: [LibraryItem] {
         selectedSources.isEmpty ? allItems : allItems.filter { selectedSources.contains($0.source) }
     }
 
@@ -163,12 +148,15 @@ struct LibraryView: View {
             && availabilityFilters.isEmpty && compatibilityFilters.isEmpty && producerFilter.isEmpty
     }
 
-    private var hasActiveRefinement: Bool {
-        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || !selectedSources.isEmpty
-            || !activeFilters.isEmpty
-            || favoritesOnly
+    /// Recent games stay on screen while the user switches between stores, so
+    /// the page does not jump. Every other refinement asks for a plain list.
+    private var showsHighlights: Bool {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && activeFilters.isEmpty
+            && !favoritesOnly
     }
+
+    private var pageInset: CGFloat { BorealSpacing.pageInset(for: contentWidth) }
 
     private var discoveryProducerGames: [AppleGamingWikiGame] {
         guard !producerFilter.isEmpty else { return [] }
@@ -181,25 +169,26 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if showsSavedDiscoveryGames { SavedDiscoveryGamesView(searchText: searchText) }
-            if !allItems.isEmpty { quickFilters }
-            if !activeFilters.isEmpty { activeFilterBar }
-            if !producerFilter.isEmpty { discoveryProducerSection }
-            Group {
-                if allItems.isEmpty && showsSavedDiscoveryGames {
-                    Spacer()
-                } else if allItems.isEmpty && !favoritesOnly {
-                    BorealEmptyState(action: installAction, steamAction: syncSteamAction)
-                } else if items.isEmpty {
-                    noResults
-                } else if style == .grid {
-                    grid
-                } else {
-                    table
+        Group {
+            if allItems.isEmpty {
+                emptyLibrary
+            } else if style == .grid, !items.isEmpty {
+                grid
+            } else {
+                VStack(spacing: 0) {
+                    filterBar
+                    if !producerFilter.isEmpty { discoveryProducerSection }
+                    if items.isEmpty {
+                        noResults
+                    } else {
+                        if showsSavedDiscoveryGames { savedDiscoveryGames }
+                        table
+                    }
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
         .task(id: producerFilter) {
             await store.searchDiscoveryGames(developer: producerFilter)
         }
@@ -273,10 +262,30 @@ struct LibraryView: View {
         }
     }
 
+    @ViewBuilder private var emptyLibrary: some View {
+        if showsSavedDiscoveryGames {
+            ScrollView { savedDiscoveryGames.padding(.vertical, BorealSpacing.group) }
+        } else {
+            VStack(spacing: 0) {
+                if !producerFilter.isEmpty { discoveryProducerSection }
+                if favoritesOnly {
+                    noResults
+                } else {
+                    BorealEmptyState(action: installAction, steamAction: syncSteamAction)
+                }
+            }
+        }
+    }
+
+    private var savedDiscoveryGames: some View {
+        SavedDiscoveryGamesView(searchText: searchText)
+            .padding(.horizontal, pageInset)
+    }
+
     @ViewBuilder private var discoveryProducerSection: some View {
         if !discoveryProducerGames.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text(.Library.moreFromDiscovery(producerFilter)).font(.headline)
+                BorealSectionHeader(.Library.moreFromDiscovery(producerFilter))
                 ScrollView(.horizontal) {
                     HStack(spacing: 12) {
                         ForEach(discoveryProducerGames) { game in
@@ -288,7 +297,7 @@ struct LibraryView: View {
                     }
                 }
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, pageInset)
             .padding(.vertical, 12)
         } else if store.discoveryProducerSearchState == .loading {
             HStack(spacing: 8) {
@@ -296,7 +305,7 @@ struct LibraryView: View {
                 Text(.Library.lookingForMoreGamesBy(producerFilter))
                     .font(.caption).foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, pageInset)
             .padding(.vertical, 12)
         }
     }
@@ -306,170 +315,164 @@ struct LibraryView: View {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var quickFilters: some View {
-        VStack(spacing: 0) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    sourceButton(
-                        title: .Library.all,
-                        symbol: "square.grid.2x2",
-                        count: allItems.count,
-                        selected: selectedSources.isEmpty
-                    ) {
-                        sourceFilters = ""
-                    }
+    private enum SourceTab: Hashable {
+        case all
+        case source(LibrarySourceFilter)
+        /// Several stores picked in the filter menu; no single tab applies.
+        case several
 
-                    ForEach(LibrarySourceFilter.allCases, id: \.self) { source in
-                        let count = allItems.lazy.filter { $0.source == source }.count
-                        sourceButton(
-                            title: source.title,
-                            symbol: source.symbol,
-                            count: count,
-                            selected: selectedSources.contains(source)
-                        ) {
-                            selectQuickSource(source)
-                        }
-                        .disabled(count == 0)
-                    }
-                }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 10)
+        var title: LocalizedStringResource {
+            switch self {
+            case .all: .Library.all
+            case .source(let source): source.title
+            case .several: .Library.source
             }
-            .background(.bar)
-            Divider().opacity(0.55)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    Text(.Library.compatibilityTitle)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+        }
+    }
 
-                    compatibilityButton(
-                        title: .Library.all,
-                        symbol: "circle.grid.2x2",
-                        count: compatibilityCountItems.count,
-                        selected: selectedCompatibility.isEmpty
-                    ) {
-                        compatibilityFilters = ""
-                    }
+    private var sourceTabs: [SourceTab] {
+        let present = Set(allItems.lazy.map(\.source))
+        return [.all] + LibrarySourceFilter.allCases.filter { present.contains($0) }.map(SourceTab.source)
+    }
 
-                    ForEach(LibraryCompatibilityFilter.allCases, id: \.self) { value in
-                        let count = compatibilityCountItems.lazy.filter {
-                            LibraryProjector.compatibilityFilter($0) == value
-                        }.count
-                        compatibilityButton(
-                            title: value.title,
-                            symbol: value.symbol,
-                            count: count,
-                            selected: selectedCompatibility.contains(value)
-                        ) {
-                            selectQuickCompatibility(value)
-                        }
-                        .disabled(count == 0)
-                    }
-                }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 9)
+    private var selectedSourceTab: Binding<SourceTab> {
+        Binding {
+            switch selectedSources.count {
+            case 0: .all
+            case 1: selectedSources.first.map(SourceTab.source) ?? .all
+            default: .several
             }
-            .background(.bar)
+        } set: { tab in
+            guard case .source(let source) = tab else {
+                sourceFilters = ""
+                return
+            }
+            sourceFilters = serialized(Set([source]))
+        }
+    }
+
+    private var filterBar: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 18) {
+                sourceSelector.layoutPriority(1)
+                Spacer(minLength: 0)
+                if case .source(let source) = selectedSourceTab.wrappedValue { syncButton(for: source) }
+                compatibilityMenu
+                sortMenu
+                if style == .grid { coverSizeSlider }
+            }
+            .frame(minHeight: 44)
             Divider()
+            if !activeFilters.isEmpty { activeFilterTokens }
+        }
+        .padding(.horizontal, pageInset)
+        .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    @ViewBuilder private var sourceSelector: some View {
+        if sourceTabs.count > 2 {
+            ViewThatFits(in: .horizontal) {
+                BorealTabRow(tabs: sourceTabs, selection: selectedSourceTab) { $0.title }
+                Menu {
+                    Picker(.Library.source, selection: selectedSourceTab) {
+                        ForEach(sourceTabs, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } label: {
+                    Text(selectedSourceTab.wrappedValue.title)
+                }
+                .fixedSize()
+            }
+        } else {
+            Text(.Library.gameCount(items.count)).foregroundStyle(.secondary)
         }
     }
 
-    private func sourceButton(
-        title: LocalizedStringResource,
-        symbol: String,
-        count: Int,
-        selected: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        let countAccessibilityLabel: LocalizedStringResource = .Library.sourceItemCount(count)
-
-        return Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: symbol)
-                Text(title)
-                Text(count.formatted())
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
+    private var compatibilityMenu: some View {
+        Menu {
+            compatibilityButton(.Library.all, count: sourceScopedItems.count, isSelected: selectedCompatibility.isEmpty) {
+                compatibilityFilters = ""
             }
-            .font(.callout.weight(selected ? .semibold : .regular))
-            .padding(.horizontal, 11)
-            .padding(.vertical, 6)
-            .background(selected ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.055), in: Capsule())
-            .overlay {
-                Capsule().stroke(selected ? Color.accentColor.opacity(0.55) : .clear, lineWidth: 1)
+            Divider()
+            ForEach(LibraryCompatibilityFilter.allCases, id: \.self) { value in
+                let count = sourceScopedItems.lazy.filter { LibraryProjector.compatibilityFilter($0) == value }.count
+                let isSelected = selectedCompatibility.contains(value)
+                compatibilityButton(value.title, count: count, isSelected: isSelected) {
+                    compatibilityFilters = selectedCompatibility == [value] ? "" : serialized(Set([value]))
+                }
+                .disabled(count == 0 && !isSelected)
             }
+        } label: {
+            Text(.Library.compatibilityTitle)
         }
-        .buttonStyle(.plain)
-        .help(Text(count == 0 ? .Library.noItemsFromSource : .Library.showSourceItems))
-        .accessibilityLabel(Text(countAccessibilityLabel))
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private func selectQuickSource(_ source: LibrarySourceFilter) {
-        sourceFilters = selectedSources == [source] ? "" : serialized(Set([source]))
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .foregroundStyle(.secondary)
     }
 
     private func compatibilityButton(
-        title: LocalizedStringResource,
-        symbol: String,
+        _ title: LocalizedStringResource,
         count: Int,
-        selected: Bool,
+        isSelected: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        let countAccessibilityLabel: LocalizedStringResource = .Library.compatibilityItemCount(count)
+        Toggle(isOn: Binding(get: { isSelected }, set: { _ in action() })) {
+            Text(verbatim: "\(String(localized: title)) (\(count.formatted()))")
+        }
+    }
 
-        return Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: symbol)
-                Text(title)
-                Text(count.formatted())
-                    .font(.caption2.monospacedDigit())
+    private var sortMenu: some View {
+        Menu {
+            Picker(.Library.sortBy, selection: $sort) {
+                ForEach(LibrarySort.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.inline)
+            Picker(.Library.groupBy, selection: $grouping) {
+                ForEach(LibraryGrouping.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Text(sort.title)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .foregroundStyle(.secondary)
+        .help(Text(.Library.filterAndSort))
+        .accessibilityLabel(Text(.Library.filterAndSort))
+        .accessibilityValue(Text(sort.title))
+    }
+
+    @ViewBuilder private var coverSizeSlider: some View {
+        if contentWidth >= 760 {
+            Slider(value: $coverSize, in: 132...260) {
+                Text(.Library.coverSize)
+            }
+            .labelsHidden()
+            .controlSize(.small)
+            .frame(width: 96)
+            .help(Text(.Library.coverSize))
+        }
+    }
+
+    private var activeFilterTokens: some View {
+        HStack(spacing: 8) {
+            ForEach(activeFilters) { filter in
+                Button(action: filter.remove) {
+                    Label(filter.title, systemImage: "xmark")
+                        .labelStyle(BorealTokenLabelStyle())
+                }
+                .buttonStyle(.plain)
+                .help(Text(.Library.removeFilter))
+            }
+            if activeFilters.count > 1 {
+                Button(.Library.clearAll) { clearFilters() }
+                    .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
             }
-            .font(.caption.weight(selected ? .semibold : .regular))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(selected ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.045), in: Capsule())
-            .overlay {
-                Capsule().stroke(selected ? Color.accentColor.opacity(0.55) : .clear, lineWidth: 1)
-            }
         }
-        .buttonStyle(.plain)
-        .help(Text(count == 0 ? .Library.noGamesWithCompatibility : .Library.showCompatibilityGames))
-        .accessibilityLabel(Text(countAccessibilityLabel))
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private func selectQuickCompatibility(_ value: LibraryCompatibilityFilter) {
-        compatibilityFilters = selectedCompatibility == [value] ? "" : serialized(Set([value]))
-    }
-
-    private var activeFilterBar: some View {
-        VStack(spacing: 0) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(activeFilters) { filter in
-                        Button(action: filter.remove) {
-                            Label(filter.title, systemImage: "xmark")
-                                .font(.caption)
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 5)
-                                .background(.quaternary, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                            .help(Text(.Library.removeFilter))
-                    }
-                    if activeFilters.count > 1 {
-                        Button(.Library.clearAll) { clearFilters() }.font(.caption).buttonStyle(.plain)
-                    }
-                }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 9)
-            }
-            .background(.bar)
-            Divider()
-        }
+        .font(.callout)
+        .padding(.vertical, 10)
     }
 
     private var noResults: some View {
@@ -496,28 +499,51 @@ struct LibraryView: View {
 
     private var grid: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 28) {
-                if !hasActiveRefinement, !attentionItems.isEmpty { attentionSection }
-                if !hasActiveRefinement, !recentItems.isEmpty { continuePlayingSection }
-                ForEach(groups) { group in
-                    VStack(alignment: .leading, spacing: 16) {
-                        if let title = group.title, showsHeader(for: group) {
-                            HStack {
-                                Text(title).font(.title3).fontWeight(.semibold)
-                                Text(.Library.gameCount(group.items.count)).font(.caption).foregroundStyle(.secondary)
-                                Spacer()
-                                if grouping == .source, let source = group.source { syncButton(for: source) }
-                            }
-                        }
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 210, maximum: 250), spacing: 28)], spacing: 28) {
-                            ForEach(group.items) { item in gridItem(item) }
-                        }
+            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                if showsHighlights {
+                    VStack(alignment: .leading, spacing: BorealSpacing.group) {
+                        if !recentItems.isEmpty { continuePlayingSection }
+                        if !attentionItems.isEmpty { attentionSection }
                     }
+                    .padding(.horizontal, pageInset)
+                    .padding(.top, 12)
+                    .padding(.bottom, BorealSpacing.tight)
+                }
+
+                Section {
+                    VStack(alignment: .leading, spacing: BorealSpacing.section) {
+                        if !producerFilter.isEmpty {
+                            // The section already brings its own page margin.
+                            discoveryProducerSection.padding(.horizontal, -pageInset)
+                        }
+                        ForEach(groups) { group in groupSection(group) }
+                        if showsSavedDiscoveryGames { SavedDiscoveryGamesView(searchText: searchText) }
+                    }
+                    .padding(.horizontal, pageInset)
+                    .padding(.top, BorealSpacing.group)
+                    .padding(.bottom, BorealSpacing.section)
+                } header: {
+                    filterBar
                 }
             }
-            .padding(32)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .animation(motion.panel, value: pendingFavoriteRemovals)
+        }
+    }
+
+    private func groupSection(_ group: LibraryGroup) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let title = group.title, showsHeader(for: group) {
+                BorealSectionHeader(title, detail: Text(group.items.count.formatted())) {
+                    if grouping == .source, let source = group.source { syncButton(for: source) }
+                }
+            }
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: coverSize, maximum: coverSize * 1.4), spacing: 20, alignment: .top)],
+                alignment: .leading,
+                spacing: 26
+            ) {
+                ForEach(group.items) { item in gridItem(item) }
+            }
         }
     }
 
@@ -538,19 +564,19 @@ struct LibraryView: View {
             })
             .width(min: 220, ideal: 300)
             TableColumn(.Library.source, content: { (item: LibraryItem) in
-                Label(item.source.title, systemImage: item.source.symbol).foregroundStyle(.secondary)
+                Text(item.source.title).foregroundStyle(.secondary)
             })
             .width(min: 90, ideal: 120)
             TableColumn(.Library.status, content: { (item: LibraryItem) in
-                Label(item.localizedStatusText, systemImage: statusSymbol(item)).foregroundStyle(statusColor(item))
+                HStack(spacing: 7) {
+                    BorealStatusDot(tone: statusTone(item))
+                    Text(item.localizedStatusText)
+                }
             })
             .width(min: 105, ideal: 135)
             TableColumn(.Library.compatibilityTitle, content: { (item: LibraryItem) in
-                if item.supportsNativeMacOS {
-                    NativeMacOSBadge(compact: true)
-                } else {
-                    CompatibilityLabel(rating: item.compatibility)
-                }
+                Text(item.localizedCompatibilityText)
+                    .foregroundStyle(item.compatibility == .unknown && !item.supportsNativeMacOS ? .secondary : .primary)
             })
                 .width(min: 115, ideal: 145)
             TableColumn(.Library.lastUsed, content: { (item: LibraryItem) in
@@ -601,12 +627,12 @@ struct LibraryView: View {
     }
 
     private var attentionItems: [LibraryItem] {
-        Array(allItems.filter(\.needsAttention).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }.prefix(4))
+        Array(sourceScopedItems.filter(\.needsAttention).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }.prefix(4))
     }
 
     private var recentItems: [LibraryItem] {
         Array(
-            allItems
+            sourceScopedItems
                 .filter { $0.lastUsed != nil && !$0.needsAttention }
                 .sorted { ($0.lastUsed ?? .distantPast) > ($1.lastUsed ?? .distantPast) }
                 .prefix(5)
@@ -614,116 +640,119 @@ struct LibraryView: View {
     }
 
     private var attentionSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             Label(.Library.needsAttention, systemImage: "exclamationmark.triangle.fill")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.orange)
-            VStack(spacing: 0) {
-                ForEach(Array(attentionItems.enumerated()), id: \.element.id) { index, item in
+                .font(.headline)
+                .foregroundStyle(.primary, .orange)
+                .help(Text(.Library.attentionDescription))
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 220), spacing: 12)],
+                alignment: .leading,
+                spacing: 8
+            ) {
+                ForEach(attentionItems) { item in
                     Button { select(item) } label: {
-                        HStack(spacing: 12) {
+                        HStack(spacing: 10) {
                             itemIcon(item, compact: true)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(item.name).fontWeight(.medium)
-                                Text(item.localizedStatusText).font(.caption).foregroundStyle(.secondary)
+                                Text(item.name).fontWeight(.medium).lineLimit(1)
+                                Text(item.localizedStatusText)
+                                    .font(.callout).foregroundStyle(.secondary).lineLimit(1)
                             }
-                            Spacer()
-                            Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                            Spacer(minLength: 0)
                         }
-                        .padding(11)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    if index < attentionItems.count - 1 { Divider().padding(.leading, 55) }
                 }
             }
-            .background(.orange.opacity(0.055), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(.orange.opacity(0.18)) }
+        }
+        .padding(14)
+        .borealSurface()
+    }
+
+    /// The most recent game takes the lead, up to four earlier ones follow.
+    @ViewBuilder private var continuePlayingSection: some View {
+        if let featured = recentItems.first {
+            let available = max(0, contentWidth - pageInset * 2)
+            let others = Array(recentItems.dropFirst())
+            if others.isEmpty {
+                featuredCard(featured, height: 270)
+            } else if available >= 860 {
+                let shown = Array(others.prefix(others.count == 3 ? 2 : 4))
+                let rows = shown.count > 1 ? 2 : 1
+                let columns = shown.count > 2 ? 2 : 1
+                HStack(spacing: 14) {
+                    featuredCard(featured, height: 278)
+                    recentGrid(shown, columns: columns, height: (278 - CGFloat(rows - 1) * 14) / CGFloat(rows))
+                        .frame(width: available * (columns == 2 ? 0.4 : 0.28))
+                }
+            } else {
+                VStack(spacing: 14) {
+                    featuredCard(featured, height: 240)
+                    recentGrid(Array(others.prefix(others.count == 3 ? 2 : 4)), columns: 2, height: 112)
+                }
+            }
         }
     }
 
-    private var continuePlayingSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(.Library.jumpBackIn).font(.title2.weight(.bold))
-                Text(.Library.yourMostRecentGames).font(.callout).foregroundStyle(.secondary)
-            }
-
-            if let featured = recentItems.first {
-                HStack(alignment: .top, spacing: 18) {
-                    featuredCard(featured)
-                    VStack(spacing: 8) {
-                        ForEach(Array(recentItems.dropFirst().prefix(4))) { item in
-                            recentRow(item)
-                        }
-                    }
-                    .frame(width: 250)
-                }
-            }
+    private func recentGrid(_ items: [LibraryItem], columns: Int, height: CGFloat) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: columns), spacing: 14) {
+            ForEach(items) { item in recentTile(item, height: height) }
         }
     }
 
-    private func featuredCard(_ item: LibraryItem) -> some View {
-        ZStack(alignment: .bottomLeading) {
-            Button { select(item) } label: {
-                featuredArtwork(item)
-                    .contentShape(Rectangle())
+    private func featuredCard(_ item: LibraryItem, height: CGFloat) -> some View {
+        artworkTile(item, height: height, cornerRadius: BorealRadius.feature) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.name).font(.title.weight(.bold)).lineLimit(2)
+                Text(verbatim: featuredMetadata(item)).font(.body).foregroundStyle(.white.opacity(0.82)).lineLimit(1)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(item.name))
-            LinearGradient(
-                colors: [.clear, .black.opacity(0.32), .black.opacity(0.88)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .allowsHitTesting(false)
-            HStack(alignment: .bottom, spacing: 16) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Label(.Library.continuePlaying, systemImage: "clock.arrow.circlepath")
-                        .font(.caption2.weight(.bold)).tracking(1.1).foregroundStyle(.white.opacity(0.78))
-                    Text(item.name).font(.title2.weight(.bold)).foregroundStyle(.white).lineLimit(1)
-                    featuredMetadata(item).font(.callout).foregroundStyle(.white.opacity(0.72)).lineLimit(1)
-                }
-                Spacer(minLength: 12)
-                Button(quickActionTitle(item), systemImage: quickActionSymbol(item)) { quickAction(item) }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .tint(.white)
-                    .foregroundStyle(.black)
-            }
-            .padding(22)
+            .padding(.leading, 22)
+            .padding(.bottom, 20)
+            // Leaves room for the button, which sits above this label.
+            .padding(.trailing, 190)
         }
-        .frame(maxWidth: .infinity, minHeight: 230, maxHeight: 230)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(.white.opacity(0.14), lineWidth: 1)
-        }
-        .shadow(color: .black.opacity(0.22), radius: 18, y: 9)
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityLabel(Text(.Library.continueGame(item.name)))
+        .overlay(alignment: .bottomTrailing) {
+            Button(quickActionTitle(item), systemImage: quickActionSymbol(item)) { quickAction(item) }
+                .buttonStyle(BorealPrimaryActionButtonStyle())
+                .environment(\.colorScheme, .dark)
+                .frame(maxWidth: 170, alignment: .trailing)
+                .padding(20)
+        }
+        .contextMenu { itemContextMenu(item) }
     }
 
-    private func recentRow(_ item: LibraryItem) -> some View {
-        Button { select(item) } label: {
-            HStack(spacing: 11) {
-                itemIcon(item, compact: true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(item.name).font(.callout.weight(.semibold)).lineLimit(1)
-                    HStack(spacing: 5) {
-                        Image(systemName: item.source.symbol)
-                        relativeDate(item.lastUsed)
-                    }
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
+    private func recentTile(_ item: LibraryItem, height: CGFloat) -> some View {
+        artworkTile(item, height: height, cornerRadius: BorealRadius.surface) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name).font(.body.weight(.semibold)).lineLimit(1)
+                Text(verbatim: lastPlayedText(item)).font(.callout).foregroundStyle(.white.opacity(0.82)).lineLimit(1)
             }
-            .padding(9)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(12)
         }
-        .buttonStyle(.plain)
+        .contextMenu { itemContextMenu(item) }
+    }
+
+    private func artworkTile<Caption: View>(
+        _ item: LibraryItem,
+        height: CGFloat,
+        cornerRadius: CGFloat,
+        @ViewBuilder caption: () -> Caption
+    ) -> some View {
+        let caption = caption()
+        return Button { select(item) } label: {
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
+                .overlay { featuredArtwork(item) }
+                .overlay { BorealArtworkScrim() }
+                .overlay(alignment: .bottomLeading) { caption.foregroundStyle(.white) }
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        }
+        .buttonStyle(LibraryArtworkButtonStyle())
     }
 
     @ViewBuilder private func featuredArtwork(_ item: LibraryItem) -> some View {
@@ -735,8 +764,7 @@ struct LibraryView: View {
             ) {
                 Image(nsImage: image).resizable().scaledToFill()
             } else {
-                LinearGradient(colors: [.indigo.opacity(0.9), .cyan.opacity(0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .overlay { Image(systemName: app.iconSymbol).font(.system(size: 92)).foregroundStyle(.white.opacity(0.22)) }
+                BorealArtworkPlaceholder(symbol: app.iconSymbol, symbolSize: 64)
             }
         case .storeGame(let game):
             GeometryReader { geometry in
@@ -753,24 +781,16 @@ struct LibraryView: View {
         }
     }
 
-    @ViewBuilder private func featuredMetadata(_ item: LibraryItem) -> some View {
-        HStack(spacing: 0) {
-            Text(item.source.title)
-            if item.playtimeMinutes != nil {
-                Text("  •  ")
-                Text(playtime(item.playtimeMinutes))
-            }
-            Text("  •  ")
-            Text(item.localizedStatusText)
-        }
+    private func featuredMetadata(_ item: LibraryItem) -> String {
+        var parts = [item.running ? String(localized: item.localizedStatusText) : lastPlayedText(item)]
+        if let minutes = item.playtimeMinutes, minutes > 0 { parts.append(String(localized: playtime(minutes))) }
+        parts.append(String(localized: item.source.title))
+        return parts.joined(separator: " · ")
     }
 
-    @ViewBuilder private func relativeDate(_ date: Date?) -> some View {
-        if let date {
-            Text(date, style: .relative)
-        } else {
-            Text(.Library.notPlayedYet)
-        }
+    private func lastPlayedText(_ item: LibraryItem) -> String {
+        guard let date = item.lastUsed else { return String(localized: .Library.notPlayedYet) }
+        return date.formatted(Date.RelativeFormatStyle(presentation: .named, capitalizationContext: .beginningOfSentence))
     }
 
     private func showsHeader(for group: LibraryGroup) -> Bool {
@@ -786,126 +806,120 @@ struct LibraryView: View {
     }
 
     private func gridItemCard(_ item: LibraryItem, hovering: Bool) -> some View {
-        let contextMenu = erasedItemContextMenu(item)
-        return AnyView(
-            ZStack {
-                Button { select(item) } label: {
-                    transitionableLibraryArtwork(item)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 9) {
+            cover(item, hovering: hovering)
+            Button { select(item) } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.name)
+                        .font(.body.weight(.semibold))
+                        .lineLimit(1)
+                    HStack(spacing: 6) {
+                        if statusTone(item) != .neutral { BorealStatusDot(tone: statusTone(item)) }
+                        Text(verbatim: statusLine(item)).lineLimit(1)
+                        Spacer(minLength: 4)
+                        compatibilitySymbol(item)
+                    }
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
                 }
-                .buttonStyle(LibraryArtworkButtonStyle())
-                    .onDrop(
-                        of: [UTType.image.identifier, UTType.fileURL.identifier],
-                        isTargeted: nil,
-                        perform: { providers in
-                            handleArtworkDrop(providers, for: item)
-                        }
-                    )
-
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0.28),
-                        .init(color: .black.opacity(0.32), location: 0.52),
-                        .init(color: .black.opacity(0.94), location: 0.76)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .allowsHitTesting(false)
-
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .top) {
-                        Label(
-                            item.localizedCompatibilityText,
-                            systemImage: item.supportsNativeMacOS ? "apple.logo" : item.compatibility.symbol
-                        )
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(compatibilityColor(item))
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 6)
-                            .background(.black.opacity(0.58), in: Capsule())
-                        Spacer(minLength: 8)
-                        favoriteButton(for: item, isHovered: hovering)
-                    }
-
-                    Spacer(minLength: 40)
-
-                    Button { select(item) } label: {
-                        VStack(alignment: .leading, spacing: 7) {
-                            Text(item.name)
-                                .font(.title3.weight(.bold))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-
-                            Label(item.source.title, systemImage: item.source.symbol)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.white.opacity(0.82))
-
-                            HStack(spacing: 8) {
-                                Label(
-                                    item.readyToPlay ? .Library.installed : (item.status == .available ? .Library.notInstalled : item.localizedStatusText),
-                                    systemImage: item.readyToPlay ? "checkmark.circle.fill" : statusSymbol(item)
-                                )
-                                    .foregroundStyle(item.readyToPlay ? .green : statusColor(item))
-                                Spacer(minLength: 4)
-                                if let storageBytes = item.storageBytes, storageBytes > 0 {
-                                    Label(
-                                        "\(item.storageIsEstimate ? "≈ " : "")\(ByteCountFormatter.string(fromByteCount: storageBytes, countStyle: .file))",
-                                        systemImage: "internaldrive.fill"
-                                    )
-                                    .monospacedDigit()
-                                    .foregroundStyle(.white.opacity(0.72))
-                                }
-                            }
-                            .font(.caption2.weight(.medium))
-                            .lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-
-                    if hovering {
-                        HStack(spacing: 14) {
-                            Button(quickActionTitle(item), systemImage: quickActionSymbol(item)) { quickAction(item) }
-                                .font(.callout.weight(.bold))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .buttonStyle(LibraryPressButtonStyle())
-                                .frame(maxWidth: .infinity, minHeight: 36)
-                                .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-
-                            Menu {
-                                erasedItemContextMenu(item)
-                            } label: {
-                                Image(systemName: "ellipsis")
-                                    .font(.callout.weight(.bold))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 36, height: 36)
-                                    .background(.white.opacity(0.12), in: Circle())
-                                    .overlay { Circle().stroke(.white.opacity(0.12), lineWidth: 1) }
-                            }
-                            .menuStyle(.borderlessButton)
-                            .frame(width: 36, height: 36)
-                        }
-                        .padding(.top, 11)
-                        .transition(.opacity.combined(with: .move(edge: .bottom)))
-                    }
-                }
-                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .help(item.name)
+            .accessibilityLabel(Text(verbatim: "\(item.name), \(String(localized: item.source.title)), \(String(localized: item.localizedCompatibilityText)), \(statusLine(item))"))
+        }
+        .modifier(LibraryCardContextMenuModifier(menu: erasedItemContextMenu(item)))
+    }
+
+    private func cover(_ item: LibraryItem, hovering: Bool) -> some View {
+        let shape = RoundedRectangle(
+            cornerRadius: isSelectedTransitionItem(item) ? BorealRadius.surface : BorealRadius.artwork,
+            style: .continuous
         )
-        .modifier(
-            LibraryCardPresentationModifier(
-                hovering: hovering,
-                cornerRadius: isSelectedTransitionItem(item) ? 20 : 15,
-                contextMenu: contextMenu,
-                accessibilityText: "\(item.name), \(item.source.title), \(item.localizedCompatibilityText), \(item.localizedStatusText)",
-                reduceMotion: reduceMotion
-            )
+        return Button { select(item) } label: {
+            Color.clear
+                .aspectRatio(2.0 / 3.0, contentMode: .fit)
+                .overlay { transitionableLibraryArtwork(item) }
+                .overlay { if hovering { BorealArtworkScrim(strength: 0.7) } }
+                .clipShape(shape)
+                .overlay { shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5) }
+                .contentShape(shape)
+        }
+        .buttonStyle(LibraryArtworkButtonStyle())
+        // The caption below already names the game and opens the same page.
+        .accessibilityHidden(true)
+        .onDrop(
+            of: [UTType.image.identifier, UTType.fileURL.identifier],
+            isTargeted: nil,
+            perform: { providers in handleArtworkDrop(providers, for: item) }
         )
+        .overlay(alignment: .topTrailing) {
+            favoriteButton(for: item, isHovered: hovering).padding(2)
+        }
+        .overlay(alignment: .bottom) {
+            if hovering {
+                coverActions(item)
+                    .padding(10)
+                    .transition(.opacity)
+            }
+        }
+        .shadow(color: .black.opacity(hovering ? 0.3 : 0.14), radius: hovering ? 12 : 5, y: hovering ? 6 : 2)
+        .scaleEffect(motion.interactionScale(isHovered: hovering))
+        .animation(motion.hover, value: hovering)
+    }
+
+    private func coverActions(_ item: LibraryItem) -> some View {
+        HStack(spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                Button(quickActionTitle(item), systemImage: quickActionSymbol(item)) { quickAction(item) }
+                Button(quickActionTitle(item), systemImage: quickActionSymbol(item)) { quickAction(item) }
+                    .labelStyle(.iconOnly)
+                    .help(Text(quickActionTitle(item)))
+            }
+            .buttonStyle(BorealPrimaryActionButtonStyle(compact: true))
+            Spacer(minLength: 0)
+            Menu {
+                erasedItemContextMenu(item)
+            } label: {
+                BorealCircleActionLabel(symbol: "ellipsis", size: 34)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help(Text(.Library.moreActions))
+            .accessibilityLabel(Text(.Library.moreActions))
+        }
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func statusLine(_ item: LibraryItem) -> String {
+        let status: LocalizedStringResource
+        if item.running || item.needsAttention {
+            return String(localized: item.localizedStatusText)
+        } else if item.readyToPlay {
+            status = .Library.installed
+        } else {
+            status = item.status == .available ? .Library.notInstalled : item.localizedStatusText
+        }
+        if item.installed, let minutes = item.playtimeMinutes, minutes > 0 {
+            return "\(String(localized: status)) · \(String(localized: playtime(minutes)))"
+        }
+        if !item.installed, let bytes = item.storageBytes, bytes > 0 {
+            return "\(String(localized: status)) · \(item.storageIsEstimate ? "≈ " : "")\(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))"
+        }
+        return String(localized: status)
+    }
+
+    @ViewBuilder private func compatibilitySymbol(_ item: LibraryItem) -> some View {
+        if item.supportsNativeMacOS || item.compatibility != .unknown {
+            Image(systemName: item.supportsNativeMacOS ? "apple.logo" : item.compatibility.symbol)
+                .font(.caption)
+                .foregroundStyle(item.supportsNativeMacOS ? BorealStatusTone.neutral.color : item.compatibility.tone.color)
+                .help(Text(item.localizedCompatibilityText))
+                .accessibilityHidden(true)
+        }
     }
 
     @ViewBuilder private func libraryCardArtwork(_ item: LibraryItem) -> some View {
@@ -917,16 +931,7 @@ struct LibraryView: View {
             ) {
                 Image(nsImage: image).resizable().scaledToFill()
             } else {
-                LinearGradient(
-                    colors: [.indigo.opacity(0.95), .cyan.opacity(0.58)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .overlay {
-                    Image(systemName: app.iconSymbol)
-                        .font(.system(size: 86, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.32))
-                }
+                BorealArtworkPlaceholder(symbol: app.iconSymbol, symbolSize: 56)
             }
         case .storeGame(let game):
             GeometryReader { geometry in
@@ -934,7 +939,7 @@ struct LibraryView: View {
                     game: game,
                     width: geometry.size.width,
                     height: geometry.size.height,
-                    cornerRadius: isSelectedTransitionItem(item) ? 20 : 16
+                    showsChrome: false
                 )
             }
         }
@@ -1001,8 +1006,8 @@ struct LibraryView: View {
             GameArtworkView(
                 game: game,
                 width: compact ? 32 : 148,
-                height: compact ? 48 : 222,
-                usesCustomArtwork: false
+                height: compact ? 44 : 222,
+                cornerRadius: compact ? 5 : BorealRadius.artwork
             )
         }
     }
@@ -1062,57 +1067,6 @@ struct LibraryView: View {
                 .scaleEffect(BorealMotionEnvironment(reduceMotion: reduceMotion).interactionScale(isPressed: configuration.isPressed))
                 .opacity(configuration.isPressed ? 0.86 : 1)
                 .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).instant, value: configuration.isPressed)
-        }
-    }
-
-    private struct LibraryPressButtonStyle: ButtonStyle {
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-        func makeBody(configuration: Configuration) -> some View {
-            configuration.label
-                .scaleEffect(BorealMotionEnvironment(reduceMotion: reduceMotion).interactionScale(isPressed: configuration.isPressed))
-                .opacity(configuration.isPressed ? 0.88 : 1)
-                .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).instant, value: configuration.isPressed)
-        }
-    }
-
-    private struct LibraryCardPresentationModifier: ViewModifier {
-        let hovering: Bool
-        let cornerRadius: CGFloat
-        let contextMenu: AnyView
-        let accessibilityText: String
-        let reduceMotion: Bool
-
-        func body(content: Content) -> some View {
-            let shaped = content
-                .aspectRatio(2.0 / 3.0, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            let outlined = shaped.overlay(LibraryCardOutline(hovering: hovering, cornerRadius: cornerRadius))
-
-            return outlined
-                .shadow(
-                    color: hovering ? Color.accentColor.opacity(0.24) : .black.opacity(0.24),
-                    radius: hovering ? 14 : 9,
-                    y: 5
-                )
-                .scaleEffect(BorealMotionEnvironment(reduceMotion: reduceMotion).interactionScale(isHovered: hovering))
-                .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).hover, value: hovering)
-                .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-                .modifier(LibraryCardContextMenuModifier(menu: contextMenu))
-                .accessibilityLabel(Text(accessibilityText))
-        }
-    }
-
-    private struct LibraryCardOutline: View {
-        let hovering: Bool
-        let cornerRadius: CGFloat
-
-        var body: some View {
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .stroke(
-                    hovering ? Color.accentColor : Color.white.opacity(0.15),
-                    lineWidth: hovering ? 3 : 1
-                )
         }
     }
 
@@ -1298,30 +1252,9 @@ struct LibraryView: View {
         return "arrow.down.circle.fill"
     }
 
-    private func statusSymbol(_ item: LibraryItem) -> String {
-        if item.needsAttention { return "exclamationmark.triangle.fill" }
-        if item.running { return "circle.fill" }
-        if item.isInstallerOnly { return "shippingbox.fill" }
-        if item.readyToPlay { return "play.circle.fill" }
-        if item.installed { return "checkmark.circle.fill" }
-        return "icloud.and.arrow.down"
-    }
-
-    private func statusColor(_ item: LibraryItem) -> Color {
-        if item.needsAttention { return .orange }
-        if item.readyToPlay { return .green }
-        return .secondary
-    }
-
-    private func compatibilityColor(_ item: LibraryItem) -> Color {
-        if item.supportsNativeMacOS { return .mint }
-        switch item.compatibility {
-        case .excellent: return .green
-        case .good: return .teal
-        case .limited: return .orange
-        case .unsupported: return .red
-        case .unknown: return .white.opacity(0.72)
-        }
+    private func statusTone(_ item: LibraryItem) -> BorealStatusTone {
+        if item.needsAttention { return .attention }
+        return item.readyToPlay || item.running ? .positive : .neutral
     }
 
     private func playtime(_ minutes: Int?) -> LocalizedStringResource {
@@ -1546,26 +1479,23 @@ struct CustomCoverEditorView: View {
     }
 
     private var cardPreview: some View {
-        ZStack(alignment: .bottomLeading) {
-            if let image = croppedImage() {
-                Image(nsImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                LinearGradient(colors: [.indigo, .cyan.opacity(0.65)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        VStack(alignment: .leading, spacing: 9) {
+            Group {
+                if let image = croppedImage() {
+                    Image(nsImage: image).resizable().scaledToFill()
+                } else {
+                    BorealArtworkPlaceholder()
+                }
             }
-            LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline.weight(.bold)).lineLimit(1)
-                Text(sourceLabel).font(.caption).foregroundStyle(.white.opacity(0.8))
-                Text(statusLabel).font(.caption2).foregroundStyle(.white.opacity(0.75))
+            .frame(width: 200, height: 300)
+            .clipShape(RoundedRectangle(cornerRadius: BorealRadius.artwork, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.body.weight(.semibold)).lineLimit(1)
+                Text(verbatim: "\(sourceLabel) · \(statusLabel)")
+                    .font(.callout).foregroundStyle(.secondary).lineLimit(1)
             }
-            .foregroundStyle(.white)
-            .padding(14)
         }
-        .frame(width: 220, height: 330)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(.white.opacity(0.2)) }
+        .frame(width: 200)
     }
 
     private func chooseReplacementImage() {

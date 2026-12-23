@@ -312,7 +312,7 @@ struct WineCompatibilityConfigurator: View {
     }
 
     private var graphicsSection: some View {
-        CompatibilitySettingsSection(title: "Graphics", subtitle: "Configure how the game runs using Wine and graphics settings.", symbol: "gearshape.2", tint: .blue) {
+        CompatibilitySettingsSection(title: "Graphics", subtitle: "Configure how the game runs using Wine and graphics settings.", symbol: "gearshape.2") {
             CompatibilityPickerRow(title: "Runtime / environment", detail: String(localized: "Automatic lets Boreal choose a compatible runtime. Select a specific installed environment here to pin it for this game.")) {
                 Picker("Runtime / environment", selection: $profile.runtimeIDOverride) {
                     Text("Automatic").tag(Optional<String>.none)
@@ -409,13 +409,13 @@ struct WineCompatibilityConfigurator: View {
                 )
             }
             if usesSharedSteamEnvironment {
-                CompatibilityCallout(text: String(localized: "Steam shares its Wine environment across games. Runtime, prefix, and environment-wide renderer settings are read-only here; launch and game-file settings remain per game."), symbol: "person.2.fill", tint: .blue)
+                CompatibilityCallout(text: String(localized: "Steam shares its Wine environment across games. Runtime, prefix, and environment-wide renderer settings are read-only here; launch and game-file settings remain per game."), symbol: "person.2.fill", tint: .secondary)
             }
         }
     }
 
     private var launchOverviewSection: some View {
-        CompatibilitySettingsSection(title: "Launch", subtitle: "Choose how Boreal opens this game.", symbol: "play.rectangle", tint: .cyan) {
+        CompatibilitySettingsSection(title: "Launch", subtitle: "Choose how Boreal opens this game.", symbol: "play.rectangle") {
             CompatibilityPickerRow(title: "Start game", detail: launchModeExplanation) {
                 Picker("Start game", selection: gameLaunchModeBinding) {
                     ForEach(GameLaunchMode.allCases) { mode in Text(mode.title).tag(mode) }
@@ -433,7 +433,7 @@ struct WineCompatibilityConfigurator: View {
     }
 
     private var graphicsOverviewSection: some View {
-        CompatibilitySettingsSection(title: "Graphics quality", subtitle: "Common visual settings. Unsupported paths stay visibly unavailable.", symbol: "sparkles", tint: .orange) {
+        CompatibilitySettingsSection(title: "Graphics quality", subtitle: "Common visual settings. Unsupported paths stay visibly unavailable.", symbol: "sparkles") {
             CompatibilityPickerRow(title: "Upscaling mode", detail: nil) {
                 Picker("Upscaling mode", selection: temporalModeBinding) {
                     ForEach(TemporalUpscalingMode.allCases) { mode in Text(mode.displayName).tag(mode) }
@@ -466,7 +466,7 @@ struct WineCompatibilityConfigurator: View {
     }
 
     private var compatibilityOverviewSection: some View {
-        CompatibilitySettingsSection(title: "Compatibility", subtitle: "Boreal resolves dependencies from game evidence and the selected environment.", symbol: "checkmark.shield", tint: .purple) {
+        CompatibilitySettingsSection(title: "Compatibility", subtitle: "Boreal resolves dependencies from game evidence and the selected environment.", symbol: "checkmark.shield") {
             HStack(spacing: 10) {
                 Image(systemName: controllerManager.controllers.first?.supportsExtendedProfile == true ? "gamecontroller.fill" : "gamecontroller")
                     .foregroundStyle(controllerManager.controllers.first?.supportsExtendedProfile == true ? .green : .secondary)
@@ -489,13 +489,13 @@ struct WineCompatibilityConfigurator: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if usesSharedSteamEnvironment {
-                CompatibilityCallout(text: String(localized: "This game uses Steam's shared environment. The controller and dependency details are shown here; environment-wide changes are managed by that shared prefix."), symbol: "person.2.fill", tint: .blue)
+                CompatibilityCallout(text: String(localized: "This game uses Steam's shared environment. The controller and dependency details are shown here; environment-wide changes are managed by that shared prefix."), symbol: "person.2.fill", tint: .secondary)
             }
         }
     }
 
     private var displaySection: some View {
-        CompatibilitySettingsSection(title: "Display", subtitle: "Configure display resolution, scaling, and window behavior.", symbol: "display", tint: .blue) {
+        CompatibilitySettingsSection(title: "Display", subtitle: "Configure display resolution, scaling, and window behavior.", symbol: "display") {
             CompatibilityPickerRow(title: "Game display", detail: String(localized: "Choose which screen the borderless game window uses.")) {
                 Picker("Game display", selection: $profile.overlayDisplayID) {
                     Text("Automatic (main display)").tag(Optional<UInt32>.none)
@@ -507,7 +507,7 @@ struct WineCompatibilityConfigurator: View {
 
     private var upscalingSection: some View {
         let spatialCapability = spatialUpscalingCapability
-        return CompatibilitySettingsSection(title: "Upscaling", subtitle: "Boreal chooses compatible spatial and temporal paths from real capability data.", symbol: "arrow.up.left.and.arrow.down.right", tint: .orange) {
+        return CompatibilitySettingsSection(title: "Upscaling", subtitle: "Boreal chooses compatible spatial and temporal paths from real capability data.", symbol: "arrow.up.left.and.arrow.down.right") {
             let game = temporalInspector?.game
             let plan = temporalInspector?.temporalPlan
             CompatibilityUpscalingRow(
@@ -557,8 +557,7 @@ struct WineCompatibilityConfigurator: View {
         return CompatibilitySettingsSection(
             title: "Frame generation",
             subtitle: "OptiFG runs inside the game's DirectX 12 process; Boreal does not capture the window or create an overlay.",
-            symbol: "sparkles.rectangle.stack",
-            tint: .purple
+            symbol: "sparkles.rectangle.stack"
         ) {
             CompatibilityPickerRow(
                 title: "Technology",
@@ -622,7 +621,7 @@ struct WineCompatibilityConfigurator: View {
     }
 
     private var overlaySection: some View {
-        CompatibilitySettingsSection(title: "Launch mode", subtitle: "Choose how Wine creates the game window.", symbol: "rectangle.on.rectangle", tint: .cyan) {
+        CompatibilitySettingsSection(title: "Launch mode", subtitle: "Choose how Wine creates the game window.", symbol: "rectangle.on.rectangle") {
             Label(profile.overlayCompatibleFullscreen ? "Virtual desktop" : "Direct launch", systemImage: profile.overlayCompatibleFullscreen ? "rectangle.on.rectangle" : "arrow.up.right.square")
                 .font(.caption.weight(.medium))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -630,14 +629,14 @@ struct WineCompatibilityConfigurator: View {
                 CompatibilityCallout(
                     text: String(localized: "The virtual desktop keeps Boreal's overlay above the game, but some games may require direct launch to locate their files correctly."),
                     symbol: "rectangle.on.rectangle",
-                    tint: .blue
+                    tint: .secondary
                 )
             }
         }
     }
 
     private var controllerSection: some View {
-        CompatibilitySettingsSection(title: "Controller compatibility", subtitle: "Choose how Boreal exposes the controller to this game.", symbol: "gamecontroller", tint: .purple) {
+        CompatibilitySettingsSection(title: "Controller compatibility", subtitle: "Choose how Boreal exposes the controller to this game.", symbol: "gamecontroller") {
             HStack(spacing: 10) {
                 Image(systemName: controllerManager.controllers.first?.supportsExtendedProfile == true ? "gamecontroller.fill" : "gamecontroller")
                     .foregroundStyle(controllerManager.controllers.first?.supportsExtendedProfile == true ? .green : .secondary)
@@ -661,7 +660,7 @@ struct WineCompatibilityConfigurator: View {
     }
 
     private var advancedSection: some View {
-        CompatibilitySettingsSection(title: "Advanced", subtitle: "Change these only to solve a specific problem with this game.", symbol: "wrench.and.screwdriver", tint: .orange) {
+        CompatibilitySettingsSection(title: "Advanced", subtitle: "Change these only to solve a specific problem with this game.", symbol: "wrench.and.screwdriver") {
             DisclosureGroup("Windows environment") {
                 VStack(spacing: 10) {
                     CompatibilityPickerRow(title: "Windows version", detail: nil) {
@@ -1464,7 +1463,7 @@ private struct CompatibilityHeader: View {
         HStack(spacing: 14) {
             Group {
                 if let artwork { GameArtworkView(game: artwork, width: 64, height: 64) }
-                else { Image(systemName: "gamecontroller.fill").font(.title2).foregroundStyle(.cyan).frame(width: 64, height: 64).background(.cyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 11)) }
+                else { Image(systemName: "gamecontroller.fill").font(.title2).foregroundStyle(.secondary).frame(width: 64, height: 64).borealSurface(cornerRadius: BorealRadius.artwork) }
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text("Compatibility").font(.title2.weight(.semibold))
@@ -1501,17 +1500,17 @@ private struct CompatibilityPresetSelector: View {
 }
 
 private struct CompatibilitySettingsSection<Content: View>: View {
-    let title: LocalizedStringResource; let subtitle: LocalizedStringResource; let symbol: String; let tint: Color; @ViewBuilder let content: Content
+    let title: LocalizedStringResource; let subtitle: LocalizedStringResource; let symbol: String; @ViewBuilder let content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: symbol).foregroundStyle(tint).frame(width: 30, height: 30).background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                Image(systemName: symbol).font(.title3).foregroundStyle(.secondary).frame(width: 28).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) { Text(title).font(.headline); Text(subtitle).font(.caption).foregroundStyle(.secondary) }
             }
             Divider(); content
         }
-        .padding(14).background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).stroke(.separator.opacity(0.55)) }
+        .padding(16)
+        .borealSurface()
     }
 }
 
@@ -1553,7 +1552,7 @@ private struct CompatibilityUpscalingRow: View {
     private var tint: Color {
         switch status {
         case .verified: .green
-        case .detected: .blue
+        case .detected: .primary
         case .candidate: .orange
         case .unavailable: .red
         case .notDetected: .secondary
@@ -1625,8 +1624,9 @@ private struct CompatibilityTextFieldRow: View {
 private struct CompatibilityCallout: View {
     let text: String; let symbol: String; let tint: Color
     var body: some View {
-        Label(text, systemImage: symbol).font(.caption).foregroundStyle(tint).frame(maxWidth: .infinity, alignment: .leading).padding(9)
-            .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 8)).overlay { RoundedRectangle(cornerRadius: 8).stroke(tint.opacity(0.22)) }
+        Label { Text(text) } icon: { Image(systemName: symbol).foregroundStyle(tint) }
+            .font(.callout)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -1649,8 +1649,7 @@ private struct LegacyWrapperDecisionCard: View {
         }
         .padding(9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.blue.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
-        .overlay { RoundedRectangle(cornerRadius: 8).stroke(.blue.opacity(0.18)) }
+        .borealSurface(cornerRadius: BorealRadius.control)
     }
 }
 
@@ -1673,7 +1672,7 @@ private struct CompatibilityLaunchPlanCard: View {
 
     private var statusTint: Color {
         if configurationIssue != nil { return .orange }
-        if application.status == .running || application.status.isBusy { return .blue }
+        if application.status == .running || application.status.isBusy { return .accentColor }
         return .green
     }
 
@@ -1709,8 +1708,7 @@ private struct CompatibilityLaunchPlanCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).stroke(.separator.opacity(0.55)) }
+        .borealSurface()
     }
 
     private func planRow(_ title: LocalizedStringResource, _ value: String, _ symbol: String) -> some View {
@@ -1851,8 +1849,7 @@ private struct ComponentsAndPatchesView: View {
         return CompatibilitySettingsSection(
             title: "Spatial upscaling",
             subtitle: "Wine Fullscreen FSR 1 is optional and depends on the selected Vulkan graphics path.",
-            symbol: "arrow.up.left.and.arrow.down.right",
-            tint: .orange
+            symbol: "arrow.up.left.and.arrow.down.right"
         ) {
             CompatibilityUpscalingRow(
                 title: "Wine Fullscreen FSR 1",
@@ -1888,8 +1885,7 @@ private struct ComponentsAndPatchesView: View {
         return CompatibilitySettingsSection(
             title: "Temporal upscaling",
             subtitle: "Components are immutable, versioned, and validated before injection.",
-            symbol: "waveform.path.ecg",
-            tint: .purple
+            symbol: "waveform.path.ecg"
         ) {
             CompatibilityUpscalingRow(
                 title: "Detected game interface",
@@ -2000,7 +1996,7 @@ private struct ComponentsAndPatchesView: View {
                 )
             }
             if application.usesSharedSteamEnvironment {
-                CompatibilityCallout(text: String(localized: "Steam uses a shared Windows environment. Registry and injected DLL changes can affect more than one game."), symbol: "person.2.fill", tint: .blue)
+                CompatibilityCallout(text: String(localized: "Steam uses a shared Windows environment. Registry and injected DLL changes can affect more than one game."), symbol: "person.2.fill", tint: .secondary)
             }
             if let inspector = temporalInspector {
                 DisclosureGroup("DLSS / NGX Inspector") { inspectorContent(inspector) }

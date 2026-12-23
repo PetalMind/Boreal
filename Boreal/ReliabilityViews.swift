@@ -588,7 +588,7 @@ private struct InspectorCard<Content: View>: View {
             content
         }
         .padding(16)
-        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
+        .borealSurface()
     }
 }
 

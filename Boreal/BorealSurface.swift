@@ -14,17 +14,21 @@ private struct BorealSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(.background.secondary, in: RoundedRectangle(cornerRadius: cornerRadius))
+            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .strokeBorder(Color.primary.opacity(contrast == .increased ? 0.35 : 0.08))
-                    .allowsHitTesting(false)
+                // The fill alone separates the surface; an outline is only
+                // needed when the user asks for more contrast.
+                if contrast == .increased {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.4))
+                        .allowsHitTesting(false)
+                }
             }
     }
 }
 
 extension View {
-    func borealSurface(cornerRadius: CGFloat = 12) -> some View {
+    func borealSurface(cornerRadius: CGFloat = BorealRadius.surface) -> some View {
         modifier(BorealSurface(cornerRadius: cornerRadius))
     }
 }

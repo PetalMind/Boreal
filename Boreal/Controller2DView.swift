@@ -81,18 +81,18 @@ struct Controller2DView: View {
 
     private func circle(_ input: ControllerInput, at frame: CGRect) -> some View {
         let active = state.isPressed(input)
-        return Circle().fill(active ? Color.cyan.opacity(0.68) : .clear)
+        return Circle().fill(active ? Color.accentColor.opacity(0.68) : .clear)
             .overlay(Circle().stroke(active ? Color.white.opacity(0.9) : .clear, lineWidth: 3))
-            .shadow(color: active ? .cyan : .clear, radius: 14)
+            .shadow(color: active ? Color.accentColor : .clear, radius: 14)
             .frame(width: frame.width, height: frame.height).position(x: frame.midX, y: frame.midY)
             .scaleEffect(active ? 0.9 : 1).animation(BorealMotionEnvironment(reduceMotion: reduceMotion).input, value: active)
     }
 
     private func capsule(_ input: ControllerInput, at frame: CGRect) -> some View {
         let active = state.isPressed(input)
-        return Capsule().fill(active ? Color.cyan.opacity(0.68) : .clear)
+        return Capsule().fill(active ? Color.accentColor.opacity(0.68) : .clear)
             .overlay(Capsule().stroke(active ? Color.white.opacity(0.9) : .clear, lineWidth: 3))
-            .shadow(color: active ? .cyan : .clear, radius: 14)
+            .shadow(color: active ? Color.accentColor : .clear, radius: 14)
             .frame(width: frame.width, height: frame.height).position(x: frame.midX, y: frame.midY)
             .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).input, value: active)
     }
@@ -100,18 +100,18 @@ struct Controller2DView: View {
     private func analog(_ value: Float, at frame: CGRect) -> some View {
         let active = value > 0.03
         return RoundedRectangle(cornerRadius: frame.width * 0.22)
-            .fill(active ? Color.cyan.opacity(0.3 + Double(value) * 0.5) : .clear)
-            .overlay(RoundedRectangle(cornerRadius: frame.width * 0.22).stroke(active ? Color.cyan : .clear, lineWidth: 3))
-            .shadow(color: active ? .cyan : .clear, radius: 14)
+            .fill(active ? Color.accentColor.opacity(0.3 + Double(value) * 0.5) : .clear)
+            .overlay(RoundedRectangle(cornerRadius: frame.width * 0.22).stroke(active ? Color.accentColor : .clear, lineWidth: 3))
+            .shadow(color: active ? Color.accentColor : .clear, radius: 14)
             .frame(width: frame.width, height: frame.height).position(x: frame.midX, y: frame.midY)
             .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).input, value: value)
     }
 
     private func stick(_ click: ControllerInput, x: Float, y: Float, at frame: CGRect) -> some View {
         let active = state.isPressed(click) || abs(x) > 0.08 || abs(y) > 0.08
-        return Circle().fill(active ? Color.cyan.opacity(0.48) : .clear)
-            .overlay(Circle().stroke(active ? Color.cyan : .clear, lineWidth: 4))
-            .shadow(color: active ? .cyan : .clear, radius: 16)
+        return Circle().fill(active ? Color.accentColor.opacity(0.48) : .clear)
+            .overlay(Circle().stroke(active ? Color.accentColor : .clear, lineWidth: 4))
+            .shadow(color: active ? Color.accentColor : .clear, radius: 16)
             .frame(width: frame.width, height: frame.height)
             .position(x: frame.midX + CGFloat(x) * frame.width * 0.13, y: frame.midY - CGFloat(y) * frame.height * 0.13)
             .scaleEffect(state.isPressed(click) ? 0.88 : 1).animation(BorealMotionEnvironment(reduceMotion: reduceMotion).input, value: state)

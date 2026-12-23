@@ -25,87 +25,56 @@ struct GamePrimaryActionButton: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
-                .frame(width: 156, alignment: .center)
+                .frame(minWidth: 112)
         }
         .buttonStyle(BorealPrimaryActionButtonStyle())
         .animation(motion.control, value: state)
     }
 }
 
-struct BorealSecondaryActionButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isHovered = false
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.callout.weight(.medium))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
-            .foregroundStyle(.cyan)
-            .background(.blue.opacity(configuration.isPressed ? 0.28 : (isHovered ? 0.2 : 0.12)))
-            .overlay {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(.blue.opacity(0.35))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 8))
-            .opacity(isEnabled ? 1 : 0.45)
-            .scaleEffect(
-                BorealMotionEnvironment(reduceMotion: reduceMotion).interactionScale(
-                    isHovered: isHovered, isPressed: configuration.isPressed, isEnabled: isEnabled)
-            )
-            .onHover { isHovered = $0 }
-            .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).hover, value: isHovered)
-            .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).control, value: configuration.isPressed)
-    }
-}
-
+/// The single most important action on a screen. It is black on light and
+/// white on dark backgrounds, so it stays legible over any artwork.
 struct BorealPrimaryActionButtonStyle: ButtonStyle {
+    var compact = false
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
+
     func makeBody(configuration: Configuration) -> some View {
+        let motion = BorealMotionEnvironment(reduceMotion: reduceMotion)
+        let fill: Color = colorScheme == .dark ? .white : .black
+        let text: Color = colorScheme == .dark ? .black : .white
         configuration.label
-            .font(.callout.weight(.semibold))
-            .foregroundStyle(.white)
-            .frame(minWidth: 132, minHeight: 40)
-            .padding(.horizontal, 4)
+            .font(compact ? .callout.weight(.semibold) : .body.weight(.semibold))
+            .lineLimit(1)
+            .foregroundStyle(isEnabled ? text : Color.primary.opacity(0.75))
+            .padding(.horizontal, compact ? 14 : 22)
+            .frame(minHeight: compact ? 34 : 44)
             .background(
-                LinearGradient(
-                    colors: configuration.isPressed
-                        ? [Color.blue.opacity(0.85), Color.blue.opacity(0.7)]
-                        : [Color(red: 0.02, green: 0.58, blue: 1), Color.blue],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
+                isEnabled ? fill.opacity(configuration.isPressed ? 0.75 : (isHovered ? 0.88 : 1)) : Color.primary.opacity(0.16),
+                in: Capsule()
             )
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .shadow(color: .blue.opacity(0.28), radius: 8, y: 3)
-            .opacity(isEnabled ? 1 : 0.5)
-            .scaleEffect(
-                BorealMotionEnvironment(reduceMotion: reduceMotion).interactionScale(
-                    isHovered: isHovered, isPressed: configuration.isPressed, isEnabled: isEnabled)
-            )
+            .contentShape(Capsule())
+            .scaleEffect(motion.interactionScale(isPressed: configuration.isPressed, isEnabled: isEnabled))
             .onHover { isHovered = $0 }
-            .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).hover, value: isHovered)
-            .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).control, value: configuration.isPressed)
+            .animation(motion.hover, value: isHovered)
+            .animation(motion.control, value: configuration.isPressed)
     }
 }
 
-struct BorealSquareActionButtonStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 16, weight: .semibold))
-            .frame(width: 40, height: 40)
-            .background(.black.opacity(configuration.isPressed ? 0.50 : 0.34))
-            .overlay {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .stroke(.white.opacity(0.14))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .scaleEffect(BorealMotionEnvironment(reduceMotion: reduceMotion).interactionScale(isPressed: configuration.isPressed))
-            .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).control, value: configuration.isPressed)
+/// Round icon button used beside the primary action and over artwork.
+struct BorealCircleActionLabel: View {
+    let symbol: String
+    var size: CGFloat = 44
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.36, weight: .semibold))
+            .foregroundStyle(.primary)
+            .frame(width: size, height: size)
+            .background(.ultraThinMaterial, in: Circle())
+            .contentShape(Circle())
     }
 }
 
@@ -116,10 +85,14 @@ struct BorealRailActionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.callout)
-            .foregroundStyle(configuration.role == .destructive ? Color.red : Color.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 6)
-            .background(.white.opacity(isHovered && isEnabled ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 6))
+            .foregroundStyle(configuration.role == .destructive ? Color.red : Color.primary)
+            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+            .padding(.horizontal, 8)
+            .background(
+                Color.primary.opacity(isHovered && isEnabled ? 0.07 : 0),
+                in: RoundedRectangle(cornerRadius: BorealRadius.control)
+            )
+            .padding(.horizontal, -8)
             .onHover { isHovered = $0 }
             .contentShape(Rectangle())
             .opacity(isEnabled ? (configuration.isPressed ? 0.65 : 1) : 0.4)
@@ -135,21 +108,13 @@ struct BorealDownloadProgressStyle: ProgressViewStyle {
         GeometryReader { proxy in
             let fraction = min(max(configuration.fractionCompleted ?? 0, 0), 1)
             ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.12))
                 Capsule()
-                    .fill(.white.opacity(0.10))
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [.cyan, .blue, .indigo],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
+                    .fill(Color.accentColor)
                     .frame(width: max(0, proxy.size.width * fraction))
-                    .shadow(color: .cyan.opacity(0.35), radius: 6)
             }
         }
-        .frame(height: 12)
+        .frame(height: 6)
         .animation(
             BorealMotionEnvironment(reduceMotion: reduceMotion).progress,
             value: configuration.fractionCompleted

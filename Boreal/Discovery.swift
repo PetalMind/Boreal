@@ -110,21 +110,12 @@ nonisolated enum DiscoveryScope: String, CaseIterable, Hashable, Sendable {
     case mac
     case windows
 
-    var title: String {
+    var title: LocalizedStringResource {
         switch self {
-        case .recommended: String(localized: "Recommended")
-        case .all: String(localized: "All Games")
-        case .mac: String(localized: "Mac")
-        case .windows: String(localized: "Windows")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .recommended: "sparkles"
-        case .all: "square.grid.2x2"
-        case .mac: "apple.logo"
-        case .windows: "wineglass"
+        case .recommended: "Recommended"
+        case .all: "All Games"
+        case .mac: "Mac"
+        case .windows: "Windows"
         }
     }
 }

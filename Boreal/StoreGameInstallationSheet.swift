@@ -34,14 +34,6 @@ struct StoreGameInstallationSheet: View {
         }
         .padding(28)
         .frame(width: 650)
-        .background(
-            LinearGradient(
-                colors: [Color(red: 0.09, green: 0.10, blue: 0.13), Color(red: 0.055, green: 0.06, blue: 0.08)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
-        .preferredColorScheme(.dark)
         .onChange(of: store.storeGameOperation(for: game)) { previous, current in
             if hasStartedInstallation, previous != nil, current == nil { dismiss() }
         }
@@ -55,7 +47,7 @@ struct StoreGameInstallationSheet: View {
         .font(.caption.weight(.medium))
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private func optionRow<Content: View>(title: String, symbol: String, @ViewBuilder content: () -> Content) -> some View {
@@ -95,7 +87,7 @@ struct StoreGameInstallationSheet: View {
                     ProgressView(value: fraction)
                         .progressViewStyle(BorealDownloadProgressStyle())
                 } else {
-                    ProgressView().progressViewStyle(.linear).tint(.blue)
+                    ProgressView().progressViewStyle(.linear)
                 }
                 HStack {
                     Text(progress.phase.detail)
@@ -127,13 +119,9 @@ struct StoreGameInstallationSheet: View {
                 }
                 .controlSize(.large)
 
-                Label("You can close Boreal. The installation will continue in the background.", systemImage: "lightbulb.fill")
+                Label("You can close Boreal. The installation will continue in the background.", systemImage: "info.circle")
                     .font(.callout)
-                    .foregroundStyle(.orange)
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(.orange.opacity(0.25)) }
+                    .foregroundStyle(.secondary)
             }
         } else if case .awaitingProvider(let message) = operation {
             statusContent(title: "Continue in \(game.provider.rawValue)", message: message, symbol: game.provider.symbol)
@@ -149,7 +137,7 @@ struct StoreGameInstallationSheet: View {
             ForEach(Array(phases.enumerated()), id: \.element) { index, phase in
                 HStack(spacing: 11) {
                     Image(systemName: index < currentIndex ? "checkmark.circle.fill" : (index == currentIndex ? "circle.dotted.circle.fill" : "circle.fill"))
-                        .foregroundStyle(index < currentIndex ? Color.green : (index == currentIndex ? Color.blue : Color.secondary.opacity(0.35)))
+                        .foregroundStyle(index < currentIndex ? Color.green : (index == currentIndex ? Color.accentColor : Color.secondary.opacity(0.35)))
                     Text(phaseStepTitle(phase))
                         .foregroundStyle(index <= currentIndex ? .primary : .secondary)
                     Spacer()
@@ -159,8 +147,7 @@ struct StoreGameInstallationSheet: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(.black.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(.white.opacity(0.10)) }
+        .borealSurface()
     }
 
     private func statusContent(title: String, message: String, symbol: String) -> some View {
@@ -174,7 +161,7 @@ struct StoreGameInstallationSheet: View {
             }
         }
         .padding(18)
-        .background(.black.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .borealSurface()
     }
 
     private func phaseStepTitle(_ phase: StoreGameOperationPhase) -> String {
@@ -278,7 +265,7 @@ struct StoreGameInstallationSheet: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 16, weight: .semibold))
                     .frame(width: 34, height: 34)
-                    .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
@@ -333,8 +320,7 @@ struct StoreGameInstallationSheet: View {
                 }
                 .padding(12)
             }
-            .background(.black.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(.white.opacity(0.10)) }
+            .borealSurface()
         }
     }
 
@@ -349,15 +335,14 @@ struct StoreGameInstallationSheet: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(.blue.opacity(0.35)) }
+        .borealSurface()
     }
 
     private var architectureCard: some View {
         VStack(alignment: .leading, spacing: 7) {
             Label("What will happen?", systemImage: "info.circle.fill")
                 .font(.headline)
-                .foregroundStyle(.blue)
+                .foregroundStyle(.secondary)
             Text(installationExplanation)
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -366,8 +351,7 @@ struct StoreGameInstallationSheet: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(.blue.opacity(0.35)) }
+        .borealSurface()
     }
 
     private var actionBar: some View {
@@ -456,7 +440,7 @@ struct StoreGameInstallationSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .borealSurface()
     }
 
     private func chooseDestination() {
