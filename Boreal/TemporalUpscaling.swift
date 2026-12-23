@@ -1668,12 +1668,12 @@ nonisolated struct ManagedTemporalComponentStore: @unchecked Sendable {
         } else {
             requiredFiles = supportedFiles
         }
-        guard !requiredFiles.isEmpty else { throw TemporalComponentError.invalidComponent("The component contains no supported runtime/configuration files.") }
         if id == .optiScaler, OptiScalerComponentManifestFactory.make(from: requiredFiles) == nil {
             throw TemporalComponentError.invalidComponent(
                 "The selected OptiScaler folder does not contain a compiled OptiScaler.dll or legacy nvngx.dll. Choose a release/build artifact, not the project source folder."
             )
         }
+        guard !requiredFiles.isEmpty else { throw TemporalComponentError.invalidComponent("The component contains no supported runtime/configuration files.") }
         let dllFiles = files.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "dll" }
         guard !dllFiles.isEmpty else {
             throw TemporalComponentError.invalidComponent("The component contains no Windows DLL.")
@@ -2173,9 +2173,8 @@ nonisolated enum TemporalComponentInjection {
                     throw TemporalInjectionError.componentUnavailable("The injection manifest maps multiple files to \(destinationName).")
                 }
                 let destination = root.appending(path: destinationName)
-                let sourceValues = try source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
                 if entry.data == nil {
-                    guard sourceValues.isRegularFile == true, sourceValues.isSymbolicLink != true else {
+                    guard try FileEntryKind.inspect(source) == .regularFile else {
                         throw TemporalInjectionError.componentUnavailable(relativeSource)
                     }
                 }
@@ -2186,15 +2185,15 @@ nonisolated enum TemporalComponentInjection {
                     }
                 }
 
-                let targetValues = try destination.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-                guard targetValues.isSymbolicLink != true else {
-                    throw TemporalInjectionError.gameFileIsSymlink(destination)
-                }
-                if fileManager.fileExists(atPath: destination.path),
-                   targetValues.isRegularFile != true {
+                let targetExists: Bool
+                switch try FileEntryKind.inspect(destination) {
+                case .missing: targetExists = false
+                case .regularFile: targetExists = true
+                case .symbolicLink: throw TemporalInjectionError.gameFileIsSymlink(destination)
+                case .directory, .other:
                     throw TemporalInjectionError.componentUnavailable("The injection destination is not a regular file: \(destinationName)")
                 }
-                if targetValues.isRegularFile == true, targetArchitecture != .unknown {
+                if targetExists, targetArchitecture != .unknown {
                     let architecture = WindowsPEInspection.inspect(destination).architecture
                     if architecture != .unknown, architecture != targetArchitecture {
                         throw TemporalInjectionError.wrongArchitecture(destination)
@@ -2210,7 +2209,7 @@ nonisolated enum TemporalComponentInjection {
                 let backupPath = backupRoot.appending(path: destinationName)
                 var originalSHA: String?
                 var originalPermissions: Int?
-                if targetValues.isRegularFile == true {
+                if targetExists {
                     try fileManager.createDirectory(at: backupPath.deletingLastPathComponent(), withIntermediateDirectories: true)
                     try fileManager.copyItem(at: destination, to: backupPath)
                     originalSHA = try RuntimeSecurity.sha256(of: destination)
@@ -2228,8 +2227,8 @@ nonisolated enum TemporalComponentInjection {
                 try replacementData.write(to: destination, options: .atomic)
                 replaced.append(ReplacedFileReceipt(
                     relativePath: destinationName,
-                    originalExisted: targetValues.isRegularFile == true,
-                    backupRelativePath: targetValues.isRegularFile == true
+                    originalExisted: targetExists,
+                    backupRelativePath: targetExists
                         ? "injections/\(receiptID.uuidString)/original/\(destinationName)"
                         : nil,
                     originalSHA256: originalSHA,
@@ -2288,8 +2287,7 @@ nonisolated enum TemporalComponentInjection {
                 throw TemporalInjectionError.receiptRootMismatch
             }
             let destination = root.appending(path: item.relativePath)
-            let targetValues = try destination.resourceValues(forKeys: [.isSymbolicLinkKey])
-            guard targetValues.isSymbolicLink != true else {
+            guard try FileEntryKind.inspect(destination) != .symbolicLink else {
                 throw TemporalInjectionError.gameFileIsSymlink(destination)
             }
             if let expected = item.replacementSHA256,
@@ -2359,17 +2357,16 @@ nonisolated enum TemporalComponentInjection {
         for (index, component) in components.dropLast().enumerated() {
             let name = String(component)
             current.append(path: name, directoryHint: .isDirectory)
-            let values = try current.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            if fileManager.fileExists(atPath: current.path) {
-                guard values.isSymbolicLink != true else {
-                    throw TemporalInjectionError.gameFileIsSymlink(current)
-                }
-                guard values.isDirectory == true else {
-                    throw TemporalInjectionError.componentUnavailable(
-                        "The injection destination parent is not a directory: \(current.lastPathComponent)"
-                    )
-                }
-            } else {
+            switch try FileEntryKind.inspect(current) {
+            case .directory:
+                continue
+            case .symbolicLink:
+                throw TemporalInjectionError.gameFileIsSymlink(current)
+            case .regularFile, .other:
+                throw TemporalInjectionError.componentUnavailable(
+                    "The injection destination parent is not a directory: \(current.lastPathComponent)"
+                )
+            case .missing:
                 try fileManager.createDirectory(at: current, withIntermediateDirectories: false)
                 createdDirectories.append(components.prefix(index + 1).map(String.init).joined(separator: "/"))
             }

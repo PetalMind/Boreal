@@ -764,7 +764,7 @@ actor DependencyAnalyzer {
                 let capabilityText = Set(capabilities).map(\.displayName).sorted().joined(separator: " + ")
                 reason = capabilityText.isEmpty
                     ? "Game media suggests optional \(dependency.displayName) support."
-                    : "Game media and (capabilityText) evidence suggest optional \(dependency.displayName) support."
+                    : "Game media and \(capabilityText) evidence suggest optional \(dependency.displayName) support."
             } else if confirmedImport {
                 reason = "\(dependency.displayName) is required by a Windows executable import."
             } else {

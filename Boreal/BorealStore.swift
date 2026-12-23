@@ -5954,8 +5954,8 @@ final class BorealStore {
         guard game.resolvedEntitlementState.isUsable else {
             presentedIssue = BorealIssue(
                 title: "Store account is disconnected",
-                stage: "The entitlement for (game.name) is not available.",
-                recovery: "Reconnect (game.provider.rawValue) before installing this game. Existing local files were kept.",
+                stage: "The entitlement for \(game.name) is not available.",
+                recovery: "Reconnect \(game.provider.rawValue) before installing this game. Existing local files were kept.",
                 technicalDetails: "\(game.provider.rawValue):\(game.externalID)"
             )
             return
@@ -7523,6 +7523,10 @@ final class BorealStore {
                       let runtime = try await runtime(for: environmentRecord) else {
                     throw InstallerServiceError.noRuntimeAvailable
                 }
+                // Mark the stop as requested before the session can end, so it
+                // is not reported as a failed launch or retried with another
+                // graphics backend.
+                requestedStops.insert(id)
                 if app.usesSharedSteamGameSession {
                     guard let session = activeSessions[id]
                         ?? recoveredSessionForSharedSteam(application: app, environment: managed) else {
@@ -7536,11 +7540,16 @@ final class BorealStore {
                 } else {
                     try await services.processRunner.forceQuitEnvironment(environment: managed, runtime: runtime)
                 }
-                requestedStops.remove(id)
                 unexpectedLauncherFailures.remove(id)
-                markEnvironmentEnded(appID: id, environmentSessionEnded: !app.usesSharedSteamGameSession)
+                // The session monitor may have finished the session already.
+                if requestedStops.contains(id) {
+                    markEnvironmentEnded(appID: id, environmentSessionEnded: !app.usesSharedSteamGameSession)
+                }
             }
-            catch { present(error, title: "The application couldn’t be force quit", stage: "Stopping the Windows environment") }
+            catch {
+                requestedStops.remove(id)
+                present(error, title: "The application couldn’t be force quit", stage: "Stopping the Windows environment")
+            }
         }
     }
 

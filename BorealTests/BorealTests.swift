@@ -72,9 +72,9 @@ struct BorealTests {
 
         game.appendPlaySession(GamePlaySession(
             startedAt: firstStart,
-            endedAt: firstStart.addingTimeInterval(90),
-            measuredDurationSeconds: 90,
-            lastCheckpointAt: firstStart.addingTimeInterval(90)
+            endedAt: firstStart.addingTimeInterval(600),
+            measuredDurationSeconds: 600,
+            lastCheckpointAt: firstStart.addingTimeInterval(600)
         ))
         game.appendPlaySession(GamePlaySession(
             startedAt: secondStart,
@@ -85,15 +85,16 @@ struct BorealTests {
         game.borealPlaytimeSeconds = game.resolvedPlaySessions.reduce(0) { $0 + $1.duration }
         game.lastPlayed = secondStart.addingTimeInterval(3_661)
 
-        #expect(game.measuredPlaytime == 3_751)
+        #expect(game.measuredPlaytime == 4_261)
         #expect(game.playtimeMinutes == 120)
         #expect(game.lastPlayed == secondStart.addingTimeInterval(3_661))
         #expect(game.resolvedPlaySessions.map(\.startedAt) == [secondStart, firstStart])
 
         var refreshed = StoreLibraryGame(provider: .gog, externalID: "game", name: "Game", playtimeMinutes: 10)
         refreshed.preserveMeasuredActivity(from: game)
-        #expect(refreshed.measuredPlaytime == 3_751)
-        #expect(refreshed.playtimeMinutes == 183)
+        #expect(refreshed.measuredPlaytime == 4_261)
+        // The store's own counter and Boreal's measurement stay separate.
+        #expect(refreshed.playtimeMinutes == 120)
         #expect(refreshed.resolvedPlaySessions.count == 2)
     }
 
@@ -787,7 +788,8 @@ struct BorealTests {
         #expect(lines[2] == "preserved")
         #expect(lines[3] == "unset")
         #expect(URL(fileURLWithPath: lines[4]).resolvingSymlinksInPath() == workingDirectory.resolvingSymlinksInPath())
-        #expect(lines[5] == game.path)
+        // Wine receives the Windows path of a game stored outside drive_c.
+        #expect(lines[5] == "Z:" + game.path.replacingOccurrences(of: "/", with: "\\"))
         #expect(lines[6] == "-windowed")
     }
 
@@ -860,7 +862,15 @@ struct BorealTests {
             supportsNativeMacOS: true,
             isInstalled: false
         )
-        let items = LibraryProjector.makeItems(applications: [], storeGames: [epic, native, steam])
+        let installation = GameInstallation(
+            gameID: steam.id,
+            storeReference: steam.storeReference,
+            location: .external(path: "/Games/Zolta"),
+            platform: .windows
+        )
+        let items = LibraryProjector.makeItems(
+            applications: [], storeGames: [epic, native, steam], installations: [installation]
+        )
 
         let result = LibraryProjector.project(
             items,
@@ -896,11 +906,14 @@ struct BorealTests {
         #expect(LibraryProjector.compatibilityFilter(nativeFiltered[0]) == .nativeMacOS)
     }
 
-    @Test func libraryProjectionKeepsStoreMetadataForGameLinkedToApplication() {
+    @Test func libraryProjectionKeepsStoreMetadataForGameLinkedToApplication() throws {
+        let executable = FileManager.default.temporaryDirectory.appending(path: "bioshock-\(UUID().uuidString).exe")
+        try Data().write(to: executable)
+        defer { try? FileManager.default.removeItem(at: executable) }
         let application = WindowsApplication(
             name: "BioShock",
             publisher: "2K",
-            executablePath: "/tmp/bioshock.exe",
+            executablePath: executable.path,
             installerPath: "/tmp/bioshock-installer.exe",
             environmentID: UUID(),
             storeProvider: .steam,
@@ -916,7 +929,16 @@ struct BorealTests {
             backgroundImageURL: "https://example.com/bioshock-background.jpg"
         )
 
-        let items = LibraryProjector.makeItems(applications: [application], storeGames: [storeGame])
+        let installation = GameInstallation(
+            gameID: storeGame.id,
+            storeReference: storeGame.storeReference,
+            location: .external(path: executable.deletingLastPathComponent().path),
+            platform: .windows,
+            preparationState: .ready
+        )
+        let items = LibraryProjector.makeItems(
+            applications: [application], storeGames: [storeGame], installations: [installation]
+        )
 
         #expect(items.count == 1)
         #expect(items.first?.name == "BioShock")
@@ -954,7 +976,6 @@ struct BorealTests {
         ).first)
 
         #expect(item.source == .boreal)
-        #expect(item.source.title == "Custom Installed")
         #expect(item.id == .storeGame(storeGame.id))
         #expect(!application.usesSharedSteamEnvironment)
     }

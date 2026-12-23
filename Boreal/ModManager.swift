@@ -1106,29 +1106,10 @@ nonisolated struct ModManager: Sendable {
         }
     }
 
-    private func sevenZipTool() -> URL? {
-        ["/opt/homebrew/bin/7z", "/opt/homebrew/bin/7zz", "/usr/local/bin/7z", "/usr/local/bin/7zz", "/usr/bin/7z"]
-            .map(URL.init(fileURLWithPath:))
-            .first { FileManager.default.isExecutableFile(atPath: $0.path) }
-    }
+    private func sevenZipTool() -> URL? { ArchiveTool.sevenZip() }
 
     private func run(_ executable: URL, arguments: [String]) throws -> String {
-        let process = Process()
-        let pipe = Pipe()
-        process.executableURL = executable
-        process.arguments = arguments
-        process.environment = ProcessInfo.processInfo.environment
-        process.standardOutput = pipe
-        process.standardError = pipe
-        do { try process.run() } catch { throw ModManagerError.archiveToolFailed(error.localizedDescription) }
-        // Drain output while the tool runs: archive listings can fill the pipe
-        // and block the child before it can exit.
-        let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else {
-            throw ModManagerError.archiveToolFailed(output.trimmingCharacters(in: .whitespacesAndNewlines))
-        }
-        return output
+        try ArchiveTool.run(executable, arguments: arguments)
     }
 
     private func reconcilePlugins(_ plugins: [BethesdaPlugin], with mods: [InstalledMod]) -> [BethesdaPlugin] {

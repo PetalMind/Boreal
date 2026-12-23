@@ -76,17 +76,17 @@ struct P0SessionRecoveryTests {
             storeProvider: .gog,
             storeExternalID: "recovery-game"
         )
-        let sessionStart = Date().addingTimeInterval(-120)
+        let sessionStart = Date().addingTimeInterval(-600)
         let game = StoreLibraryGame(
             provider: .gog,
             externalID: "recovery-game",
             name: "Recovery App",
-            borealPlaytimeSeconds: 30,
+            borealPlaytimeSeconds: 330,
             playSessions: [GamePlaySession(
                 startedAt: sessionStart,
                 endedAt: nil,
-                measuredDurationSeconds: 30,
-                lastCheckpointAt: sessionStart.addingTimeInterval(30)
+                measuredDurationSeconds: 330,
+                lastCheckpointAt: sessionStart.addingTimeInterval(330)
             )]
         )
         try FileManager.default.createDirectory(at: managed.prefixURL, withIntermediateDirectories: true)
@@ -120,7 +120,7 @@ struct P0SessionRecoveryTests {
         let recoveredGame = try #require(store.storeGames.first)
         #expect(recoveredGame.activePlaySession == nil)
         #expect(recoveredGame.completedPlaySessions.count == 1)
-        #expect(recoveredGame.measuredPlaytime >= 30)
+        #expect(recoveredGame.measuredPlaytime >= 330)
     }
 
     @MainActor
@@ -262,7 +262,7 @@ private struct TestPersistedState: Codable {
     var storeDownloads: [String: StoreDownloadRecord]? = nil
 }
 
-private enum TestRuntime {
+enum TestRuntime {
     static func make(root: URL) -> InstalledRuntime {
         InstalledRuntime(
             id: "recovery-runtime",

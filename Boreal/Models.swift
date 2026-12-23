@@ -1607,8 +1607,13 @@ nonisolated enum GameStorage {
     }
 
     static func availableCapacity(at directory: URL) -> Int64? {
-        let values = try? directory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        return values?.volumeAvailableCapacityForImportantUsage
+        let values = try? directory.resourceValues(forKeys: [
+            .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey,
+        ])
+        if let important = values?.volumeAvailableCapacityForImportantUsage, important > 0 { return important }
+        // Volumes that cannot purge content, such as many external disks,
+        // report no "important usage" capacity.
+        return values?.volumeAvailableCapacity.map(Int64.init)
     }
 }
 

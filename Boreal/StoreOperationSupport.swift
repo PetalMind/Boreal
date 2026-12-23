@@ -23,25 +23,37 @@ nonisolated enum StoreDownloadConcurrency {
 /// services can keep their diagnostics useful without allowing an auth code,
 /// bearer token, or secret to reach progress state or persisted download logs.
 nonisolated enum SecretRedactor {
-    private static let keyValuePattern = #"(?i)(authorization|authorization_code|auth_code|access_token|refresh_token|client_secret|exchange_token|sid|code)(\s*[:=]\s*)(\"[^\"]*\"|'[^']*'|[^\s,;}]+)"#
-    private static let bearerPattern = #"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]+"#
-    private static let queryPattern = #"(?i)([?&](?:code|access_token|refresh_token|client_secret)=)[^&#\s]+"#
+    private static let placeholder = "<redacted>"
+    /// Names that always carry a credential, whatever their value looks like.
+    private static let secretNames = "(?:authorization_?code|auth_code|access_token|refresh_token|id_token|client_secret|exchange_(?:token|code)|session_ticket|password)"
 
-    static func redact(_ value: String) -> String {
-        var result = value
-        result = replacing(result, pattern: keyValuePattern, template: "$1$2<redacted>")
-        result = replacing(result, pattern: bearerPattern, template: "$1<redacted>")
-        result = replacing(result, pattern: queryPattern, template: "$1<redacted>")
-        return result
+    private static let rules: [(expression: NSRegularExpression, template: String)] = [
+        // Authorization: Bearer <token>
+        (#"(?i)(\bauthorization["']?\s*[:=]\s*["']?)(?!["'])(?:(?:bearer|basic|digest|token)\s+)?[^\s"',;}]+"#, "$1\(placeholder)"),
+        (#"(?i)(\bbearer\s+)[A-Za-z0-9._~+/=-]+"#, "$1\(placeholder)"),
+        // JSON and Python dictionaries: "access_token": "…"
+        ("(?i)(\(secretNames)[\"']?\\s*[:=]\\s*)\"(?:[^\"\\\\]|\\\\.)*\"", "$1\"\(placeholder)\""),
+        ("(?i)(\(secretNames)[\"']?\\s*[:=]\\s*)'(?:[^'\\\\]|\\\\.)*'", "$1'\(placeholder)'"),
+        // key=value, headers and query strings
+        ("(?i)(\(secretNames)\\s*[:=]\\s*)[^\\s\"',;}&]+", "$1\(placeholder)"),
+        (#"(?i)([?&](?:code|sid)=)[^&#\s"']+"#, "$1\(placeholder)"),
+        // `code` and `sid` are also ordinary words ("exit code: 5"), so outside
+        // of a URL only a value that looks like a token is a secret.
+        (#"(?i)(\b(?:code|sid)["']?\s*[:=]\s*["']?)[A-Za-z0-9._~+/=-]{16,}"#, "$1\(placeholder)"),
+        // Command-line flags: --code <value>
+        (#"(?i)(--(?:code|sid|token|password|access-token|refresh-token|client-secret)(?:\s+|=))(?:"[^"]*"|'[^']*'|[^\s"']+)"#, "$1\(placeholder)"),
+    ].compactMap { pattern, template in
+        (try? NSRegularExpression(pattern: pattern)).map { ($0, template) }
     }
 
-    private static func replacing(_ value: String, pattern: String, template: String) -> String {
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return value }
-        return regex.stringByReplacingMatches(
-            in: value,
-            range: NSRange(value.startIndex..., in: value),
-            withTemplate: template
-        )
+    static func redact(_ value: String) -> String {
+        rules.reduce(value) { result, rule in
+            rule.expression.stringByReplacingMatches(
+                in: result,
+                range: NSRange(result.startIndex..., in: result),
+                withTemplate: rule.template
+            )
+        }
     }
 }
 
@@ -360,33 +372,32 @@ nonisolated enum StoreProgressParser {
 /// can disappear simply because `%` arrived in the next callback.
 nonisolated final class StoreProgressAccumulator: @unchecked Sendable {
     private let lock = NSLock()
-    private var pending = ""
+    /// Raw bytes after the last complete line. Decoding only whole lines keeps
+    /// a multi-byte character intact when a chunk ends in the middle of it.
+    private var pending = Data()
     private var latest: StoreGameOperationProgress?
     private let provider: String
+    private static let pendingLimit = 64 * 1_024
 
     init(provider: String) {
         self.provider = provider
     }
 
     func update(from data: Data) -> StoreGameOperationProgress? {
-        guard let text = String(data: data, encoding: .utf8), !text.isEmpty else { return nil }
         lock.lock()
-        let combined = pending + text
-        let hasTrailingNewline = combined.last?.isNewline == true
-        let lines = combined.split(omittingEmptySubsequences: true, whereSeparator: \.isNewline).map(String.init)
-        let completeLines = hasTrailingNewline ? lines : Array(lines.dropLast())
-        pending = hasTrailingNewline ? "" : (lines.last ?? combined)
-        guard !completeLines.isEmpty,
-              let update = StoreProgressParser.update(
-                from: Data(completeLines.joined(separator: "\n").utf8),
-                provider: provider
-              ) else {
-            lock.unlock()
+        defer { lock.unlock() }
+        pending.append(data)
+        guard let lineEnd = pending.lastIndex(where: { $0 == 0x0A || $0 == 0x0D }) else {
+            // Never let a helper that prints no line breaks grow this buffer.
+            if pending.count > Self.pendingLimit { pending = Data(pending.suffix(Self.pendingLimit)) }
+            return nil
+        }
+        let completeLines = String(decoding: pending[...lineEnd], as: UTF8.self)
+        pending = Data(pending[pending.index(after: lineEnd)...])
+        guard let update = StoreProgressParser.update(from: Data(completeLines.utf8), provider: provider) else {
             return nil
         }
         latest = StoreProgressParser.merging(latest, update, provider: provider)
-        let result = latest
-        lock.unlock()
-        return result
+        return latest
     }
 }

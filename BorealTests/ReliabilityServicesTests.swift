@@ -39,8 +39,8 @@ struct ReliabilityServicesTests {
         try syntheticPEWithImports().write(to: executable)
 
         let results = await DependencyAnalyzer().analyze(executable: executable)
-        #expect(results.contains { $0.dependency == .vc2015To2022 && $0.confidence == .high })
-        #expect(results.contains { $0.dependency == .xinput && $0.confidence == .high })
+        #expect(results.contains { $0.dependency == .vc2015To2022 && $0.confidence == .verified })
+        #expect(results.contains { $0.dependency == .xinput && $0.confidence == .verified })
     }
 
     @Test func dependencyAnalyzerRecommendsWindowsMediaForMediaAssetsButIgnoresBink() async throws {
@@ -55,10 +55,10 @@ struct ReliabilityServicesTests {
         try Data("bink asset".utf8).write(to: bink)
         try Data("bink2 asset".utf8).write(to: bink2)
 
-        let results = await DependencyAnalyzer().analyze(relatedFiles: [wmv, bink, bink2])
+        let results = await DependencyAnalyzer().analyze(executable: nil, relatedFiles: [wmv, bink, bink2])
         let media = results.first { $0.dependency == .windowsMediaCompatibility }
         #expect(media?.recommendation == .recommended)
-        #expect(media?.evidence.contains { $0.library == "wmv" })
+        #expect(media?.evidence.contains { $0.library == "wmv" } == true)
         #expect(media?.evidence.contains { $0.library == "bik" } == false)
         #expect(media?.evidence.contains { $0.library == "bk2" } == false)
         #expect(results.contains { $0.dependency == .windowsMediaCompatibility })
@@ -72,7 +72,7 @@ struct ReliabilityServicesTests {
         try FileManager.default.createDirectory(at: mp4.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("mp4 asset without imports".utf8).write(to: mp4)
 
-        let results = await DependencyAnalyzer().analyze(relatedFiles: [mp4])
+        let results = await DependencyAnalyzer().analyze(executable: nil, relatedFiles: [mp4])
         #expect(results.contains { $0.dependency == .windowsMediaCompatibility } == false)
     }
 
@@ -86,7 +86,7 @@ struct ReliabilityServicesTests {
         try Data("quartz.dll".utf8).write(to: relatedPE)
         try Data("avi asset".utf8).write(to: avi)
 
-        let media = await DependencyAnalyzer().analyze(relatedFiles: [relatedPE, avi]).first { $0.dependency == .windowsMediaCompatibility }
+        let media = await DependencyAnalyzer().analyze(executable: nil, relatedFiles: [relatedPE, avi]).first { $0.dependency == .windowsMediaCompatibility }
         #expect(media?.recommendation == .recommended)
         #expect(media?.confidence == .medium)
         #expect(media?.mediaCapabilities.contains(.directShow) == true)

@@ -27,8 +27,8 @@ struct ArchitectureBoundaryTests {
             location: .external(path: existingRoot.path),
             platform: .windows,
             executables: [executable],
-            selectedExecutableID: executable.id,
-            state: .installed
+            state: .installed,
+            selectedExecutableID: executable.id
         )
 
         #expect(InstallationStateResolver.resolve(executableInstallation, layout: layout).state == .missing)

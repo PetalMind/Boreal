@@ -34,7 +34,7 @@ struct SteamWindowsServiceTests {
             logsURL: root.appending(path: "Logs"),
             state: .ready
         )
-        #expect(SteamWindowsService.installedGameDirectory(appID: "606880", in: environment) == game)
+        #expect(SteamWindowsService.installedGameDirectory(appID: "606880", in: environment)?.path == game.path)
         #expect(SteamWindowsService.installedGameDirectory(appID: "not-an-app", in: environment) == nil)
     }
 }

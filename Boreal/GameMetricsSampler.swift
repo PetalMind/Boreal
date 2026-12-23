@@ -93,8 +93,10 @@ actor WineFPSMetricsProvider: FrameMetricsProviding {
         guard let end = try? handle.seekToEnd() else { return latest }
         let tailSize: UInt64 = 4 * 1_024 * 1_024
         try? handle.seek(toOffset: end > tailSize ? end - tailSize : 0)
-        guard let data = try? handle.readToEnd(),
-              let text = String(data: data, encoding: .utf8) else { return latest }
+        guard let data = try? handle.readToEnd() else { return latest }
+        // The tail can start inside a multi-byte character, and games may log
+        // text in a legacy code page. Neither may hide the measurements.
+        let text = String(decoding: data, as: UTF8.self)
 
         // D3DMetal writes its HUD records to the same stderr stream as Wine.
         // Prefer the measured present intervals when the separate unified-log
@@ -143,7 +145,7 @@ actor MetalHUDMetricsProvider: FrameMetricsProviding {
     )
     private var process: Process?
     private var outputPipe: Pipe?
-    private var buffer = ""
+    private var buffer = Data()
     private var latest: FrameMetricsReading
 
     init() {
@@ -172,7 +174,7 @@ actor MetalHUDMetricsProvider: FrameMetricsProviding {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/log")
         process.arguments = ["stream", "--style", "compact", "--info", "--predicate", "subsystem == \"com.apple.metal.hud\""]
         process.standardOutput = output
-        process.standardError = Pipe()
+        process.standardError = FileHandle.nullDevice
         output.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
             guard !data.isEmpty else { return }
@@ -188,14 +190,13 @@ actor MetalHUDMetricsProvider: FrameMetricsProviding {
     }
 
     private func consume(_ data: Data) {
-        guard let chunk = String(data: data, encoding: .utf8) else { return }
-        buffer.append(chunk)
-        let lines = buffer.split(separator: "\n", omittingEmptySubsequences: false)
-        buffer = String(lines.last ?? "")
-        for line in lines.dropLast() {
-            if let reading = Self.reading(in: String(line)) { latest = reading }
+        buffer.append(data)
+        if let lineEnd = buffer.lastIndex(of: 0x0A) {
+            let lines = String(decoding: buffer[..<lineEnd], as: UTF8.self)
+            buffer = Data(buffer[buffer.index(after: lineEnd)...])
+            if let reading = Self.latestReading(in: lines) { latest = reading }
         }
-        if buffer.count > 16_384 { buffer = String(buffer.suffix(16_384)) }
+        if buffer.count > 16_384 { buffer = Data(buffer.suffix(16_384)) }
     }
 
     private func terminated() { process = nil; outputPipe = nil }

@@ -465,16 +465,21 @@ nonisolated enum GameLaunchCompatibility {
         let originalRoot = managedRoot.appending(path: "original", directoryHint: .isDirectory)
         try fileManager.createDirectory(at: originalRoot, withIntermediateDirectories: true)
         var originalFiles: [String] = []
+        // Only files Boreal has started to replace may be touched on failure.
+        var replacedFiles: [String] = []
         do {
             for name in dlssUnlockerFiles {
                 let destination = target.appending(path: name)
-                let values = try destination.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-                guard values.isSymbolicLink != true else {
-                    throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed("The target file \(name) is a symbolic link.")
-                }
-                if values.isRegularFile == true {
+                switch try FileEntryKind.inspect(destination) {
+                case .missing:
+                    continue
+                case .regularFile:
                     try fileManager.copyItem(at: destination, to: originalRoot.appending(path: name))
                     originalFiles.append(name)
+                case .symbolicLink:
+                    throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed("The target file \(name) is a symbolic link.")
+                case .directory, .other:
+                    throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed("The target \(name) is not a regular file.")
                 }
             }
             let backup = DLSSUnlockerManifest(
@@ -490,12 +495,14 @@ nonisolated enum GameLaunchCompatibility {
 
             for name in dlssUnlockerFiles {
                 let data = try Data(contentsOf: sourceFiles[name]!)
+                replacedFiles.append(name)
                 try data.write(to: target.appending(path: name), options: .atomic)
             }
             try await importRegistry(sourceFiles["EnableSignatureOverride.reg"]!)
             try makeEncoder().encode(backup).write(to: manifestURL, options: .atomic)
         } catch {
             try restoreOriginalFiles(
+                replacedFiles,
                 target: target,
                 originalRoot: originalRoot,
                 originalFiles: originalFiles,
@@ -526,6 +533,7 @@ nonisolated enum GameLaunchCompatibility {
         try await importRegistry(disableRegistry)
         let originalRoot = managedRoot.appending(path: "original", directoryHint: .isDirectory)
         try restoreOriginalFiles(
+            dlssUnlockerFiles,
             target: target,
             originalRoot: originalRoot,
             originalFiles: manifest.originalFiles,
@@ -535,14 +543,18 @@ nonisolated enum GameLaunchCompatibility {
     }
 
     private static func restoreOriginalFiles(
+        _ names: [String],
         target: URL,
         originalRoot: URL,
         originalFiles: [String],
         fileManager: FileManager
     ) throws {
-        for name in dlssUnlockerFiles {
+        for name in names {
             let destination = target.appending(path: name)
-            if originalFiles.contains(name), fileManager.isReadableFile(atPath: originalRoot.appending(path: name).path) {
+            if originalFiles.contains(name) {
+                guard fileManager.isReadableFile(atPath: originalRoot.appending(path: name).path) else {
+                    throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed("The backup of the original \(name) is unavailable.")
+                }
                 let data = try Data(contentsOf: originalRoot.appending(path: name))
                 try data.write(to: destination, options: .atomic)
             } else {
@@ -557,26 +569,11 @@ nonisolated enum GameLaunchCompatibility {
         guard FileManager.default.isExecutableFile(atPath: executable.path) else {
             throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed("Required system tool is missing: \(executable.path)")
         }
-        let process = Process()
-        let pipe = Pipe()
-        process.executableURL = executable
-        process.arguments = arguments
-        process.environment = ProcessInfo.processInfo.environment
-        process.standardOutput = pipe
-        process.standardError = pipe
-        return try await withCheckedThrowingContinuation { continuation in
-            process.terminationHandler = { process in
-                let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                continuation.resume(returning: ToolResult(
-                    exitCode: process.terminationStatus,
-                    output: String(decoding: data, as: UTF8.self)
-                ))
-            }
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(throwing: GameLaunchCompatibilityError.dlssUnlockerOperationFailed(error.localizedDescription))
-            }
+        do {
+            let output = try await ToolProcess.runDetached(executable, arguments: arguments)
+            return ToolResult(exitCode: output.exitCode, output: output.text)
+        } catch {
+            throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed(error.localizedDescription)
         }
     }
 

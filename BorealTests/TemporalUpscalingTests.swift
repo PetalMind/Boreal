@@ -63,7 +63,9 @@ struct TemporalUpscalingTests {
                 requiredEnvironmentVariables: ["D3DM_ENABLE_METALFX"],
                 requiredDLLs: ["nvngx-on-metalfx.dll", "nvapi64.dll"],
                 evidence: []
-            )
+            ),
+            dlsstweaks: nil,
+            optiScaler: nil
         )
 
         #expect(plan.requested.mode == .metalFXBridge)
@@ -86,8 +88,8 @@ struct TemporalUpscalingTests {
             fullscreenFSR: true,
             fullscreenFSRCapabilities: FullscreenFSRCapabilities(
                 available: true,
-                confidence: .detected,
-                source: .payloadInspection
+                source: .payloadInspection,
+                confidence: .detected
             )
         )
 
@@ -161,7 +163,10 @@ struct TemporalUpscalingTests {
         let root = try temporaryDirectory("temporal-opti-source")
         defer { try? FileManager.default.removeItem(at: root) }
         let source = root.appending(path: "OptiScaler-master", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: source.appending(path: "OptiScaler/shaders/shader_tools", directoryHint: .isDirectory),
+            withIntermediateDirectories: true
+        )
         try makePE(architecture: .x86_64).write(to: source.appending(path: "OptiScaler/shaders/shader_tools/dxcompiler.dll"))
         try Data("source configuration".utf8).write(to: source.appending(path: "OptiScaler.ini"))
 
@@ -209,8 +214,8 @@ struct TemporalUpscalingTests {
 
         let backup = try await manager.backupOriginal(in: game, applicationID: applicationID)
         #expect(backup.source == .gameOriginal)
-        let managed = try await manager.installManagedVersion(reference, in: game, applicationID: applicationID)
-        #expect(managed.source == .borealManaged)
+        let installed = try await manager.installManagedVersion(reference, in: game, applicationID: applicationID)
+        #expect(installed.source == .borealManaged)
         #expect(try await manager.validate(in: game))
         #expect(try Data(contentsOf: game.appending(path: "nvngx_dlss.dll")) == managed)
 

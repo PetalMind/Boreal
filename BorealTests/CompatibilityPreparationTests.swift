@@ -211,23 +211,7 @@ struct CompatibilityPreparationTests {
         architecture: WindowsExecutableArchitecture,
         imports: [String] = []
     ) throws {
-        var data = Data(repeating: 0, count: 320)
-        data[0] = 0x4D
-        data[1] = 0x5A
-        data[60] = 64
-        data[64] = 0x50
-        data[65] = 0x45
-        data[66] = 0
-        data[67] = 0
-        data[88] = 0x0B
-        data[89] = architecture == .x86 ? 0x01 : 0x02
-        data[156] = 0x02
-        var offset = 170
-        for value in imports {
-            for byte in value.utf8 where offset < data.count { data[offset] = byte; offset += 1 }
-            if offset < data.count { data[offset] = 0; offset += 1 }
-        }
-        try data.write(to: url, options: .atomic)
+        try PEFixture.data(architecture: architecture, imports: imports).write(to: url, options: .atomic)
     }
 
     private func makeRuntime(

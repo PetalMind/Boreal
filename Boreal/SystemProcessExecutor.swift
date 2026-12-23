@@ -22,7 +22,11 @@ actor SystemProcessExecutor: ProcessExecuting {
         }
     }
 
+    private static let retainedResultLimit = 256
     private var records: [UUID: Record] = [:]
+    /// Finished executions, oldest first. Results stay queryable for a while,
+    /// but must not accumulate for the lifetime of the app.
+    private var finishedRecordIDs: [UUID] = []
 
     func launch(_ request: ProcessLaunchRequest) async throws -> ProcessLaunchReceipt {
         guard FileManager.default.isExecutableFile(atPath: request.executable.path) else {
@@ -39,11 +43,12 @@ actor SystemProcessExecutor: ProcessExecuting {
         process.currentDirectoryURL = request.currentDirectory
         process.standardOutput = stdout
         process.standardError = stderr
-        if let standardInput = request.standardInput {
-            let input = Pipe()
-            process.standardInput = input
-            input.fileHandleForWriting.write(standardInput)
-            try? input.fileHandleForWriting.close()
+        let input = request.standardInput.map { (pipe: Pipe(), data: $0) }
+        if let input {
+            process.standardInput = input.pipe
+            // A tool may exit before reading everything. Report that as a
+            // failed write instead of terminating Boreal with SIGPIPE.
+            _ = fcntl(input.pipe.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
         }
         let id = UUID()
         let startedAt = Date()
@@ -54,6 +59,15 @@ actor SystemProcessExecutor: ProcessExecuting {
         }
         do {
             try process.run()
+            if let input {
+                // Written after launch and off the actor: a payload larger than
+                // the pipe buffer blocks until the tool consumes it.
+                let writer = input.pipe.fileHandleForWriting
+                Task.detached {
+                    try? writer.write(contentsOf: input.data)
+                    try? writer.close()
+                }
+            }
             return ProcessLaunchReceipt(id: id, pid: process.processIdentifier, startedAt: startedAt, stdoutLog: request.stdoutLog, stderrLog: request.stderrLog)
         } catch {
             records[id] = nil
@@ -102,6 +116,10 @@ actor SystemProcessExecutor: ProcessExecuting {
         let waiters = record.waiters
         record.waiters.removeAll()
         waiters.forEach { $0.resume(returning: result) }
+        finishedRecordIDs.append(id)
+        if finishedRecordIDs.count > Self.retainedResultLimit {
+            records[finishedRecordIDs.removeFirst()] = nil
+        }
     }
 
     private func prepareLog(_ url: URL) throws {

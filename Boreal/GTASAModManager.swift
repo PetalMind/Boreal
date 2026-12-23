@@ -799,27 +799,10 @@ extension GTASAModManager {
         }
     }
 
-    func sevenZipTool() -> URL? {
-        ["/opt/homebrew/bin/7z", "/opt/homebrew/bin/7zz", "/usr/local/bin/7z", "/usr/local/bin/7zz", "/usr/bin/7z"]
-            .map(URL.init(fileURLWithPath:))
-            .first { FileManager.default.isExecutableFile(atPath: $0.path) }
-    }
+    func sevenZipTool() -> URL? { ArchiveTool.sevenZip() }
 
     func run(_ executable: URL, arguments: [String]) throws -> String {
-        let process = Process()
-        let pipe = Pipe()
-        process.executableURL = executable
-        process.arguments = arguments
-        process.environment = ProcessInfo.processInfo.environment
-        process.standardOutput = pipe
-        process.standardError = pipe
-        do { try process.run() } catch { throw ModManagerError.archiveToolFailed(error.localizedDescription) }
-        process.waitUntilExit()
-        let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        guard process.terminationStatus == 0 else {
-            throw ModManagerError.archiveToolFailed(output.trimmingCharacters(in: .whitespacesAndNewlines))
-        }
-        return output
+        try ArchiveTool.run(executable, arguments: arguments)
     }
 
     func scanManifests(in gameDirectory: URL) -> [InstalledMod] {

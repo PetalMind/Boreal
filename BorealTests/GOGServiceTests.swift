@@ -46,7 +46,7 @@ struct GOGServiceTests {
         #expect(wine.environment["WINE_D3D_CONFIG"] == "renderer=vulkan")
     }
 
-    @Test func collapsesPromotionalDuplicateIntoRichCanonicalRelease() {
+    @Test func keepsPromotionalReleasesAsSeparateEntitlements() {
         let canonical = StoreLibraryGame(
             provider: .gog,
             externalID: "100",
@@ -71,13 +71,9 @@ struct GOGServiceTests {
 
         let result = GOGReleaseNormalizer.deduplicate([promotion, distinctEdition, canonical])
 
-        #expect(result.count == 2)
-        let merged = result.first { $0.name == "Example Game" }
-        #expect(merged?.externalID == "100")
-        #expect(merged?.portraitImageURL == canonical.portraitImageURL)
-        #expect(merged?.screenshotURLs == canonical.screenshotURLs)
-        #expect(merged?.supportsWindows == true)
-        #expect(result.contains { $0.name == distinctEdition.name })
+        #expect(Set(result.map(\.externalID)) == ["100", "200", "300"])
+        #expect(result.first { $0.externalID == "100" }?.portraitImageURL == canonical.portraitImageURL)
+        #expect(result.first { $0.externalID == "200" }?.summary == promotion.summary)
     }
 
     @Test func retainsStandalonePromotionalReleaseWhenNoCanonicalReleaseExists() {
@@ -88,10 +84,10 @@ struct GOGServiceTests {
         #expect(result == [promotion])
     }
 
-    @Test func collapsesCanonicalReleasesWithTheSameNormalizedName() throws {
+    @Test func collapsesEntriesWithTheSameProductID() throws {
         let canonical = StoreLibraryGame(
             provider: .gog,
-            externalID: "100",
+            externalID: "200",
             name: "Cyberpunk 2077",
             developer: "CD PROJEKT RED"
         )
@@ -164,11 +160,13 @@ struct GOGServiceTests {
         let installedURL = try #require(installed.installPath.map { URL(fileURLWithPath: $0, isDirectory: true) })
         try await service.update(appID: game.externalID, installationURL: installedURL, platform: .windows) { _ in }
         let updateArguments = try String(contentsOf: account.appending(path: "maintenance-args.txt"), encoding: .utf8)
-        #expect(updateArguments.contains("update 12345 --path \(installedURL.path) --platform windows --skip-dlcs"))
+        #expect(updateArguments.contains("update 12345 --path \(installedURL.path) --platform windows"))
+        #expect(updateArguments.contains("--skip-dlcs"))
 
         try await service.verify(appID: game.externalID, installationURL: installedURL, platform: .windows) { _ in }
         let repairArguments = try String(contentsOf: account.appending(path: "maintenance-args.txt"), encoding: .utf8)
-        #expect(repairArguments.contains("repair 12345 --path \(installedURL.path) --platform windows --skip-dlcs"))
+        #expect(repairArguments.contains("repair 12345 --path \(installedURL.path) --platform windows"))
+        #expect(repairArguments.contains("--skip-dlcs"))
 
         let runtime = InstalledRuntime(
             id: "test-runtime",

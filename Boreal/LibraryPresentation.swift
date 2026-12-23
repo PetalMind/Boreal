@@ -418,8 +418,16 @@ nonisolated enum LibraryProjector {
         }
     }
 
+    private static let baseLetters: [Character: String] = [
+        "ł": "l", "Ł": "l", "ø": "o", "Ø": "o", "đ": "d", "Đ": "d", "ħ": "h", "Ħ": "h",
+        "ı": "i", "æ": "ae", "Æ": "ae", "œ": "oe", "Œ": "oe", "ß": "ss", "þ": "th", "Þ": "th", "ð": "d", "Ð": "d"
+    ]
+
     private static func normalized(_ value: String) -> String {
-        value.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: .current)
+        // Folding removes combining marks only. Letters such as "ł" have no
+        // decomposed form, so "zolta" would never find "Żółta".
+        String(value.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: .current)
+            .flatMap { baseLetters[$0] ?? String($0) })
             .lowercased()
             .replacingOccurrences(of: "ł", with: "l")
             .split(whereSeparator: \.isWhitespace)

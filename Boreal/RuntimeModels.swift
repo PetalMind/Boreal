@@ -818,6 +818,42 @@ nonisolated struct RuntimeDependencyStatus: Identifiable, Codable, Sendable, Has
     var recommendation: RuntimeDependencyRecommendation = .optional
 }
 
+/// Finds ASCII names in binary data in one pass, ignoring case.
+nonisolated enum ASCIIPatternScanner {
+    /// `patterns` must be lowercase.
+    static func matches(of patterns: [String], in data: Data) -> Set<String> {
+        var candidates = [[(name: String, bytes: [UInt8])]](repeating: [], count: 256)
+        for pattern in Set(patterns) {
+            let bytes = Array(pattern.utf8)
+            guard let first = bytes.first else { continue }
+            candidates[Int(first)].append((pattern, bytes))
+        }
+        var remaining = Set(patterns).count
+        var found: Set<String> = []
+        data.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) in
+            for start in 0..<buffer.count {
+                let first = lowercased(buffer[start])
+                guard !candidates[Int(first)].isEmpty else { continue }
+                let matched = candidates[Int(first)].filter { candidate in
+                    start + candidate.bytes.count <= buffer.count
+                        && candidate.bytes.indices.allSatisfy { lowercased(buffer[start + $0]) == candidate.bytes[$0] }
+                }
+                guard !matched.isEmpty else { continue }
+                found.formUnion(matched.map(\.name))
+                candidates[Int(first)].removeAll { found.contains($0.name) }
+                remaining -= matched.count
+                if remaining == 0 { return }
+            }
+        }
+        return found
+    }
+
+    @inline(__always)
+    private static func lowercased(_ byte: UInt8) -> UInt8 {
+        byte >= 0x41 && byte <= 0x5a ? byte | 0x20 : byte
+    }
+}
+
 nonisolated enum RuntimeDependencyResolver {
     static func resolve(executableURL: URL?) -> [RuntimeDependency: (RuntimeDependencyRecommendation, String)] {
         var result: [RuntimeDependency: (RuntimeDependencyRecommendation, String)] = [
@@ -842,13 +878,6 @@ nonisolated enum RuntimeDependencyResolver {
               let data = try? Data(contentsOf: executableURL, options: [.mappedIfSafe]),
               !data.isEmpty else { return result }
 
-        // PE import names are ASCII. Scanning the memory-mapped bytes also
-        // catches delay-loaded imports without executing or modifying the game.
-        func containsImport(_ name: String) -> Bool {
-            let lower = Data(name.lowercased().utf8)
-            let upper = Data(name.uppercased().utf8)
-            return data.range(of: lower) != nil || data.range(of: upper) != nil
-        }
         let evidence: [(RuntimeDependency, [String], String)] = [
             (.windowsMediaCompatibility, ["mf.dll", "mfplat.dll", "mfreadwrite.dll", "mfplay.dll", "wmvcore.dll", "quartz.dll", "devenum.dll"], "Required by this executable's Windows media imports"),
             (.legacyDirectX, ["d3dx9_", "d3dcompiler_43.dll"], "Required by this executable's legacy DirectX imports"),
@@ -867,7 +896,12 @@ nonisolated enum RuntimeDependencyResolver {
             (.msxml, ["msxml3.dll", "msxml4.dll", "msxml6.dll"], "Required by this executable's MSXML import"),
             (.physX, ["physxloader.dll", "physx3"], "Required by this executable's NVIDIA PhysX import")
         ]
-        for (dependency, names, detail) in evidence where names.contains(where: containsImport) {
+        // PE import names are ASCII and keep whatever case the linker saw, for
+        // example "MSVCP140.dll" or "PhysXLoader.dll". Scanning the
+        // memory-mapped bytes also catches delay-loaded imports without
+        // executing or modifying the game.
+        let found = ASCIIPatternScanner.matches(of: evidence.flatMap(\.1), in: data)
+        for (dependency, names, detail) in evidence where !found.isDisjoint(with: names) {
             result[dependency] = (.required, detail)
         }
         return result

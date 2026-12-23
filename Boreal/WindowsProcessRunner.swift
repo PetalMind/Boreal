@@ -151,16 +151,43 @@ nonisolated enum GTASACLEOLaunchSupport {
     }
 }
 
+nonisolated struct ProcessGroupPolling: Sendable {
+    var interval: Duration = .seconds(1)
+    /// How long to wait without any sighting of the game process.
+    var evidenceTimeout: Duration = .seconds(120)
+    var missesConfirmingExit = 3
+}
+
 actor WindowsProcessRunner: WindowsProcessRunning {
     private static let metalHUDEnvironmentKeys = WineProcessEnvironment.metalHUDEnvironmentKeys
     private let processExecutor: any ProcessExecuting
     private let probeObservationWindow: Duration
+    private let processListing: @Sendable () async -> String?
+    private let processGroupPolling: ProcessGroupPolling
     private var executorIDs: [UUID: UUID] = [:]
     private var directDrawRestorations: [UUID: DirectDrawShimRestoration] = [:]
 
-    init(processExecutor: any ProcessExecuting, probeObservationWindow: Duration = .milliseconds(250)) {
+    init(
+        processExecutor: any ProcessExecuting,
+        probeObservationWindow: Duration = .milliseconds(250),
+        processGroupPolling: ProcessGroupPolling = ProcessGroupPolling(),
+        processListing: @escaping @Sendable () async -> String? = WindowsProcessRunner.systemProcessListing
+    ) {
         self.processExecutor = processExecutor
         self.probeObservationWindow = probeObservationWindow
+        self.processGroupPolling = processGroupPolling
+        self.processListing = processListing
+    }
+
+    /// Returns nil when the list could not be read. That is not evidence that
+    /// a game has ended.
+    nonisolated static let systemProcessListing: @Sendable () async -> String? = {
+        guard let output = try? await ToolProcess.runDetached(
+            URL(fileURLWithPath: "/bin/ps"),
+            arguments: ["-axo", "pid=,command="],
+            capturesStandardError: false
+        ), output.exitCode == 0, !output.data.isEmpty else { return nil }
+        return output.text
     }
 
     /// Returns the currently running process(es) belonging to the launched
@@ -171,7 +198,7 @@ actor WindowsProcessRunner: WindowsProcessRunning {
         environment: ManagedBorealEnvironment,
         runtime: InstalledRuntime
     ) async -> [Int32] {
-        await runningGameProcessIDs(session: session, environment: environment)
+        await runningGameProcessIDs(session: session, environment: environment) ?? []
     }
 
     func run(executable: URL, arguments: [String], environment: ManagedBorealEnvironment, runtime: InstalledRuntime) async throws -> WindowsProcessSession {
@@ -560,21 +587,30 @@ actor WindowsProcessRunner: WindowsProcessRunning {
 
     func waitForProcessGroupEnd(session: WindowsProcessSession, environment: ManagedBorealEnvironment, runtime: InstalledRuntime) async throws {
         let clock = ContinuousClock()
-        let deadline = clock.now + .seconds(120)
+        // Pushed back by every sighting of the game, so the limit applies only
+        // while there is no evidence: a Steam client can be slow to spawn the
+        // game, or the game can have exited before monitoring starts. Playtime
+        // must neither stop during a long session nor run forever without one.
+        var deadline = clock.now + processGroupPolling.evidenceTimeout
         var observedGameProcess = false
+        var consecutiveMisses = 0
         while clock.now < deadline {
             try Task.checkCancellation()
-            if await !runningGameProcessIDs(session: session, environment: environment).isEmpty {
+            switch await runningGameProcessIDs(session: session, environment: environment)?.isEmpty {
+            case false?:
                 observedGameProcess = true
-            } else if observedGameProcess {
-                return
+                consecutiveMisses = 0
+                deadline = clock.now + processGroupPolling.evidenceTimeout
+            case true? where observedGameProcess:
+                // Launchers can hand over to a second process with the same
+                // name; one empty reading is not the end of the session.
+                consecutiveMisses += 1
+                if consecutiveMisses >= processGroupPolling.missesConfirmingExit { return }
+            default:
+                break
             }
-            try await Task.sleep(for: .milliseconds(250))
+            try await Task.sleep(for: processGroupPolling.interval)
         }
-
-        // A Steam client can be slow to spawn the game or can have already
-        // exited before monitoring starts. Do not leave playtime running
-        // forever when the process list never provided positive evidence.
     }
 
     func stopProcessGroup(session: WindowsProcessSession, environment: ManagedBorealEnvironment, runtime: InstalledRuntime) async throws {
@@ -601,7 +637,9 @@ actor WindowsProcessRunner: WindowsProcessRunning {
         signal: String,
         failureMessage: String
     ) async throws {
-        let processIDs = await runningGameProcessIDs(session: session, environment: environment)
+        guard let processIDs = await runningGameProcessIDs(session: session, environment: environment) else {
+            throw ProcessRunnerError.launchFailed("\(failureMessage) The process list is unavailable.")
+        }
         if processIDs.isEmpty {
             // The Steam launch request can still be the only observable
             // process while Steam is handing the request to an already-running
@@ -663,21 +701,9 @@ actor WindowsProcessRunner: WindowsProcessRunning {
         try? await processExecutor.forceTerminate(id)
     }
 
-    private func runningGameProcessIDs(session: WindowsProcessSession, environment: ManagedBorealEnvironment) async -> [Int32] {
-        let request = ProcessLaunchRequest(
-            executable: URL(fileURLWithPath: "/bin/ps"),
-            arguments: ["-axo", "pid=,command="],
-            environment: ProcessInfo.processInfo.environment,
-            currentDirectory: environment.rootURL,
-            stdoutLog: environment.logsURL.appending(path: "process-group-\(session.id.uuidString).stdout.log"),
-            stderrLog: environment.logsURL.appending(path: "process-group-\(session.id.uuidString).stderr.log")
-        )
-        guard let receipt = try? await processExecutor.launch(request),
-              let result = try? await processExecutor.waitForExit(receipt.id),
-              result.exitCode == 0,
-              let output = try? String(contentsOf: result.stdoutLog, encoding: .utf8) else {
-            return []
-        }
+    /// Returns nil when the process list is unavailable.
+    private func runningGameProcessIDs(session: WindowsProcessSession, environment: ManagedBorealEnvironment) async -> [Int32]? {
+        guard let output = await processListing() else { return nil }
 
         let executableName = (
             session.processExecutableName

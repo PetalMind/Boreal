@@ -408,7 +408,7 @@ enum GOGServiceError: LocalizedError, Sendable, Equatable {
             "GOG returned an unsupported Content System file manifest."
         case .localManifestUnavailable: "This offline GOG installation has not been adopted by Boreal yet."
         case .languageUpdateRequiresManifest: "Boreal can add a GOG language only when this installation has a managed GOG manifest."
-        case .languageUnavailable(let code): "GOG does not offer the (code) language for this game build."
+        case .languageUnavailable(let code): "GOG does not offer the \(code) language for this game build."
         case .commandFailed(let code): "GOG support stopped with exit code \(code)."
         case .noBuildsFound: "GOG does not provide a downloadable build for the selected platform."
         case .invalidResponse: "GOG returned data in an unsupported format."
