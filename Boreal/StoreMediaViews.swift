@@ -68,6 +68,7 @@ private struct GalleryScreenshotView: View {
             }
             .overlay(Color(red: 0.015, green: 0.03, blue: 0.05).opacity(0.62))
             .overlay(Color.black.opacity(0.22))
+            .allowsHitTesting(false)
 
             AsyncImage(url: url, transaction: Transaction(animation: BorealMotion.artwork)) { phase in
                 switch phase {
@@ -88,6 +89,7 @@ private struct GalleryScreenshotView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.black.opacity(0.34))
         .clipped()
+        .contentShape(Rectangle())
     }
 }
 
@@ -385,6 +387,7 @@ struct StoreMediaViewer: View {
             .blur(radius: 30)
             .overlay(Color(red: 0.015, green: 0.03, blue: 0.05).opacity(0.65))
             .overlay(Color.black.opacity(0.32))
+            .allowsHitTesting(false)
         } else {
             Color.black
         }

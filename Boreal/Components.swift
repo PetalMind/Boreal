@@ -276,7 +276,14 @@ struct GameArtworkView: View {
         }
     }
 
-    @ViewBuilder private func renderedArtwork(_ image: NSImage) -> some View {
+    /// A filled picture is larger than its frame, and clipping hides the rest
+    /// without stopping it from taking clicks meant for the views around it.
+    /// The surface behind the picture receives them instead.
+    private func renderedArtwork(_ image: NSImage) -> some View {
+        artworkImage(image).allowsHitTesting(false)
+    }
+
+    @ViewBuilder private func artworkImage(_ image: NSImage) -> some View {
         switch resolvedDisplayMode(for: image) {
         case .fill, .automatic:
             Image(nsImage: image)

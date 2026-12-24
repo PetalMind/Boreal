@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix the tabs of a game page, such as Compatibility, Activity and Files, not reacting to clicks. The hidden part of the header artwork covered them; the same is fixed for covers, the gallery and Discovery.
 - Fix the game page being almost unusable while a GOG game was checked. Every update of the page searched the whole game executable on the main thread; the page now uses results prepared in the background, and the check only redraws the parts that show it.
 - Check GOG games faster: requests of one page share a session instead of starting the sign-in helper for each of them.
 - Show on the game page why the last launch failed, and offer the one repair that fits: turn on AVX, install the missing component, change the renderer or rebuild the environment. The game starts again afterwards.

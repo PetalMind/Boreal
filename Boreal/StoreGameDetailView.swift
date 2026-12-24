@@ -508,6 +508,8 @@ struct StoreGameDetailView: View {
         // Continues the picture under the toolbar and the sidebar. The picture
         // itself stands still, because the effect blurs a copy of it.
         .backgroundExtensionEffect()
+        // The header lies above the tabs, and clipping does not stop clicks.
+        .allowsHitTesting(false)
         .modifier(GamePageReveal(presentation: presentation))
     }
 

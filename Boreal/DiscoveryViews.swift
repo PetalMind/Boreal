@@ -936,6 +936,7 @@ private struct DiscoveryArtwork: View {
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height)
                         .clipped()
+                        .allowsHitTesting(false)
                 } else if imageURL != nil && !attemptedLoad {
                     DiscoveryArtworkLoading()
                 } else if isLoading {
@@ -946,6 +947,7 @@ private struct DiscoveryArtwork: View {
             }
             .frame(width: geometry.size.width, height: height)
             .clipped()
+            .contentShape(Rectangle())
         }
         .frame(height: height)
         .accessibilityLabel("Cover for \(title)")
