@@ -2483,10 +2483,10 @@ final class BorealStore {
             return message
         }
         if modLibraryLoadingGameIDs.contains(game.id) {
-            return "Loading mods…"
+            return String(localized: .Mods.loading)
         }
         if modOperationGameIDs.contains(game.id) {
-            return "Updating mods…"
+            return String(localized: .Mods.updating)
         }
         return nil
     }
@@ -2614,7 +2614,7 @@ final class BorealStore {
             return nil
         }
         guard !isModOperationActive(for: game), modOperationGameIDs.insert(game.id).inserted else { return nil }
-        modOperationMessages[game.id] = "Inspecting \(archive.lastPathComponent)…"
+        modOperationMessages[game.id] = String(localized: .Mods.inspecting(archive.lastPathComponent))
         defer {
             modOperationMessages.removeValue(forKey: game.id)
             modOperationGameIDs.remove(game.id)
@@ -2646,7 +2646,7 @@ final class BorealStore {
               !isModOperationActive(for: game),
               modOperationGameIDs.insert(game.id).inserted else { return }
         let gameID = game.id
-        modOperationMessages[gameID] = "Adding \(preview.archiveName)…"
+        modOperationMessages[gameID] = String(localized: .Mods.adding(preview.archiveName))
         let manager = modManager(for: game)
         Task { @MainActor [weak self] in
             defer {
@@ -2663,13 +2663,7 @@ final class BorealStore {
                         auxiliaryRoot: context.auxiliaryRoot
                     )
                     installed.auxiliaryRoot = context.auxiliaryRoot
-                    // GTA SA:DE and Skyrim archives are immediately deployed
-                    // after every install, including a first install. Skyrim
-                    // must publish its enabled plugin list to plugins.txt as
-                    // soon as the profile receives a new plugin.
-                    if preview.adapter == .gtaSanAndreasDefinitiveEdition
-                        || preview.adapter == .skyrimSpecialEdition
-                        || preview.isUpdate {
+                    if preview.deploysImmediately {
                         return try manager.deploy(
                             state: installed,
                             gameRoot: context.gameRoot,
@@ -2686,9 +2680,7 @@ final class BorealStore {
                 self?.present(
                     error,
                     title: preview.isUpdate ? "Mod couldn’t be updated" : "Mod couldn’t be installed",
-                    stage: preview.adapter == .gtaSanAndreasDefinitiveEdition
-                        || preview.adapter == .skyrimSpecialEdition
-                        || preview.isUpdate
+                    stage: preview.deploysImmediately
                         ? "Installing and verifying the deployed mod archive"
                         : "Staging the mod archive"
                 )
@@ -2698,10 +2690,16 @@ final class BorealStore {
         }
     }
 
-    func setModEnabled(_ enabled: Bool, modID: UUID, for game: StoreLibraryGame) {
-        guard var state = modStates[game.id], let index = state.mods.firstIndex(where: { $0.id == modID }) else { return }
-        guard !state.mods[index].isExternallyDetected || state.adapter == .witcher3 else { return }
-        state.mods[index].enabled = enabled
+    func setModsEnabled(_ enabled: Bool, modIDs: Set<UUID>, for game: StoreLibraryGame) {
+        guard var state = modStates[game.id] else { return }
+        let indices = state.mods.indices.filter { index in
+            let mod = state.mods[index]
+            return modIDs.contains(mod.id)
+                && mod.enabled != enabled
+                && (!mod.isExternallyDetected || state.adapter == .witcher3)
+        }
+        guard !indices.isEmpty else { return }
+        for index in indices { state.mods[index].enabled = enabled }
         persistModState(state, for: game)
     }
 

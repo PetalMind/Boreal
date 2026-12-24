@@ -145,7 +145,7 @@ struct StoreGameDetailView: View {
         case .cloudSaves:
             CloudSaveCard(game: currentGame)
         case .mods:
-            ModsView(game: currentGame)
+            ModsView(game: currentGame, width: width)
         case .offers:
             if let discoveryGame { GameDetailOffers(game: discoveryGame) }
         }

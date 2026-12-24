@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.29 — 2026-12-24
+
+- Rebuild the Mods tab in the style of the game page. It fits narrow windows, and key figures, filters with counts and details of the selected mod replace the fixed three-column layout.
+- Turn several mods on or off at once, and change mods from the row menu.
+- List every problem with the deployed files, name the files changed outside Boreal, and block Skyrim deployment until its plugin problems are solved.
+- Say correctly when files reach the game: a new order, updates, and Skyrim and GTA SA:DE imports are deployed right away.
+- Show only the file formats the selected game accepts, and work out conflicts once per profile change instead of once per row.
+- Translate the Mods tab, mod installation, the GTA IV patch and The Witcher 3 startup fix into Polish.
+
 ## 1.0.28 — 2026-12-24
 
 - Rebuild the game page as one column with a strip of key figures, and remove the side rail that repeated the same information on every tab. Keep tabs in one row with a More menu, and merge Files and Audio into Installation.

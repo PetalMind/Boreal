@@ -745,6 +745,12 @@ nonisolated struct ModInstallPreview: Identifiable, Sendable {
 
     var isUpdate: Bool { existingModID != nil }
 
+    /// Updates always go straight into the game. So does every GTA SA:DE and Skyrim archive:
+    /// Skyrim needs its plugins.txt as soon as the profile receives a new plugin.
+    var deploysImmediately: Bool {
+        isUpdate || adapter == .gtaSanAndreasDefinitiveEdition || adapter == .skyrimSpecialEdition
+    }
+
     init(
         id: UUID = UUID(),
         gameID: UUID,

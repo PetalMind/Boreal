@@ -36,4 +36,4 @@ Zakres: strona gry ze sklepu (nagłówek, Przegląd, Zgodność, Aktywność, In
 - Menu „Więcej” w pasku zakładek przy wąskim oknie i po polsku.
 - Podgląd multimediów: strzałki, spacja przy zwiastunie, dwukrotne kliknięcie, zapis i kopiowanie.
 - Okna potwierdzenia i arkusze otwierane z menu „…”.
-- Zakładka Mody nie była przebudowywana i nadal ma część tekstów tylko po angielsku.
+- Zakładka Mody: opis w `ModsRedesign-2026-12-24.md`.

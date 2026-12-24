@@ -372,74 +372,50 @@ struct Witcher3GraphicsFixSection: View {
         }
     }
 
-    private var primaryActionTitle: String {
-        status == .installed ? "Restore Original Files" : "Apply D3DMetal Fix"
-    }
-
-    private var primaryActionIsRestore: Bool {
-        status == .installed
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: status == .installed ? "checkmark.shield.fill" : "display")
-                    .font(.title3)
-                    .foregroundStyle(status == .installed ? .green : .cyan)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Witcher 3 5.00b D3DMetal fix")
-                        .font(.headline)
-                    Text("Skips one stream output pipeline that can hang D3DMetal's shader converter at startup and marks the game DPI-aware before it reads display modes. Boreal applies this repair to the game's DX12 FidelityFX loader.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    if !isD3DMetalEnabled {
-                        Text("Select a verified Boreal Game Porting Toolkit runtime with D3DMetal to apply this repair.")
-                            .font(.caption)
-                            .foregroundStyle(.orange)
-                    }
-                    statusDescription
-                        .font(.caption)
-                        .foregroundStyle(status == .installed ? .green : .secondary)
-                    Text("Close the game before applying or restoring the fix. Boreal keeps the original game DLL so you can restore it later.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 4)
+        let isInstalled = status == .installed
+        let isBlocked = isWorking || isGameActive || isModOperationActive
+        GameDetailCard(.Mods.fixTitle, symbol: isInstalled ? "checkmark.shield" : "display") {
+            Text(.Mods.fixMessage)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Label { statusDescription } icon: {
+                Image(systemName: isInstalled ? "checkmark.circle.fill" : (status == .available ? "circle" : "exclamationmark.triangle.fill"))
             }
-
+            .foregroundStyle(isInstalled ? .green : (status == .available ? .secondary : .orange))
+            .fixedSize(horizontal: false, vertical: true)
+            if !isD3DMetalEnabled, !isInstalled {
+                Label(.Mods.fixNeedsRuntime, systemImage: "info.circle")
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if isGameActive {
+                Text(.Mods.closeGameFirst).font(.callout).foregroundStyle(.secondary)
+            }
             if isWorking {
-                ProgressView("Updating Witcher 3 files…")
-                    .controlSize(.small)
+                ProgressView { Text(.Mods.fixWorking) }.controlSize(.small)
             }
-
+            if let operationMessage {
+                Text(verbatim: operationMessage)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack(spacing: 10) {
-                if canRunOperation {
-                    Button(primaryActionTitle, systemImage: status == .installed ? "arrow.uturn.backward" : "wrench.and.screwdriver") {
-                        run(primaryActionIsRestore ? .restore : .apply)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(isWorking || isGameActive || isModOperationActive || (!primaryActionIsRestore && !isD3DMetalEnabled))
+                if isInstalled {
+                    Button(.Mods.restoreOriginal, systemImage: "arrow.uturn.backward") { run(.restore) }
+                        .disabled(isBlocked)
+                } else if canRunOperation {
+                    Button(.Mods.fixApply, systemImage: "wrench.and.screwdriver") { run(.apply) }
+                        .disabled(isBlocked || !isD3DMetalEnabled)
                 }
                 if status == .gameUpdated {
-                    Button("Remove Stored Fix Files", systemImage: "trash") {
-                        run(.restore)
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(isWorking || isGameActive || isModOperationActive)
+                    Button(.Mods.fixRemoveStored, systemImage: "trash") { run(.restore) }
+                        .disabled(isBlocked)
                 }
-                if let operationMessage {
-                    Text(operationMessage)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
             }
-        }
-        .padding(13)
-        .background(.cyan.opacity(0.08), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .stroke(.cyan.opacity(0.2))
         }
         .task(id: gameRoot.path) {
             await refreshStatus()
@@ -450,13 +426,13 @@ struct Witcher3GraphicsFixSection: View {
     private var statusDescription: some View {
         switch status {
         case .available:
-            Text("DirectX 12 game files found. The original FidelityFX loader will be saved before the repair is installed.")
+            Text(.Mods.fixAvailable)
         case .installed:
-            Text("The fix is installed. The original DLL backup is available for restoration.")
+            Text(.Mods.fixInstalled)
         case .gameUpdated:
-            Text("The game DLL changed after installation. Reapply after a game update, or remove the stored fix files.")
+            Text(.Mods.fixGameUpdated)
         case .recoveryRequired(let message):
-            Text(message)
+            Text(verbatim: message)
         }
     }
 
@@ -468,7 +444,7 @@ struct Witcher3GraphicsFixSection: View {
     private func run(_ operation: Operation) {
         let proxyURL = Witcher3GraphicsFixManager.bundledProxyURL()
         guard operation == .restore || proxyURL != nil else {
-            operationMessage = "The bundled repair DLL is missing."
+            operationMessage = String(localized: .Mods.fixMissingLibrary)
             return
         }
         isWorking = true
@@ -476,7 +452,7 @@ struct Witcher3GraphicsFixSection: View {
         Task {
             defer { isWorking = false }
             do {
-                let message = try await Task.detached(priority: .userInitiated) {
+                _ = try await Task.detached(priority: .userInitiated) {
                     switch operation {
                     case .apply:
                         guard let proxyURL else {
@@ -487,7 +463,6 @@ struct Witcher3GraphicsFixSection: View {
                         return try Witcher3GraphicsFixManager.restore(in: gameRoot)
                     }
                 }.value
-                operationMessage = message
             } catch {
                 operationMessage = error.localizedDescription
             }

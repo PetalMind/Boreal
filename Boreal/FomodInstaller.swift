@@ -287,12 +287,12 @@ nonisolated struct FomodInstallPlan: Sendable {
                 let selected = options.filter(\.isSelected)
                 let required = options.filter { $0.type.isRequired }
                 let group = resolvedGroup.group
-                if required.contains(where: { !$0.isSelected }) { return "Select all required options in \(group.name)." }
-                if selected.count < group.type.minimumSelectionCount { return "Select at least one option in \(group.name)." }
+                if required.contains(where: { !$0.isSelected }) { return String(localized: .Mods.fomodRequired(group.name)) }
+                if selected.count < group.type.minimumSelectionCount { return String(localized: .Mods.fomodAtLeastOne(group.name)) }
                 if let maximum = group.type.maximumSelectionCount, selected.count > maximum {
-                    return "Select no more than one option in \(group.name)."
+                    return String(localized: .Mods.fomodAtMostOne(group.name))
                 }
-                if group.type == .selectAll && selected.count != options.count { return "All options in \(group.name) must be installed." }
+                if group.type == .selectAll && selected.count != options.count { return String(localized: .Mods.fomodAll(group.name)) }
             }
         }
         return nil
