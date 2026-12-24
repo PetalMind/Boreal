@@ -636,7 +636,7 @@ struct StoreGameDetailView: View {
         case .additionalContent:
             gogAdditionalContentSection
         case .mods:
-            ModsView(game: currentGame)
+            ModsView(game: currentGame, width: width)
         case .cloudSaves:
             CloudSaveCard(game: currentGame)
         }

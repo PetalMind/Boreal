@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Rebuild the Mods tab in the style of the game page. It fits narrow windows, and key figures, filters with counts and details of the selected mod replace the fixed three-column layout. Several selected mods can be switched together, and the row menu holds the actions for one mod.
+- List every problem with deployed mod files by name, block Skyrim deployment in the Mods tab until its plugin problems are solved, and work out conflicts once per profile change instead of once per row.
+- Say correctly when mod files reach the game: a new order, updates, and Skyrim and GTA SA:DE imports are deployed right away. Offer only the file formats the selected game accepts.
+- Translate the Mods tab, mod installation, the GTA IV patch and The Witcher 3 startup fix into Polish.
 - Fix the tabs of a game page, such as Compatibility, Activity and Files, not reacting to clicks. The hidden part of the header artwork covered them; the same is fixed for covers, the gallery and Discovery.
 - Fix the game page being almost unusable while a GOG game was checked. Every update of the page searched the whole game executable on the main thread; the page now uses results prepared in the background, and the check only redraws the parts that show it.
 - Check GOG games faster: requests of one page share a session instead of starting the sign-in helper for each of them.
@@ -15,7 +19,6 @@
 - Recognise a newer Nexus Mods archive as an update instead of installing a second copy, and read the mod's version and page from the file name.
 - Import several mod archives at once or drop them on the list, switch all listed mods on or off, open a mod's Nexus page, and warn on the game page when mod changes are not deployed yet.
 - Download one fixed, verified version of winetricks instead of whatever is current.
-- Translate the Mods tab into Polish.
 - Start games faster: an environment whose settings have not changed no longer runs any Wine command before the game, and a changed one is updated with one registry import instead of about twenty separate commands.
 - Recognise a crash, a missing Windows function and an unavailable processor instruction as the reason a game stopped. The diagnosis reads the end of long logs and only accepts lines that describe the failure, so it no longer blames anti-cheat, a missing component or a damaged environment by accident.
 - No longer list .NET Framework or XNA as required because of the libraries inside a Unity, FNA or MonoGame game.
