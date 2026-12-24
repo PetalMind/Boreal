@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.28 — 2026-12-24
+
+- Rebuild the game page as one column with a strip of key figures, and remove the side rail that repeated the same information on every tab. Keep tabs in one row with a More menu, and merge Files and Audio into Installation.
+- Show screenshots and trailers as a mosaic, and open them in a full-window viewer with a filmstrip, keyboard control, save, copy and retry.
+- Order Compatibility by verdict, what to do before playing, and launch plan. Keep technical details collapsed.
+- Group activity over 90 days or more by week, and refresh it every second only while the game runs.
+- State that removing downloads affects all games, ask before clearing any storage, and block it while a game operation is active.
+- Offer Resume for a paused installation, and show the current number of Steam players.
+- Use the same layout for apps added by hand, and add missing Polish translations on the game page and in Cloud Saves.
+
 ## 1.0.27 — 2026-12-23
 
 - Make every sidebar row a single library scope (All Games, Installed, Favorites, each store, Hidden) with its own count, and remember the last one. Move Settings to its own window.

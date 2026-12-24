@@ -20,17 +20,18 @@ enum StoreMediaItem: Hashable, Identifiable {
         }
     }
 
-    var title: String {
+    /// The file or stream behind the item, for opening outside Boreal.
+    var sourceURL: URL? {
         switch self {
-        case .screenshot: "Screenshot"
-        case .video(let video): video.name
+        case .screenshot(let url): url
+        case .video(let video): URL(string: video.videoURL)
         }
     }
 
-    var accessibilityTitle: String {
+    var accessibilityTitle: LocalizedStringResource {
         switch self {
-        case .screenshot: "Open screenshot"
-        case .video(let video): "Play \(video.name)"
+        case .screenshot: .Library.openScreenshot
+        case .video(let video): .Library.playVideo(video.name)
         }
     }
 
@@ -46,129 +47,95 @@ struct StoreMediaSelection: Identifiable {
     var id: String { "\(items.map(\.id).joined(separator: "|"))#\(initialIndex)" }
 }
 
-private struct GalleryScreenshotView: View {
-    let url: URL
+/// Loads store media through the shared cache and offers a retry when that fails.
+private struct StoreMediaImage: View {
+    let url: URL?
+    let maxPixelSize: Int
+    let contentMode: ContentMode
+    var showsRetry = false
+
+    @State private var image: NSImage?
+    @State private var didFail = false
+    @State private var attempt = 0
 
     var body: some View {
         ZStack {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .scaledToFill()
-                        .scaleEffect(1.12)
-                        .blur(radius: 32)
-                        .opacity(0.18)
-                case .failure, .empty:
-                    Color.black
-                @unknown default:
-                    Color.black
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: contentMode)
+            } else if didFail {
+                VStack(spacing: 10) {
+                    Image(systemName: "photo.badge.exclamationmark")
+                        .font(.title2)
+                    if showsRetry {
+                        Text(.Library.imageUnavailable)
+                        Button(.Library.retry, systemImage: "arrow.clockwise") { attempt += 1 }
+                    }
                 }
+                .foregroundStyle(.secondary)
+            } else {
+                ProgressView().controlSize(.small)
             }
-            .overlay(Color(red: 0.015, green: 0.03, blue: 0.05).opacity(0.62))
-            .overlay(Color.black.opacity(0.22))
-
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .scaledToFit()
-                case .failure:
-                    ContentUnavailableView("Screenshot Unavailable", systemImage: "photo.badge.exclamationmark")
-                case .empty:
-                    ProgressView()
-                @unknown default:
-                    ProgressView()
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black.opacity(0.34))
-        .clipped()
+        .task(id: "\(attempt)|\(url?.absoluteString ?? "")") {
+            image = nil
+            didFail = false
+            guard let url else {
+                didFail = true
+                return
+            }
+            let loaded = await BorealArtworkImagePipeline.shared.image(for: url, maxPixelSize: maxPixelSize)
+            guard !Task.isCancelled else { return }
+            image = loaded
+            didFail = loaded == nil
+        }
     }
 }
 
 struct StoreMediaThumbnail: View {
+    static let cornerRadius: CGFloat = 10
+
     let item: StoreMediaItem
     let width: CGFloat
 
     var body: some View {
-        ZStack {
-            if let url = item.thumbnailURL {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image
-                            .resizable()
-                            .scaledToFill()
-                    case .failure:
-                        placeholder
-                    case .empty:
-                        Rectangle()
-                            .fill(.background.secondary)
-                            .overlay { ProgressView().controlSize(.small) }
-                    @unknown default:
-                        Rectangle().fill(.background.secondary)
-                    }
+        StoreMediaImage(url: item.thumbnailURL, maxPixelSize: width > 320 ? 1_280 : 640, contentMode: .fill)
+            .frame(width: width, height: width * 9 / 16)
+            .background(.background.secondary)
+            .overlay {
+                if item.isVideo {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: width > 320 ? 24 : 15, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(width > 320 ? 16 : 9)
+                        .background(.black.opacity(0.55), in: Circle())
                 }
-            } else {
-                placeholder
             }
-
-            if item.isVideo {
-                LinearGradient(
-                    colors: [.clear, .black.opacity(0.72)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                Image(systemName: "play.fill")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(.white)
-                    .padding(9)
-                    .background(.black.opacity(0.46), in: Circle())
+            .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius))
+            .overlay {
+                RoundedRectangle(cornerRadius: Self.cornerRadius)
+                    .strokeBorder(Color.primary.opacity(0.10))
             }
-        }
-        .frame(width: width, height: width * 9 / 16)
-        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-    }
-
-    private var placeholder: some View {
-        ZStack {
-            LinearGradient(
-                colors: [Color.indigo.opacity(0.62), Color.black.opacity(0.92)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            Image(systemName: "photo")
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(.white.opacity(0.72))
-        }
+            .contentShape(RoundedRectangle(cornerRadius: Self.cornerRadius))
     }
 }
 
+/// Gallery window: one image or trailer, with every other item in the strip below.
 struct StoreMediaViewer: View {
-    private let mediaAspectRatio: CGFloat = 16.0 / 9.0
-    private let headerHeight: CGFloat = 64
-    private let metadataHeight: CGFloat = 58
-    private let filmstripHeight: CGFloat = 104
+    /// Enough for a 5K display; larger originals are scaled down.
+    private static let viewerPixelSize = 5_120
 
     let selection: StoreMediaSelection
     let game: StoreLibraryGame
     let onDismiss: () -> Void
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var motion: BorealMotionEnvironment {
-        BorealMotionEnvironment(reduceMotion: reduceMotion)
-    }
-
     @State private var currentIndex: Int
     @State private var player = AVPlayer()
-    @State private var isPlaying = false
-    @State private var showsImmersiveViewer = false
+    @State private var hidesPanels = false
+    @State private var actionError: String?
 
     init(selection: StoreMediaSelection, game: StoreLibraryGame, onDismiss: @escaping () -> Void) {
         self.selection = selection
@@ -177,435 +144,268 @@ struct StoreMediaViewer: View {
         _currentIndex = State(initialValue: min(max(selection.initialIndex, 0), max(selection.items.count - 1, 0)))
     }
 
+    private var motion: BorealMotionEnvironment { BorealMotionEnvironment(reduceMotion: reduceMotion) }
+    private var hasSeveralItems: Bool { selection.items.count > 1 }
+    private var currentItem: StoreMediaItem? {
+        selection.items.indices.contains(currentIndex) ? selection.items[currentIndex] : nil
+    }
+
     var body: some View {
-        Group {
-            if showsImmersiveViewer {
-                immersiveViewer
-            } else {
-                galleryContent
+        VStack(spacing: 0) {
+            if !hidesPanels {
+                header
+                Divider()
+            }
+            stage
+            if !hidesPanels, hasSeveralItems {
+                Divider()
+                filmstrip
             }
         }
+        .background(Color.black)
         .preferredColorScheme(.dark)
-        .background { gallerySurface }
+        .frame(minWidth: 720, idealWidth: 1_180, minHeight: 480, idealHeight: 800)
+        .animation(motion.stateChange, value: hidesPanels)
         .onAppear(perform: preparePlayer)
         .onChange(of: currentIndex) { preparePlayer() }
-        .onDisappear { player.pause() }
+        .onDisappear {
+            player.pause()
+            player.replaceCurrentItem(with: nil)
+        }
+        .task(id: currentIndex) { await preloadNeighbours() }
         .onExitCommand {
-            if showsImmersiveViewer {
-                showsImmersiveViewer = false
-            } else {
-                onDismiss()
-            }
+            if hidesPanels { hidesPanels = false } else { onDismiss() }
         }
-        .background {
-            Button("Previous media", action: showPrevious)
-                .keyboardShortcut(.leftArrow, modifiers: [])
-                .hidden()
-            Button("Next media", action: showNext)
-                .keyboardShortcut(.rightArrow, modifiers: [])
-                .hidden()
-            Button("Play or pause video", action: togglePlayback)
-                .keyboardShortcut(.space, modifiers: [])
-                .hidden()
-            Button("Toggle fullscreen", action: toggleImmersiveViewer)
-                .keyboardShortcut(.return, modifiers: [.command])
-                .hidden()
-            Button("Toggle fullscreen", action: toggleImmersiveViewer)
-                .keyboardShortcut("f", modifiers: [])
-                .hidden()
+        .background { keyboardShortcuts }
+        .alert(Text(.Library.mediaActionFailed), isPresented: Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } })) {
+            Button(.Library.ok, role: .cancel) { actionError = nil }
+        } message: {
+            Text(verbatim: actionError ?? "")
         }
     }
 
-    private var gallerySurface: some View {
-        Rectangle()
-            .fill(.ultraThinMaterial)
-            .overlay {
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.055, green: 0.05, blue: 0.07),
-                        Color(red: 0.025, green: 0.025, blue: 0.035),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            }
-            .ignoresSafeArea()
-    }
-
-    private var galleryContent: some View {
-        VStack(spacing: 0) {
-            galleryHeader
-                .frame(height: headerHeight)
-                .frame(maxWidth: .infinity)
-            galleryMediaStage
-            galleryMetadata
-                .frame(height: metadataHeight)
-                .frame(maxWidth: .infinity)
-            Divider()
-                .opacity(0.36)
-                .frame(height: 1)
-                .frame(maxWidth: .infinity)
-            galleryFilmstrip
-                .frame(height: filmstripHeight)
-                .frame(maxWidth: .infinity)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var galleryHeader: some View {
+    private var header: some View {
         HStack(spacing: 12) {
-            GameArtworkView(
-                game: game,
-                width: 38,
-                height: 38,
-                kind: .cover,
-                displayMode: .automatic,
-                showsChrome: false
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-
             VStack(alignment: .leading, spacing: 2) {
-                Text(game.name)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                Text("Media")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.58))
+                Text(verbatim: game.name).font(.headline).lineLimit(1)
+                Group {
+                    if case .video(let video) = currentItem {
+                        Text(verbatim: video.name)
+                    } else {
+                        Text(.Library.screenshot)
+                    }
+                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             }
 
             Spacer(minLength: 16)
 
-            Text("\(currentIndex + 1) / \(selection.items.count)")
-                .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
-                .foregroundStyle(.white.opacity(0.8))
-                .padding(.trailing, 4)
+            Text(.Library.mediaPosition(currentIndex + 1, selection.items.count))
+                .font(.callout.monospacedDigit())
+                .foregroundStyle(.secondary)
 
-            galleryHeaderButton(
-                title: "Fullscreen",
-                symbol: "arrow.up.left.and.arrow.down.right",
-                action: toggleImmersiveViewer
-            )
-            .help("Fullscreen (⌘↩)")
+            itemMenu
 
-            galleryHeaderButton(title: "Close", symbol: "xmark", action: onDismiss)
-                .keyboardShortcut(.cancelAction)
+            Button { hidesPanels = true } label: {
+                Label(.Library.mediaHidePanels, systemImage: "arrow.up.left.and.arrow.down.right")
+            }
+            .help(Text(.Library.mediaHidePanels))
+
+            Button(action: onDismiss) {
+                Label(.Library.close, systemImage: "xmark")
+            }
+            .help(Text(.Library.close))
         }
+        .labelStyle(.iconOnly)
+        .controlSize(.large)
         .padding(.horizontal, 20)
-        .background(Color.white.opacity(0.025))
-        .overlay(alignment: .bottom) {
-            Divider().opacity(0.28)
-        }
+        .padding(.vertical, 12)
     }
 
-    private func galleryHeaderButton(title: String, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
-                .frame(width: 40, height: 40)
-                .contentShape(Rectangle())
+    private var itemMenu: some View {
+        Menu {
+            if case .screenshot(let url) = currentItem {
+                Button(.Library.saveImage, systemImage: "square.and.arrow.down") { saveImage(url) }
+                Button(.Library.copyImage, systemImage: "doc.on.doc") { copyImage(url) }
+                Divider()
+            }
+            if let url = currentItem?.sourceURL {
+                Button(.Library.openInBrowser, systemImage: "safari") { NSWorkspace.shared.open(url) }
+            }
+        } label: {
+            Label(.Library.moreActions, systemImage: "ellipsis")
         }
-        .buttonStyle(.plain)
-        .background(.white.opacity(0.065), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .stroke(.white.opacity(0.09), lineWidth: 1)
-        }
-        .accessibilityLabel(title)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(Text(.Library.moreActions))
     }
 
-    private var galleryMediaStage: some View {
+    private var stage: some View {
         ZStack {
-            mediaContent
+            Color.black
+            if let currentItem {
+                Group {
+                    switch currentItem {
+                    case .screenshot(let url):
+                        StoreMediaImage(url: url, maxPixelSize: Self.viewerPixelSize, contentMode: .fit, showsRetry: true)
+                            .contentShape(Rectangle())
+                            .onTapGesture(count: 2) { hidesPanels.toggle() }
+                            .accessibilityLabel(Text(.Library.screenshot))
+                    case .video:
+                        VideoPlayer(player: player)
+                    }
+                }
                 .id(currentItem.id)
                 .transition(.opacity)
-
-            if selection.items.count > 1 {
-                HStack {
-                    galleryNavigationButton(
-                        title: "Previous media",
-                        symbol: "chevron.left",
-                        action: showPrevious
-                    )
-                    Spacer()
-                    galleryNavigationButton(
-                        title: "Next media",
-                        symbol: "chevron.right",
-                        action: showNext
-                    )
-                }
-                .padding(.horizontal, 24)
             }
-        }
-        .aspectRatio(mediaAspectRatio, contentMode: .fit)
-        .frame(maxWidth: .infinity)
-        .background(Color.black.opacity(0.25))
-        .clipped()
-        .animation(motion.control, value: currentItem.id)
-    }
-
-    @ViewBuilder private var mediaContent: some View {
-        switch currentItem {
-        case .screenshot(let url):
-            Button {
-                showsImmersiveViewer = true
-            } label: {
-                GalleryScreenshotView(url: url)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Open screenshot in fullscreen viewer")
-        case .video:
-            videoContent
-        }
-    }
-
-    private var videoContent: some View {
-        ZStack {
-            mediaBackdrop
-            VideoPlayer(player: player)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    @ViewBuilder private var mediaBackdrop: some View {
-        if let url = currentItem.thumbnailURL {
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
-                    image
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    Color.black
+        .clipped()
+        .overlay {
+            if hasSeveralItems {
+                HStack {
+                    navigationButton(.Library.previousMedia, symbol: "chevron.left") { step(-1) }
+                    Spacer()
+                    navigationButton(.Library.nextMedia, symbol: "chevron.right") { step(1) }
                 }
+                .padding(.horizontal, 16)
             }
-            .scaleEffect(1.14)
-            .blur(radius: 30)
-            .overlay(Color(red: 0.015, green: 0.03, blue: 0.05).opacity(0.65))
-            .overlay(Color.black.opacity(0.32))
-        } else {
-            Color.black
+        }
+        .overlay(alignment: .topTrailing) {
+            // The way back stays visible when the panels are hidden.
+            if hidesPanels {
+                navigationButton(.Library.mediaShowPanels, symbol: "arrow.down.right.and.arrow.up.left") { hidesPanels = false }
+                    .padding(16)
+            }
         }
     }
 
-    private var galleryMetadata: some View {
-        HStack(alignment: .center) {
-            Text(currentItem.isVideo ? "Video" : "Image")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.78))
-
-            Spacer(minLength: 20)
-
-            VStack(alignment: .trailing, spacing: 3) {
-                Text(currentItem.isVideo ? currentItem.title : game.name)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.82))
-                    .lineLimit(1)
-                Text(game.developer ?? game.provider.rawValue)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.42))
-                    .lineLimit(1)
-            }
+    private func navigationButton(_ title: LocalizedStringResource, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(.black.opacity(0.55), in: Circle())
+                .overlay { Circle().strokeBorder(.white.opacity(0.2)) }
+                .contentShape(Circle())
         }
-        .padding(.horizontal, 28)
-        .background(Color.black.opacity(0.12))
+        .buttonStyle(.plain)
+        .help(Text(title))
+        .accessibilityLabel(Text(title))
     }
 
-    private var galleryFilmstrip: some View {
+    private var filmstrip: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
-                HStack(spacing: 14) {
+                LazyHStack(spacing: 10) {
                     ForEach(Array(selection.items.enumerated()), id: \.element.id) { index, item in
-                        Button {
-                            selectMedia(at: index)
-                        } label: {
-                            StoreMediaThumbnail(item: item, width: 120)
+                        let isCurrent = index == currentIndex
+                        Button { select(index) } label: {
+                            StoreMediaThumbnail(item: item, width: 124)
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                        .stroke(
-                                            index == currentIndex
-                                                ? Color.accentColor
-                                                : .white.opacity(0.1),
-                                            lineWidth: index == currentIndex ? 2 : 1
-                                        )
+                                    RoundedRectangle(cornerRadius: StoreMediaThumbnail.cornerRadius)
+                                        .strokeBorder(isCurrent ? Color.accentColor : .clear, lineWidth: 3)
                                 }
-                                .shadow(
-                                    color: index == currentIndex
-                                        ? Color.accentColor.opacity(0.32)
-                                        : .clear,
-                                    radius: 4
-                                )
-                                .opacity(index == currentIndex ? 1 : 0.74)
+                                .opacity(isCurrent ? 1 : 0.65)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(item.accessibilityTitle)
+                        .accessibilityLabel(Text(item.accessibilityTitle))
+                        .accessibilityValue(Text(.Library.mediaPosition(index + 1, selection.items.count)))
+                        .accessibilityAddTraits(isCurrent ? .isSelected : [])
                         .id(item.id)
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.vertical, 12)
             }
             .scrollIndicators(.hidden)
-            .onAppear {
-                scrollToCurrentItem(using: proxy, animated: false)
-            }
-            .onChange(of: currentIndex) {
-                scrollToCurrentItem(using: proxy, animated: true)
-            }
-        }
-        .background(Color.black.opacity(0.14))
-    }
-
-    private var immersiveViewer: some View {
-        GeometryReader { geometry in
-            let availableWidth = max(0, geometry.size.width - 48)
-            let availableHeight = max(0, geometry.size.height - 48)
-            let viewportWidth = min(availableWidth, availableHeight * mediaAspectRatio)
-            let viewportHeight = viewportWidth / mediaAspectRatio
-
-            ZStack {
-                Color.black.opacity(0.96)
-
-                immersiveMediaContent
-                    .id(currentItem.id)
-                    .transition(.opacity)
-                    .frame(width: viewportWidth, height: viewportHeight)
-
-                if selection.items.count > 1 {
-                    HStack {
-                        galleryNavigationButton(
-                            title: "Previous media",
-                            symbol: "chevron.left",
-                            action: showPrevious
-                        )
-                        Spacer()
-                        galleryNavigationButton(
-                            title: "Next media",
-                            symbol: "chevron.right",
-                            action: showNext
-                        )
-                    }
-                    .padding(.horizontal, 24)
-                }
-
-                VStack {
-                    Spacer()
-                    Text("\(currentIndex + 1) / \(selection.items.count)")
-                        .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.82))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(.black.opacity(0.55), in: Capsule())
-                        .padding(.bottom, 18)
-                }
-            }
-            .animation(motion.control, value: currentItem.id)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    @ViewBuilder private var immersiveMediaContent: some View {
-        switch currentItem {
-        case .screenshot(let url):
-            Button {
-                showsImmersiveViewer = false
-            } label: {
-                GalleryScreenshotView(url: url)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Return to media gallery")
-        case .video:
-            videoContent
+            .frame(height: 94)
+            .onAppear { scrollToCurrentItem(proxy) }
+            .onChange(of: currentIndex) { withAnimation(motion.instant) { scrollToCurrentItem(proxy) } }
         }
     }
 
-    private func galleryNavigationButton(
-        title: String,
-        symbol: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
-                .frame(width: 44, height: 44)
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay {
-                    Circle().stroke(.white.opacity(0.18), lineWidth: 1)
-                }
+    private var keyboardShortcuts: some View {
+        Group {
+            Button { step(-1) } label: { Text(.Library.previousMedia) }.keyboardShortcut(.leftArrow, modifiers: [])
+            Button { step(1) } label: { Text(.Library.nextMedia) }.keyboardShortcut(.rightArrow, modifiers: [])
+            Button(action: togglePlayback) { Text(.Library.playOrPause) }.keyboardShortcut(.space, modifiers: [])
+            Button { hidesPanels.toggle() } label: { Text(.Library.mediaHidePanels) }.keyboardShortcut("f", modifiers: [])
         }
-        .buttonStyle(.plain)
-        .help(title)
-        .accessibilityLabel(title)
+        .hidden()
+        .accessibilityHidden(true)
     }
 
-    private var currentItem: StoreMediaItem {
-        guard selection.items.indices.contains(currentIndex) else {
-            return selection.items.first ?? .screenshot(URL(fileURLWithPath: "/"))
-        }
-        return selection.items[currentIndex]
+    private func select(_ index: Int) {
+        guard selection.items.indices.contains(index), index != currentIndex else { return }
+        withAnimation(motion.control) { currentIndex = index }
+    }
+
+    private func step(_ offset: Int) {
+        guard hasSeveralItems else { return }
+        select((currentIndex + offset + selection.items.count) % selection.items.count)
+    }
+
+    private func scrollToCurrentItem(_ proxy: ScrollViewProxy) {
+        guard let currentItem else { return }
+        proxy.scrollTo(currentItem.id, anchor: .center)
     }
 
     private func preparePlayer() {
         player.pause()
-        isPlaying = false
-
-        guard case .video(let video) = currentItem,
-            let url = URL(string: video.videoURL)
-        else {
+        guard case .video(let video) = currentItem, let url = URL(string: video.videoURL) else {
             player.replaceCurrentItem(with: nil)
             return
         }
-
         player.replaceCurrentItem(with: AVPlayerItem(url: url))
         player.play()
-        isPlaying = true
     }
 
+    /// Reads the player itself, because its own controls can change playback too.
     private func togglePlayback() {
-        guard currentItem.isVideo else { return }
-
-        if isPlaying {
-            player.pause()
-        } else {
-            player.play()
-        }
-        isPlaying.toggle()
+        guard currentItem?.isVideo == true else { return }
+        if player.timeControlStatus == .paused { player.play() } else { player.pause() }
     }
 
-    private func toggleImmersiveViewer() {
-        showsImmersiveViewer.toggle()
-    }
-
-    private func selectMedia(at index: Int) {
-        guard selection.items.indices.contains(index), index != currentIndex else { return }
-
-        withAnimation(motion.control) {
-            currentIndex = index
+    private func preloadNeighbours() async {
+        guard hasSeveralItems else { return }
+        let count = selection.items.count
+        for index in [(currentIndex + 1) % count, (currentIndex - 1 + count) % count] {
+            guard !Task.isCancelled, case .screenshot(let url) = selection.items[index] else { continue }
+            _ = await BorealArtworkImagePipeline.shared.image(for: url, maxPixelSize: Self.viewerPixelSize)
         }
     }
 
-    private func scrollToCurrentItem(using proxy: ScrollViewProxy, animated: Bool) {
-        guard selection.items.indices.contains(currentIndex) else { return }
-
-        let action = {
-            proxy.scrollTo(selection.items[currentIndex].id, anchor: .center)
-        }
-
-        if animated {
-            withAnimation(motion.instant, action)
-        } else {
-            action()
+    private func saveImage(_ url: URL) {
+        let panel = NSSavePanel()
+        let name = game.name.components(separatedBy: CharacterSet(charactersIn: "/:")).joined(separator: " ")
+        let fileExtension = url.pathExtension.isEmpty ? "jpg" : url.pathExtension
+        panel.nameFieldStringValue = "\(name) \(currentIndex + 1).\(fileExtension)"
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let destination = panel.url else { return }
+        Task {
+            do {
+                let (data, response) = try await URLSession.shared.data(from: url)
+                if let status = (response as? HTTPURLResponse)?.statusCode, !(200..<300).contains(status) {
+                    throw URLError(.badServerResponse)
+                }
+                try data.write(to: destination, options: .atomic)
+            } catch {
+                actionError = error.localizedDescription
+            }
         }
     }
 
-    private func showPrevious() {
-        guard !selection.items.isEmpty else { return }
-        selectMedia(at: (currentIndex - 1 + selection.items.count) % selection.items.count)
-    }
-
-    private func showNext() {
-        guard !selection.items.isEmpty else { return }
-        selectMedia(at: (currentIndex + 1) % selection.items.count)
+    private func copyImage(_ url: URL) {
+        Task {
+            guard let image = await BorealArtworkImagePipeline.shared.image(for: url, maxPixelSize: Self.viewerPixelSize) else {
+                actionError = String(localized: .Library.imageUnavailable)
+                return
+            }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.writeObjects([image])
+        }
     }
 }

@@ -5,12 +5,18 @@ import ImageIO
 actor BorealArtworkImagePipeline {
     static let shared = BorealArtworkImagePipeline()
 
-    private let cache = NSCache<NSURL, NSImage>()
-    private var inFlight: [URL: Task<NSImage?, Never>] = [:]
+    private let cache: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.totalCostLimit = 256 * 1_024 * 1_024
+        return cache
+    }()
+    private var inFlight: [String: Task<NSImage?, Never>] = [:]
 
+    /// The size is part of the key, so a thumbnail never stands in for the full image.
     func image(for url: URL, maxPixelSize: Int) async -> NSImage? {
-        if let cached = cache.object(forKey: url as NSURL) { return cached }
-        if let task = inFlight[url] { return await task.value }
+        let key = "\(maxPixelSize)|\(url.absoluteString)"
+        if let cached = cache.object(forKey: key as NSString) { return cached }
+        if let task = inFlight[key] { return await task.value }
 
         let task = Task.detached(priority: .utility) { () -> NSImage? in
             var request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 20)
@@ -21,11 +27,11 @@ actor BorealArtworkImagePipeline {
             else { return nil }
             return Self.downsampledImage(from: data, maxPixelSize: maxPixelSize)
         }
-        inFlight[url] = task
+        inFlight[key] = task
         let image = await task.value
-        inFlight[url] = nil
+        inFlight[key] = nil
         if let image {
-            cache.setObject(image, forKey: url as NSURL, cost: Self.imageCost(image))
+            cache.setObject(image, forKey: key as NSString, cost: Self.imageCost(image))
         }
         return image
     }

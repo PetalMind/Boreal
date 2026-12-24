@@ -31,14 +31,7 @@ extension LibraryItem {
     }
 
     var compatibilityColor: Color {
-        if supportsNativeMacOS { return .mint }
-        switch compatibility {
-        case .excellent: return .green
-        case .good: return .teal
-        case .limited: return .orange
-        case .unsupported: return .red
-        case .unknown: return .secondary
-        }
+        supportsNativeMacOS ? .mint : compatibility.tint
     }
 
     var quickActionTitle: LocalizedStringResource {

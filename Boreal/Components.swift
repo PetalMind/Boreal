@@ -398,23 +398,6 @@ private struct BorealArtworkLoadingIndicator: View {
     }
 }
 
-struct StorePlatformBadge: View {
-    let game: StoreLibraryGame
-
-    var body: some View {
-        if game.supportsNativeMacOS == true {
-            NativeMacOSBadge()
-        } else if game.supportsWindows == true {
-            Label("Windows via Boreal", systemImage: "wineglass")
-                .foregroundStyle(game.compatibility?.tier.rating == .unsupported ? .red : .cyan)
-                .accessibilityLabel("Windows version can run through Boreal compatibility")
-        } else {
-            Label("Platform unknown", systemImage: "questionmark.circle")
-                .foregroundStyle(.secondary)
-        }
-    }
-}
-
 struct NativeMacOSBadge: View {
     var compact = false
 
@@ -440,61 +423,6 @@ struct StoreRatingBadge: View {
                 .font(.callout.weight(.medium))
                 .foregroundStyle(.yellow)
                 .help(rating.label ?? "Store rating")
-        }
-    }
-}
-
-struct CompatibilityLabel: View {
-    let rating: CompatibilityRating
-    var body: some View {
-        Label { Text(rating.localizedTitle) } icon: { Image(systemName: rating.symbol) }
-            .foregroundStyle(color)
-    }
-    private var color: Color {
-        switch rating {
-        case .excellent: .green
-        case .good: .teal
-        case .limited: .orange
-        case .unknown: .secondary
-        case .unsupported: .red
-        }
-    }
-}
-
-struct MacCompatibilityBadge: View {
-    let rating: CompatibilityRating
-    var compact = false
-
-    var body: some View {
-        Label {
-            if compact {
-                Text(rating.localizedTitle)
-            } else {
-                HStack(spacing: 4) {
-                    Text(.Compatibility.macViaWine)
-                    Text(rating.localizedTitle)
-                }
-            }
-        } icon: {
-            Image(systemName: rating.symbol)
-        }
-            .font(compact ? .caption2.weight(.semibold) : .callout.weight(.semibold))
-            .foregroundStyle(color)
-            .padding(.horizontal, compact ? 7 : 9)
-            .padding(.vertical, compact ? 4 : 5)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay { Capsule().stroke(color.opacity(0.45), lineWidth: 1) }
-            .shadow(color: .black.opacity(compact ? 0.25 : 0), radius: 5, y: 2)
-            .accessibilityLabel(Text("\(String(localized: .Compatibility.macViaWine)): \(String(localized: rating.localizedTitle))"))
-    }
-
-    private var color: Color {
-        switch rating {
-        case .excellent: .green
-        case .good: .teal
-        case .limited: .orange
-        case .unknown: .secondary
-        case .unsupported: .red
         }
     }
 }
