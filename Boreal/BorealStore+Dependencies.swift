@@ -1,17 +1,14 @@
 import Foundation
 
 extension BorealStore {
+    /// The last known statuses. Views call this while they draw, so it must not
+    /// read the disk: `refreshDependencyStatuses` searches the executable, which
+    /// can be hundreds of megabytes, and stores what it finds.
     func dependencyStatuses(for environmentID: UUID, application: WindowsApplication? = nil) -> [RuntimeDependencyStatus] {
         let resolvedApplication = application ?? applications.first {
             $0.environmentID == environmentID && !$0.usesStoreMetadataOnly
         }
-        let recommendations = RuntimeDependencyResolver.resolve(
-            executableURL: resolvedApplication.map { URL(fileURLWithPath: $0.executablePath) }
-        )
-        let statuses = environmentDependencyStatuses[environmentID] ?? RuntimeDependency.allCases.map {
-            let resolution = recommendations[$0] ?? (.optional, "Install only when needed")
-            return RuntimeDependencyStatus(dependency: $0, state: .missing, detail: resolution.1, recommendation: resolution.0)
-        }
+        let statuses = environmentDependencyStatuses[environmentID] ?? Self.unknownDependencyStatuses
         guard let resolvedApplication,
               let resolution = lastCompatibilityResolutions[resolvedApplication.id] else { return statuses }
         let analyzed = Dictionary(resolution.requiredDependencies.map { ($0.dependency, $0) }, uniquingKeysWith: { first, _ in first })
@@ -23,6 +20,19 @@ extension BorealStore {
             return resolved
         }
     }
+
+    func isCheckingComponents(of application: WindowsApplication) -> Bool {
+        environmentDependencyStatuses[application.environmentID] == nil
+            && lastCompatibilityResolutions[application.id] == nil
+    }
+
+    private static let unknownDependencyStatuses: [RuntimeDependencyStatus] = {
+        let recommendations = RuntimeDependencyResolver.resolve(executableURL: nil)
+        return RuntimeDependency.allCases.map {
+            let resolution = recommendations[$0] ?? (.optional, "Install only when needed")
+            return RuntimeDependencyStatus(dependency: $0, state: .missing, detail: resolution.1, recommendation: resolution.0)
+        }
+    }()
 
     /// The dependencies an environment should keep when its configuration is
     /// rebuilt for the next launch.
@@ -57,9 +67,10 @@ extension BorealStore {
         let resolvedApplication = application ?? applications.first {
             $0.environmentID == environmentID && !$0.usesStoreMetadataOnly
         }
-        var recommendations = RuntimeDependencyResolver.resolve(
-            executableURL: resolvedApplication.map { URL(fileURLWithPath: $0.executablePath) }
-        )
+        let executableURL = resolvedApplication.map { URL(fileURLWithPath: $0.executablePath) }
+        var recommendations = await Task.detached(priority: .utility) {
+            RuntimeDependencyResolver.resolve(executableURL: executableURL)
+        }.value
         if let resolvedApplication {
             for dependency in compatibilityProfile(for: resolvedApplication).dependencyOverrides {
                 recommendations[dependency] = (.required, "Explicitly required by this game's compatibility settings")

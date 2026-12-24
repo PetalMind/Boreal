@@ -16,6 +16,7 @@ extension BorealStore {
         let executableURL = URL(fileURLWithPath: application.executablePath).standardizedFileURL
         let root = auxiliarySearchRoot(for: application)
         let environmentRecord = environment(id: application.environmentID)
+        let logsURL = environmentRecord?.logsPath.map { URL(fileURLWithPath: $0, isDirectory: true) }
         let inventory = await Task.detached(priority: .utility) {
             let analysis = ExecutableCompatibilityAnalyzer.analyze(
                 root: root,
@@ -27,7 +28,7 @@ extension BorealStore {
             case .x86_64: .x86_64
             case .unknown: nil
             }
-            return (analysis, architecture)
+            return (analysis, architecture, CompatibilityFileInventory.logFiles(in: logsURL))
         }.value
         let executable = GameExecutable(
             relativePath: executableURL.lastPathComponent,
@@ -48,9 +49,7 @@ extension BorealStore {
             installedRuntimes: runtimes,
             executableURL: executableURL,
             relatedFiles: inventory.0.relatedFiles,
-            runtimeLogs: CompatibilityFileInventory.logFiles(
-                in: environmentRecord?.logsPath.map { URL(fileURLWithPath: $0, isDirectory: true) }
-            ),
+            runtimeLogs: inventory.2,
             prefixURL: environmentRecord?.prefixPath.map { URL(fileURLWithPath: $0, isDirectory: true) }
         )
         let trace = OperationTraceID()
@@ -100,6 +99,9 @@ extension BorealStore {
         let plan = lastLaunchPlans[applicationID]
         let managed = environmentRecord.flatMap(managedEnvironment(from:))
         let recentLogs = await recentLaunchLogs(in: managed?.logsURL)
+        if environmentDependencyStatuses[application.environmentID] == nil {
+            await refreshDependencyStatuses(for: application.environmentID, application: application)
+        }
         let runtime: InstalledRuntime?
         if let managed {
             runtime = try? await awaitRuntime(id: managed.runtimeID)
@@ -197,6 +199,9 @@ extension BorealStore {
 
     private func missingDependencies(for application: WindowsApplication, diagnosis: LaunchFailureDiagnosis) async -> [RuntimeDependency] {
         let analyzed = await analyzeDependencies(for: application.id)
+        if environmentDependencyStatuses[application.environmentID] == nil {
+            await refreshDependencyStatuses(for: application.environmentID, application: application)
+        }
         let analyzedMissing = analyzed.filter { !$0.isInstalled && $0.confidence == .high }.map(\.dependency)
         let statuses = dependencyStatuses(for: application.environmentID, application: application)
         let statusRequired = statuses

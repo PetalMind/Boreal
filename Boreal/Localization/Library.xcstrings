@@ -5304,6 +5304,24 @@
           }
         }
       }
+    },
+    "checkingComponents" : {
+      "comment" : "Value shown while Boreal looks up the Windows components of a game.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprawdzanie…"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

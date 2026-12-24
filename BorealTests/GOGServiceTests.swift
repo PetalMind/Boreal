@@ -318,6 +318,63 @@ struct GOGServiceTests {
         #expect(plan.executable.lastPathComponent == "Hard Truck 18 Wheels of Steel.exe")
     }
 
+    @Test func requestsOfOnePageShareOneSession() async throws {
+        let (service, log, root) = try await countingService(expiresIn: 3_600)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        async let windows = service.loadSizeEstimate(appID: "12345", platform: .windows)
+        async let mac = service.loadSizeEstimate(appID: "12345", platform: .nativeMacOS)
+        _ = try await (windows, mac)
+        _ = try await service.loadSizeEstimate(appID: "12345", platform: .windows)
+
+        #expect(try authRuns(log) == 1)
+
+        // Another account must not inherit the session.
+        _ = try await service.authenticate(authorizationCode: "one-time-code")
+        _ = try await service.loadSizeEstimate(appID: "12345", platform: .windows)
+        #expect(try authRuns(log) == 3)
+        try await service.disconnect()
+        await #expect(throws: GOGServiceError.notAuthenticated) {
+            _ = try await service.loadSizeEstimate(appID: "12345", platform: .windows)
+        }
+    }
+
+    @Test func expiredSessionIsNotReused() async throws {
+        let (service, log, root) = try await countingService(expiresIn: 30)
+        defer { try? FileManager.default.removeItem(at: root) }
+        for _ in 0..<2 { _ = try await service.loadSizeEstimate(appID: "12345", platform: .windows) }
+        #expect(try authRuns(log) == 2)
+    }
+
+    private func countingService(expiresIn: Int) async throws -> (GOGService, URL, URL) {
+        let root = FileManager.default.temporaryDirectory.appending(path: "BorealGOGTests-\(UUID().uuidString)")
+        let helper = root.appending(path: "Tools/GOGDL/1.3.0/gogdl")
+        for directory in [helper.deletingLastPathComponent(), root.appending(path: "Accounts/GOG")] {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        let log = root.appending(path: "Accounts/GOG/runs.txt")
+        let script = """
+        #!/bin/sh
+        echo "$3" >> "$(dirname "$2")/runs.txt"
+        if [ "$3" = "auth" ]; then
+          if [ "$4" = "--code" ]; then printf '{}' > "$2"; fi
+          echo "{\\"access_token\\":\\"token\\",\\"user_id\\":\\"998877\\",\\"expires_in\\":\(expiresIn),\\"loginTime\\":$(date +%s).5}"
+          exit 0
+        fi
+        echo '{"size":{"*":{"download_size":4,"disk_size":7}},"buildId":"b"}'
+        """
+        try Data(script.utf8).write(to: helper)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: helper.path)
+        try Data("{}".utf8).write(to: root.appending(path: "Accounts/GOG/auth.json"))
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [GOGURLProtocol.self]
+        return (GOGService(applicationSupportURL: root, session: URLSession(configuration: configuration)), log, root)
+    }
+
+    private func authRuns(_ log: URL) throws -> Int {
+        try String(contentsOf: log, encoding: .utf8).split(separator: "\n").filter { $0 == "auth" }.count
+    }
+
     private static let helperScript = #"""
     #!/bin/sh
     auth_path="$2"

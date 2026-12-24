@@ -444,11 +444,21 @@ actor GOGService: GOGLibraryProviding, GOGCloudAuthorizing {
         let accessToken: String
         let userID: String
         var refreshToken: String?
+        let expiresIn: Double?
+        let loginTime: Double?
 
         enum CodingKeys: String, CodingKey {
             case accessToken = "access_token"
             case userID = "user_id"
             case refreshToken = "refresh_token"
+            case expiresIn = "expires_in"
+            case loginTime
+        }
+
+        /// Nil when the helper does not say how long the token is valid.
+        var expiresAt: Date? {
+            guard let expiresIn, let loginTime else { return nil }
+            return Date(timeIntervalSince1970: loginTime + expiresIn)
         }
     }
 
@@ -494,6 +504,8 @@ actor GOGService: GOGLibraryProviding, GOGCloudAuthorizing {
     private let gamesURL: URL
     private var cloudAuthorizationCache: [String: GOGCloudAuthorization] = [:]
     private static let accountClientID = "46899977096215655"
+    private var cachedCredentials: (value: Credentials, reuseUntil: Date)?
+    private var credentialsRequest: Task<Credentials, any Error>?
     private var isUsingCredentials = false
     private var credentialWaiters: [CheckedContinuation<Void, Never>] = []
 
@@ -512,7 +524,7 @@ actor GOGService: GOGLibraryProviding, GOGCloudAuthorizing {
         guard fileManager.isExecutableFile(atPath: helperURL.path) else { return .supportNotInstalled }
         guard fileManager.fileExists(atPath: authURL.path) else { return .disconnected }
         do {
-            let credentials = try await credentials()
+            let credentials = try await credentials(reusingSession: false)
             let displayName = try? await userDisplayName(credentials: credentials)
             return .connected(displayName: displayName ?? "GOG account •••\(credentials.userID.suffix(4))")
         } catch {
@@ -548,6 +560,7 @@ actor GOGService: GOGLibraryProviding, GOGCloudAuthorizing {
             throw GOGServiceError.notAuthenticated
         }
         cloudAuthorizationCache.removeAll()
+        forgetCredentials()
         if let refreshToken = credentials.refreshToken, !refreshToken.isEmpty {
             try? GOGCredentialKeychain.store(refreshToken: refreshToken)
         }
@@ -1379,6 +1392,7 @@ actor GOGService: GOGLibraryProviding, GOGCloudAuthorizing {
         if fileManager.fileExists(atPath: authURL.path) { try fileManager.removeItem(at: authURL) }
         try? GOGCredentialKeychain.remove()
         cloudAuthorizationCache.removeAll()
+        forgetCredentials()
         guard helperAvailable else { throw GOGServiceError.helperUnavailable }
     }
 
@@ -1387,7 +1401,8 @@ actor GOGService: GOGLibraryProviding, GOGCloudAuthorizing {
         if let cached = cloudAuthorizationCache[appID], cached.expiresAt.map({ $0.timeIntervalSinceNow > 60 }) ?? true {
             return cached
         }
-        let base = try await credentials()
+        // Needs the newest refresh token, not only a valid access token.
+        let base = try await credentials(reusingSession: false)
 
         var buildsComponents = URLComponents(string: "https://content-system.gog.com/products/\(appID)/os/windows/builds")!
         buildsComponents.queryItems = [URLQueryItem(name: "generation", value: "2")]
@@ -1482,8 +1497,34 @@ actor GOGService: GOGLibraryProviding, GOGCloudAuthorizing {
         return authorization
     }
 
-    private func credentials() async throws -> Credentials {
-        guard fileManager.fileExists(atPath: authURL.path) else { throw GOGServiceError.notAuthenticated }
+    /// Every call used to start the helper, which takes seconds, and the calls
+    /// wait for each other. A game page makes several at once, so they share one
+    /// answer, and the answer is reused for a few minutes.
+    private func credentials(reusingSession: Bool = true) async throws -> Credentials {
+        guard fileManager.fileExists(atPath: authURL.path) else {
+            forgetCredentials()
+            throw GOGServiceError.notAuthenticated
+        }
+        guard reusingSession else { return try await loadCredentials() }
+        if let cachedCredentials, cachedCredentials.reuseUntil > .now { return cachedCredentials.value }
+        let request = credentialsRequest ?? Task { try await self.loadCredentials() }
+        credentialsRequest = request
+        defer { if credentialsRequest == request { credentialsRequest = nil } }
+        let credentials = try await request.value
+        try Task.checkCancellation()
+        // Leaves a minute for the request that uses the token.
+        if credentialsRequest == request, let expiresAt = credentials.expiresAt {
+            cachedCredentials = (credentials, min(expiresAt.addingTimeInterval(-60), .now.addingTimeInterval(300)))
+        }
+        return credentials
+    }
+
+    private func forgetCredentials() {
+        cachedCredentials = nil
+        credentialsRequest = nil
+    }
+
+    private func loadCredentials() async throws -> Credentials {
         let data = try await run(["auth"])
         guard var credentials = try? JSONDecoder().decode(Credentials.self, from: data),
               !credentials.accessToken.isEmpty, !credentials.userID.isEmpty else {

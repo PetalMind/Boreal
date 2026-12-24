@@ -96,14 +96,7 @@ struct StoreGameDetailView: View {
     @State private var additionalContentSearch = ""
     @State private var additionalContentFilter: AdditionalContentFilter = .all
     @State private var collapsedAdditionalContentGroups: Set<String> = []
-    @State private var gogContentSystemBuild: GOGContentSystemBuild?
-    @State private var gogContentSystemBuildGameID: UUID?
-    @State private var isLoadingGOGContentSystemBuild = false
-    @State private var gogContentSystemBuildError: String?
-    @State private var showsGOGContentSystemFiles = false
-    @State private var gogContentSystemFiles: [GOGContentSystemFile]?
-    @State private var isLoadingGOGContentSystemFiles = false
-    @State private var gogContentSystemFilesError: String?
+    @State private var gogBuildCheck = GOGBuildCheck()
 
     /// Direction the newly selected tab arrives from.
     @State private var tabMovesForward = true
@@ -203,12 +196,6 @@ struct StoreGameDetailView: View {
             additionalContentSearch = ""
             additionalContentFilter = .all
             collapsedAdditionalContentGroups = []
-            gogContentSystemBuild = nil
-            gogContentSystemBuildGameID = nil
-            gogContentSystemBuildError = nil
-            showsGOGContentSystemFiles = false
-            gogContentSystemFiles = nil
-            gogContentSystemFilesError = nil
         }
         .onChange(of: visibleTabs) {
             if !visibleTabs.contains(selectedTab) { selectedTab = .overview }
@@ -358,7 +345,7 @@ struct StoreGameDetailView: View {
             }
             .task(id: "gog-content-system-\(currentGame.id.uuidString)-\(store.installedLocation(for: currentGame)?.path ?? "not-installed")") {
                 guard currentGame.provider == .gog else { return }
-                await loadGOGContentSystemBuild()
+                await gogBuildCheck.load(currentGame, from: store)
             }
             .task(id: game.id) {
                 store.refreshSteamMetadataIfNeeded(for: game)
@@ -555,45 +542,9 @@ struct StoreGameDetailView: View {
         }
         StorePlatformBadge(game: currentGame)
         StoreRatingBadge(rating: currentGame.storeRating)
-        if discoveryGame == nil,
-           currentGame.provider == .gog,
-           gogContentSystemBuildGameID == currentGame.id,
-           let gogContentSystemBuild {
-            gogContentSystemHeroBadge(gogContentSystemBuild)
+        if discoveryGame == nil, currentGame.provider == .gog {
+            GOGBuildBadge(check: gogBuildCheck, gameID: currentGame.id)
         }
-    }
-
-    private func gogContentSystemHeroBadge(_ build: GOGContentSystemBuild) -> some View {
-        let title: Text
-        let symbol: String
-        let tint: Color
-
-        if build.updateAvailable == true {
-            title = Text(LocalizedStringResource("Update available", defaultValue: "Update available", table: "Library"))
-            symbol = "arrow.down.circle.fill"
-            tint = .orange
-        } else if build.updateAvailable == false {
-            title = Text(LocalizedStringResource("Build is current", defaultValue: "Build is current", table: "Library"))
-            symbol = "checkmark.circle.fill"
-            tint = .white.opacity(0.85)
-        } else {
-            title = Text(verbatim: build.versionName ?? String(build.buildID.suffix(7)))
-            symbol = "shippingbox"
-            tint = .white.opacity(0.85)
-        }
-
-        let publicBuildLabel = String(localized: LocalizedStringResource("Public build", defaultValue: "Public build", table: "Library"))
-        var helpText = "\(publicBuildLabel): \(build.buildID)"
-        if let installedBuildID = build.installedBuildID {
-            let installedBuildLabel = String(localized: LocalizedStringResource("Installed build", defaultValue: "Installed build", table: "Library"))
-            helpText += "\n\(installedBuildLabel): \(installedBuildID)"
-        }
-
-        return Label { title } icon: { Image(systemName: symbol) }
-            .foregroundStyle(tint)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .help(helpText)
     }
 
     private var visibleTabs: [DetailTab] {
@@ -686,174 +637,6 @@ struct StoreGameDetailView: View {
             ModsView(game: currentGame)
         case .cloudSaves:
             CloudSaveCard(game: currentGame)
-        }
-    }
-
-    private var gogContentSystemSection: some View {
-        railCard(
-            LocalizedStringResource("GOG Content System", defaultValue: "GOG Content System", table: "Library")
-        ) {
-            HStack {
-                Text(LocalizedStringResource("Public build", defaultValue: "Public build", table: "Library"))
-                    .font(.caption).foregroundStyle(.secondary)
-                Spacer(minLength: 8)
-                Button {
-                    Task { await loadGOGContentSystemBuild(force: true) }
-                } label: {
-                    Label(.Library.refresh, systemImage: "arrow.clockwise")
-                }
-                .buttonStyle(.borderless)
-                .disabled(isLoadingGOGContentSystemBuild)
-            }
-
-            if isLoadingGOGContentSystemBuild || gogContentSystemBuildGameID != currentGame.id {
-                ProgressView(LocalizedStringResource("Checking GOG build…", defaultValue: "Checking GOG build…", table: "Library"))
-                    .controlSize(.small)
-            } else if let gogContentSystemBuildError {
-                Label {
-                    Text(gogContentSystemBuildError)
-                        .font(.caption)
-                        .textSelection(.enabled)
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                }
-            } else if let build = gogContentSystemBuild {
-                metric(
-                    LocalizedStringResource("Installed build", defaultValue: "Installed build", table: "Library"),
-                    value: build.installedBuildID ?? (store.isInstalled(currentGame) ? "Unavailable" : "Not installed")
-                )
-                metric(
-                    LocalizedStringResource("Latest version", defaultValue: "Latest version", table: "Library"),
-                    value: build.versionName ?? build.buildID
-                )
-                metric(
-                    LocalizedStringResource("Build ID", defaultValue: "Build ID", table: "Library"),
-                    value: build.buildID
-                )
-                if let publishedAt = build.publishedAt {
-                    metric(
-                        LocalizedStringResource("Published", defaultValue: "Published", table: "Library"),
-                        value: publishedAt
-                    )
-                }
-                if build.updateAvailable == true {
-                    Label(
-                        LocalizedStringResource("Update available", defaultValue: "Update available", table: "Library"),
-                        systemImage: "arrow.down.circle.fill"
-                    )
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.orange)
-                } else if build.updateAvailable == false {
-                    Label(
-                        LocalizedStringResource("Installed build is current", defaultValue: "Installed build is current", table: "Library"),
-                        systemImage: "checkmark.circle.fill"
-                    )
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.green)
-                } else if build.installedBuildID != nil {
-                    Label(
-                        LocalizedStringResource("Update status unavailable", defaultValue: "Update status unavailable", table: "Library"),
-                        systemImage: "questionmark.circle"
-                    )
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                }
-
-                Button {
-                    showsGOGContentSystemFiles.toggle()
-                    if showsGOGContentSystemFiles, gogContentSystemFiles == nil {
-                        Task { await loadGOGContentSystemFiles() }
-                    }
-                } label: {
-                    Label(
-                        showsGOGContentSystemFiles
-                            ? LocalizedStringResource("Hide manifest files", defaultValue: "Hide manifest files", table: "Library")
-                            : LocalizedStringResource("Inspect manifest files", defaultValue: "Inspect manifest files", table: "Library"),
-                        systemImage: "doc.text.magnifyingglass"
-                    )
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-
-                if showsGOGContentSystemFiles {
-                    if isLoadingGOGContentSystemFiles {
-                        ProgressView(LocalizedStringResource("Loading manifest files…", defaultValue: "Loading manifest files…", table: "Library"))
-                            .controlSize(.small)
-                    } else if let gogContentSystemFilesError {
-                        Text(gogContentSystemFilesError)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                    } else if let files = gogContentSystemFiles {
-                        Text(LocalizedStringResource("\(files.count) files in the latest build", table: "Library"))
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
-                        ScrollView {
-                            LazyVStack(alignment: .leading, spacing: 8) {
-                                ForEach(Array(files.prefix(150))) { file in
-                                    HStack(alignment: .top, spacing: 8) {
-                                        Text(file.path)
-                                            .font(.caption.monospaced())
-                                            .lineLimit(2)
-                                            .truncationMode(.middle)
-                                            .textSelection(.enabled)
-                                        Spacer(minLength: 4)
-                                        if let size = file.sizeBytes {
-                                            Text(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
-                                                .font(.caption.monospacedDigit())
-                                                .foregroundStyle(.secondary)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        .frame(maxHeight: 240)
-                        if files.count > 150 {
-                            Text(LocalizedStringResource("Showing the first 150 files.", defaultValue: "Showing the first 150 files.", table: "Library"))
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func loadGOGContentSystemBuild(force: Bool = false) async {
-        guard currentGame.provider == .gog else { return }
-        let requestedGame = currentGame
-        guard force || gogContentSystemBuildGameID != requestedGame.id else { return }
-        isLoadingGOGContentSystemBuild = true
-        gogContentSystemBuildError = nil
-        defer { isLoadingGOGContentSystemBuild = false }
-        do {
-            let build = try await store.loadGOGContentSystemBuild(for: requestedGame)
-            guard !Task.isCancelled, currentGame.id == requestedGame.id else { return }
-            gogContentSystemBuild = build
-            gogContentSystemBuildGameID = requestedGame.id
-            gogContentSystemFiles = nil
-            gogContentSystemFilesError = nil
-        } catch {
-            guard !Task.isCancelled, currentGame.id == requestedGame.id else { return }
-            gogContentSystemBuildError = error.localizedDescription
-            gogContentSystemBuildGameID = requestedGame.id
-        }
-    }
-
-    private func loadGOGContentSystemFiles() async {
-        guard let build = gogContentSystemBuild else { return }
-        let requestedGame = currentGame
-        isLoadingGOGContentSystemFiles = true
-        gogContentSystemFilesError = nil
-        defer { isLoadingGOGContentSystemFiles = false }
-        do {
-            let files = try await store.loadGOGContentSystemFiles(for: requestedGame, buildID: build.buildID)
-            guard !Task.isCancelled, currentGame.id == requestedGame.id else { return }
-            gogContentSystemFiles = files
-        } catch {
-            guard !Task.isCancelled, currentGame.id == requestedGame.id else { return }
-            gogContentSystemFilesError = error.localizedDescription
         }
     }
 
@@ -2868,7 +2651,9 @@ struct StoreGameDetailView: View {
             let installationState = store.installation(for: currentGame)?.state
             let installationIsReady = installationState == .installed
             if currentGame.provider == .gog {
-                gogContentSystemSection
+                railCard(LocalizedStringResource("GOG Content System", defaultValue: "GOG Content System", table: "Library")) {
+                    GOGContentSystemCard(check: gogBuildCheck, game: currentGame)
+                }
             }
             if store.installedLocation(for: currentGame) != nil || store.installedSize(for: currentGame) != nil || currentGame.sizeEstimate != nil {
                 railCard(.Library.installationTitle) {
@@ -2970,6 +2755,7 @@ struct StoreGameDetailView: View {
     private func componentStatus(for environment: WindowsEnvironment, application: WindowsApplication) -> LocalizedStringResource {
         let required = store.dependencyStatuses(for: environment.id, application: application)
             .filter { $0.recommendation == .required }
+        if required.isEmpty, store.isCheckingComponents(of: application) { return .Library.checkingComponents }
         if required.isEmpty { return .Library.noneRequired }
         return required.allSatisfy { $0.state.satisfiesDependency } ? .Library.ready : .Library.requiresAttention
     }
@@ -3397,26 +3183,11 @@ struct StoreGameDetailView: View {
     }
 
     private func metric(_ title: LocalizedStringResource, value: String) -> some View {
-        metricRow(title, value: Text(value))
+        RailMetric(title: title, value: Text(value))
     }
 
     private func metric(_ title: LocalizedStringResource, value: LocalizedStringResource) -> some View {
-        metricRow(title, value: Text(value))
-    }
-
-    private func metricRow(_ title: LocalizedStringResource, value: Text) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(title)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
-            value
-                .multilineTextAlignment(.trailing)
-                .textSelection(.enabled)
-        }
-        .font(.callout)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        RailMetric(title: title, value: Text(value))
     }
 
     private func showGameFiles() {

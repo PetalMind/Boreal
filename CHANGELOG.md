@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix the game page being almost unusable while a GOG game was checked. Every update of the page searched the whole game executable on the main thread; the page now uses results prepared in the background, and the check only redraws the parts that show it.
+- Check GOG games faster: requests of one page share a session instead of starting the sign-in helper for each of them.
 - Show on the game page why the last launch failed, and offer the one repair that fits: turn on AVX, install the missing component, change the renderer or rebuild the environment. The game starts again afterwards.
 - Fix the price history, which never loaded, and its "All" range, which only asked for three months. The chart now shows the lowest price across all shops as one line.
 - Fix offers with a date-only end being able to discard every price. Show discount codes, the end of an offer and the lowest price ever.

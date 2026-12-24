@@ -41,4 +41,31 @@ struct ExpiringCacheTests {
         store.storeGames = [first]
         #expect(store.storeGame(provider: .gog, externalID: "1") == nil)
     }
+
+    /// Pages ask for the statuses on every redraw. Searching a large executable
+    /// there blocked the whole window.
+    @Test func dependencyStatusesDoNotReadTheExecutable() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "BorealTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let executable = root.appending(path: "Game.exe")
+        try Data("PhysXLoader.dll".utf8).write(to: executable)
+        #expect(RuntimeDependencyResolver.resolve(executableURL: executable)[.physX]?.0 == .required)
+        let store = BorealStore(storageURL: root.appending(path: "library.json"))
+        let environmentID = UUID()
+        let application = WindowsApplication(
+            name: "Game", publisher: "Boreal", executablePath: executable.path,
+            installerPath: "existing-installation", environmentID: environmentID
+        )
+
+        let unknown = store.dependencyStatuses(for: environmentID, application: application)
+        #expect(unknown.first { $0.dependency == .physX }?.recommendation == .optional)
+        #expect(store.isCheckingComponents(of: application))
+
+        store.environmentDependencyStatuses[environmentID] = [
+            RuntimeDependencyStatus(dependency: .physX, state: .installed, detail: nil, recommendation: .required)
+        ]
+        #expect(store.dependencyStatuses(for: environmentID, application: application).map(\.recommendation) == [.required])
+        #expect(!store.isCheckingComponents(of: application))
+    }
 }
