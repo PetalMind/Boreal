@@ -115,7 +115,12 @@ struct BorealSectionHeader<Accessory: View>: View {
     let accessory: Accessory
 
     init(_ title: LocalizedStringResource, detail: Text? = nil, @ViewBuilder accessory: () -> Accessory) {
-        self.title = Text(title)
+        self.init(title: Text(title), detail: detail, accessory: accessory)
+    }
+
+    /// For titles that come from data, such as the name of a genre.
+    init(title: Text, detail: Text? = nil, @ViewBuilder accessory: () -> Accessory) {
+        self.title = title
         self.detail = detail
         self.accessory = accessory()
     }

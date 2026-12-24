@@ -288,14 +288,10 @@ struct LibraryView: View {
         if !discoveryProducerGames.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 BorealSectionHeader(.Library.moreFromDiscovery(producerFilter))
-                ScrollView(.horizontal) {
-                    HStack(spacing: 12) {
-                        ForEach(discoveryProducerGames) { game in
-                            DiscoveryGameTile(game: game, horizontal: true) {
-                                selectDiscoveryGameAction(game)
-                            }
-                            .frame(width: 320)
-                        }
+                DiscoveryShelfScroll {
+                    ForEach(discoveryProducerGames) { game in
+                        DiscoveryGameTile(game: game) { selectDiscoveryGameAction(game) }
+                            .frame(width: DiscoveryGameTile.shelfWidth)
                     }
                 }
             }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Redesign Discovery. It opens on a page of recommendations that changes every day: five picks on wide artwork, saved games, shelves for native games, Windows games that run well and genres, and all main genres with their number of games. Games already in the library are left out.
+- Replace the page numbers of the Discovery catalog with a list that grows while scrolling, and move all filters into one bar with removable tokens. The Mac scope can now be narrowed down to Native or Rosetta 2, and "Runs well" combines excellent and good reports.
+- Show the best report together with its way to play on every Discovery game, mark games that are already in the library, and leave out empty price and store labels.
 - Fix the tabs of a game page, such as Compatibility, Activity and Files, not reacting to clicks. The hidden part of the header artwork covered them; the same is fixed for covers, the gallery and Discovery.
 - Fix the game page being almost unusable while a GOG game was checked. Every update of the page searched the whole game executable on the main thread; the page now uses results prepared in the background, and the check only redraws the parts that show it.
 - Check GOG games faster: requests of one page share a session instead of starting the sign-in helper for each of them.

@@ -4,7 +4,12 @@ Discovery to katalog gier, które użytkownik może przejrzeć przed dodaniem ic
 
 Główne elementy implementacji znajdują się w:
 
-- [`Boreal/Discovery.swift`](../Boreal/Discovery.swift) — modele katalogu, pobieranie danych, `DiscoveryView`, kafelki i ekran szczegółów Discovery;
+- [`Boreal/Discovery.swift`](../Boreal/Discovery.swift) — modele katalogu i pobieranie danych;
+- [`Boreal/DiscoveryProjection.swift`](../Boreal/DiscoveryProjection.swift) — filtry, sortowanie i przygotowanie strony **Polecane**, bez zależności od SwiftUI;
+- [`Boreal/DiscoveryView.swift`](../Boreal/DiscoveryView.swift) — strona Discovery: pasek filtrów, wyniki i stopka;
+- [`Boreal/DiscoveryShowcaseView.swift`](../Boreal/DiscoveryShowcaseView.swift) — propozycje na dziś, półki i gatunki;
+- [`Boreal/DiscoveryFilterBar.swift`](../Boreal/DiscoveryFilterBar.swift), [`Boreal/DiscoveryGameTile.swift`](../Boreal/DiscoveryGameTile.swift), [`Boreal/DiscoverySourcesView.swift`](../Boreal/DiscoverySourcesView.swift) — menu filtrów, kafelek i wiersz gry, opis źródeł;
+- [`Boreal/DiscoveryViews.swift`](../Boreal/DiscoveryViews.swift) — zapisane gry w bibliotece i ekran szczegółów Discovery;
 - [`Boreal/BorealStore.swift`](../Boreal/BorealStore.swift) — stan, zadania asynchroniczne, cache sesji, zapis pozycji i integracja z usługami;
 - [`Boreal/ContentView.swift`](../Boreal/ContentView.swift) — wejście z paska bocznego, wyszukiwanie i routing do szczegółów;
 - [`Boreal/StoreGameDetailView.swift`](../Boreal/StoreGameDetailView.swift) — wspólny ekran szczegółów używany dla gier z biblioteki i dla pozycji otwartych z Discovery;
@@ -23,37 +28,30 @@ Wiersz paska bocznego może pokazywać liczbę rekordów z aktualnego katalogu (
 
 ## Układ widoku
 
-`DiscoveryView` jest przewijalnym widokiem z następującymi sekcjami:
+Nad przewijaną treścią stale widoczny jest jeden pasek: zakresy po lewej, menu **Genre**, **Compatibility** i **Filters** po prawej. Gdy miejsca brakuje, menu przechodzą do drugiego wiersza. Aktywne filtry pojawiają się pod paskiem jako znaczniki, które można usuwać pojedynczo. Sortowanie i przełącznik siatka/lista są widoczne tylko przy liście wyników.
 
-1. zwarty nagłówek z opisem celu widoku, profilem bieżącego Maca i dyskretnym przyciskiem **Data sources**;
-2. spokojne podsumowanie katalogu z liczbą wszystkich wpisów, ścieżek Mac i wpisów z raportami;
-3. szeroki przełącznik zakresu przeglądania;
-4. osobny pasek filtrów oraz po prawej sortowanie i przełącznik siatka/lista;
-5. opcjonalny pasek informacji o wyszukiwaniu lub źródle danych;
-6. karuzela rekomendacji w zakresie „Polecane”, gdy nie ma aktywnego wyszukiwania;
-7. katalog w układzie siatki albo listy;
-8. nawigacja po stronach po 60 wyników oraz jawny przycisk pobrania kolejnej strony danych Steam;
-9. informacja o dacie danych albo o użyciu ostatniego zapisanego katalogu.
+Pod paskiem jest jedna z dwóch stron.
 
-Przycisk **Data sources** otwiera krótki przewodnik. Wyjaśnia on pochodzenie raportów, metadanych, cen i ograniczenia znaczenia ratingów. Przycisk **Refresh Discovery** uruchamia wymuszone odświeżenie katalogu. Podczas przewijania przypięta pozostaje wyłącznie sekcja zakresu i filtrów; hero oraz statystyki mogą zniknąć, dzięki czemu sterowanie katalogiem jest dostępne bez przypinania dużego panelu.
+### Strona Polecane
 
-### Zasady prezentacji
+Otwiera się jako pierwsza i zawiera kolejno:
 
-Warstwa widoku zachowuje natywny, spokojny charakter macOS. Główny zakres jest pokazany jako jeden szeroki segmented control, a filtry są od niego oddzielone. Po wybraniu filtra pojawia się chip z nazwą i przyciskiem usunięcia; **Reset filters** jest widoczne tylko wtedy, gdy istnieje aktywny filtr. Sortowanie i wybór siatka/lista znajdują się po prawej stronie paska filtrów, a przy węższym oknie układ przechodzi do dwóch wierszy.
+1. **Today’s picks** — pięć gier z najlepszymi raportami. Jedna zajmuje szeroką grafikę z opisem, ceną i przyciskiem szczegółów, a pozostałe wybiera się obok. Nic nie przewija się samo;
+2. **Saved for later** — zapisane gry, od ostatnio dodanej;
+3. półki: gry natywne, gry z Windows, które działają dobrze i nie mają wersji na Maca, oraz do trzech gatunków;
+4. **Browse by genre** — główne gatunki z liczbą gier w katalogu.
 
-Liczba kolumn siatki wynika z aktualnej szerokości widoku (około 240 px minimum, odstęp 16 px). Elastyczne kolumny wypełniają dostępne miejsce bez pustych pasów. Przy bardzo wąskim widoku lista przechodzi do pionowego układu kart; etykiety platformy i zgodności mogą zajmować dwa wiersze. Zawartość ma maksymalną szerokość 1600 px, co ogranicza liczbę kart na ultrapanoramicznych ekranach do czytelnych 5–6 kolumn zamiast bardzo drobnych kafelków.
+**Show all** otwiera listę z filtrami danej półki. Półka z grami z Windows pomija tytuły z wersją na Maca, a jej pełna lista je zawiera.
 
-Teksty widoku korzystają z katalogów lokalizacji. W języku polskim zakresy mają nazwy **Polecane**, **Wszystkie**, **Mac** i **Windows**, przycisk zapisu to **Zapisz**, a zapisany stan **Zapisano**. Brak raportu jest opisywany jako **Brak danych o zgodności**, bez sugerowania negatywnego wyniku.
+Skład strony zmienia się raz dziennie. Kolejność wynika ze skrótu daty i identyfikatora gry, więc w ciągu dnia jest taka sama także po ponownym uruchomieniu. Gry Steam obecne w bibliotece są pomijane, żadna gra nie powtarza się w propozycjach i półkach dobranych przez Boreal, a półka z mniej niż czterema grami nie powstaje. Bez raportów społeczności stronę wypełnia półka **Games with a Mac version**.
 
-### Profil Maca
+Gatunki pochodzą z tagów Steam. Strona używa tylko tych, które opisują rodzaj gry, a pozostałe (np. „Atmospheric”) są w menu **Genre → Other tags**.
 
-Nagłówek wyświetla:
+### Lista wyników
 
-- nazwę procesora albo „Intel Mac”;
-- zaokrągloną ilość pamięci fizycznej;
-- wersję macOS w formacie `macOS major.minor`.
+Pojawia się w pozostałych zakresach, po ustawieniu filtra i podczas wyszukiwania. Kafelek pokazuje grafikę, nazwę, najlepszy raport wraz ze sposobem uruchomienia oraz cenę, jeśli jest znana. Zniżka i oznaczenie **In your library** leżą na grafice. Przycisk zapisu pojawia się pod wskaźnikiem albo po przejściu do niego klawiaturą i zostaje widoczny przy zapisanych grach. Menu kontekstowe otwiera szczegóły, stronę Steam i stronę źródłową. Układ listy dodaje gatunki i wyrównane kolumny.
 
-Dane są odczytywane lokalnie przez `sysctl` i `ProcessInfo`. Profil ma funkcję informacyjną. Nie jest osobnym mechanizmem dopasowania wymagań gry i nie potwierdza, że dany tytuł został uruchomiony na tym konkretnym Macu.
+Stopka obu stron podaje datę danych, informację o użyciu zapisanego katalogu i przycisk **Data sources** z opisem źródeł oraz ich ograniczeń. Przycisk **Refresh Discovery** w toolbarze wymusza odświeżenie katalogu.
 
 ## Zakresy przeglądania
 
@@ -61,26 +59,24 @@ Przełącznik **Browse** ma cztery wartości:
 
 | Zakres | Działanie |
 | --- | --- |
-| **Recommended** | Pokazuje wszystkie pasujące rekordy, a wejście do tego zakresu ustawia sortowanie rekomendowane. Użytkownik może następnie wybrać sortowanie po nazwie. Przy pustym wyszukiwaniu widok może dodatkowo pokazać sekcję „Best compatibility”. |
+| **Recommended** | Otwiera stronę Polecane. Wybranie filtra przechodzi do **All Games**, a powrót do **Recommended** czyści filtry. Wyszukiwanie pokazuje wyniki z całego katalogu; po wyczyszczeniu frazy wraca strona Polecane. |
 | **All Games** | Pokazuje wszystkie rekordy katalogu po zastosowaniu pozostałych filtrów. |
 | **Mac** | Pokazuje wpisy z natywnym ratingiem, grywalnym ratingiem Rosetta 2 albo deklarowanym wsparciem macOS po stronie Steam. |
 | **Windows** | Pokazuje gry, dla których istnieje znany wpis dla CrossOver, Wine albo Parallels. Znany wpis może mieć również status ograniczony, menu-only albo unplayable. |
 
-Sekcja **Best compatibility** pojawia się w zakresie **Recommended** przy pustym wyszukiwaniu i pokazuje do czterech kart z ratingiem `Perfect`. Licznik odpowiada liczbie widocznych propozycji.
+Raport na kafelku ma postać „ocena · sposób uruchomienia”, np. „Doskonała · CrossOver”. Gra z samą deklaracją macOS na Steam i bez raportu ma opis „macOS · brak raportów”. Boreal nie przedstawia deklaracji Steam jako pewnego natywnego Apple Silicon.
 
-W zakresie **Mac** badge rozróżnia trzy sytuacje: `Native macOS` pochodzi z grywalnego ratingu Native, `Rosetta 2` z grywalnego ratingu Rosetta 2, a `macOS` oznacza deklarację wsparcia macOS bez wystarczających danych o architekturze. Boreal nie przedstawia samej deklaracji Steam jako pewnego natywnego Apple Silicon.
-
-W zakresie **Windows** pojawia się dodatkowy filtr **Windows path**. Wartość `All Windows paths` pozostawia wszystkie znane ścieżki. Wybór CrossOver, Wine albo Parallels wymaga raportu dla konkretnej metody. Zachowane są także `Runs`, `Menu` i `Unplayable`, aby filtr oceny mógł pokazać problemy tej ścieżki.
+W zakresach **Mac** i **Windows** menu **Filters** zawiera dodatkowo **Way to play**: Native i Rosetta 2 albo CrossOver, Wine i Parallels. Wybór wymaga raportu dla konkretnej metody. Zachowane są także `Runs`, `Menu` i `Unplayable`, aby filtr oceny mógł pokazać problemy tej ścieżki. Zmiana zakresu usuwa metodę, której nowy zakres nie oferuje.
 
 ## Filtry i sortowanie
 
 Filtry są nakładane jednocześnie na każdy rekord:
 
-- **Genre** — lista gatunków jest budowana z gatunków obecnych w aktualnym katalogu; `Not provided` oznacza brak gatunków (`nil` albo pusta tablica);
-- **Compatibility** — sprawdza ratingi właściwe dla bieżącego zakresu. Dla `Mac` używane są ratingi Native i Rosetta 2; deklaracja macOS bez ratingu pozostaje bez wyniku kompatybilności. Dla `Windows` używana jest wybrana ścieżka albo wszystkie trzy ścieżki Windows, a dla `Recommended` i `All Games` — wszystkie dostępne ratingi;
+- **Genre** — lista gatunków jest budowana z gatunków obecnych w aktualnym katalogu, najpierw główne; **Genre not provided** oznacza brak gatunków (`nil` albo pusta tablica);
+- **Compatibility** — **Runs well** oznacza raport `Perfect` albo `Playable`, a pozostałe pozycje konkretną ocenę. Filtr sprawdza ratingi właściwe dla bieżącego zakresu. Dla `Mac` używane są ratingi Native i Rosetta 2; deklaracja macOS bez ratingu pozostaje bez wyniku kompatybilności. Dla `Windows` używana jest wybrana ścieżka albo wszystkie trzy ścieżki Windows, a dla `Recommended` i `All Games` — wszystkie dostępne ratingi;
 - **Store** — `Steam` oznacza obecność `steamAppID`, a `Other / unknown` jego brak;
 - **Has compatibility report** — zostawia wpisy, które mają co najmniej jeden rating różny od `Unknown` i `N/A` w aktualnym zakresie i wybranej metodzie. Oznacza to obecność raportu źródłowego, a nie test wykonany przez Boreal;
-- **Reset filters** — przywraca zakres `All Games`, wszystkie wartości filtrów i sortowania oraz czyści wyszukiwanie. Nie zmienia zapisanego wyboru siatki/listy.
+- **Reset filters** — czyści filtry i zachowuje zakres oraz sortowanie. Przy braku wyników czyści także wyszukiwanie. Nie zmienia zapisanego wyboru siatki/listy.
 
 Tekst wyszukiwania dopasowuje tytuł bez rozróżniania wielkości liter. Po zmianie tekstu widok odczekuje 400 ms, aby nie wykonywać żądania dla każdego naciśnięcia klawisza. Jeśli tekst nie jest pusty, wykonywane jest również wyszukiwanie w bieżącym katalogu Steam dla macOS.
 
@@ -187,7 +183,7 @@ Cache metadanych ma żywotność 24 godzin. Nieudane wyszukanie metadanych ma os
 
 ## Lifecycle i pamięć
 
-Katalog może obejmować dziesiątki tysięcy lekkich rekordów. Pozostaje tablicą w pamięci i plikiem JSON, ale `ForEach` dostaje najwyżej 60 wyników bieżącej strony. Wyszukiwanie i filtry nadal działają na całym katalogu. Zmiana filtrów wraca na pierwszą stronę, a zmiana strony przewija do paska filtrów, tak aby przypięty nagłówek nie zasłaniał początku wyników. Numer strony można wpisać bezpośrednio i zatwierdzić Return. Karta z identyfikatorem Steam i gatunkami używa danych katalogu bez pobierania pełnego opisu; opis jest ładowany w szczegółach. Pobieranie brakujących metadanych przez kartę zaczyna się po 150 ms, co ogranicza żądania podczas szybkiego przewijania.
+Katalog może obejmować dziesiątki tysięcy lekkich rekordów. Pozostaje tablicą w pamięci i plikiem JSON, a wyszukiwanie i filtry działają na całości. `ForEach` dostaje na początku 60 wyników i kolejne 60, gdy pojawi się jeden z ostatnich 12 widocznych. Powiększanie listy korzysta wyłącznie z danych lokalnych; pobranie kolejnej strony Steam nadal wymaga przycisku **Load more games** na końcu listy. Zmiana filtrów wraca na początek. Karta z identyfikatorem Steam i gatunkami używa danych katalogu bez pobierania pełnego opisu; opis jest ładowany w szczegółach i dla wybranej propozycji na dziś. Pobieranie brakujących metadanych przez kartę zaczyna się po 150 ms, co ogranicza żądania podczas szybkiego przewijania.
 
 Working set danych jest ograniczony niezależnie od długości przewijania:
 
@@ -201,17 +197,14 @@ SwiftUI `LazyVStack` i `LazyVGrid` ograniczają liczbę aktywnych kart, natomias
 
 ## Kafelek gry
 
-`DiscoveryGameTile` działa zarówno w siatce, jak i w poziomej liście. Kafelek zawiera:
+`DiscoveryGameTile` służy w siatce, na półkach i w bibliotece, a `DiscoveryGameRow` w układzie listy. Kafelek zawiera:
 
-- pełnoformatowy artwork i tytuł otwierające szczegóły; proporcje obrazu są zachowane, a brak obrazu korzysta z istniejącego placeholdera;
-- maksymalnie dwa gatunki;
-- badge Native macOS, Rosetta 2, macOS albo Windows z metodą uruchomienia, np. **Windows · Wine**;
-- najlepszy rating albo subtelne **No compatibility data**;
-- najlepszą dostępną cenę z wyróżnioną kwotą i rabatem, stan ładowania albo **Price unavailable**;
-- pojedynczy link/sklep, jeśli istnieją dane, bez powtarzania nazwy sklepu w wierszu ceny;
-- ikonę zakładki **Save/Saved** na prawym górnym rogu artworku.
+- grafikę w proporcjach nagłówka Steam, a bez obrazu placeholder z nazwą gry;
+- najlepszy raport ze sposobem uruchomienia albo **No compatibility data**;
+- najlepszą cenę, jeśli jest znana; cena równa historycznemu minimum jest zielona, a sklep podaje podpowiedź;
+- na grafice zniżkę, oznaczenie **In your library** i przycisk zapisu.
 
-Kliknięcie artworku albo tytułu otwiera szczegóły, a kliknięcie ikony zakładki zmienia wyłącznie stan zapisu. Karta nie używa agresywnego powiększania; hover ogranicza się do delikatnej zmiany tła, obramowania i cienia. Przycisk zapisu nie uruchamia zakupu ani instalacji. Przechowuje wybrany rekord jako zainteresowanie użytkownika w `saved-games.json`. W interfejsie stan ten jest opisany jako **Saved**, a nie **In Library**, ponieważ jest to zapisana lista Discovery, odrębna od właściwych rekordów `storeGames` biblioteki. **In Library** jest używane dopiero przez akcję na ekranie szczegółów po faktycznym dodaniu rekordu do biblioteki.
+Kliknięcie kafelka otwiera szczegóły, a przycisk zakładki zmienia wyłącznie stan zapisu. Przycisk zapisu nie uruchamia zakupu ani instalacji. Przechowuje wybrany rekord jako zainteresowanie użytkownika w `saved-games.json`. W interfejsie stan ten jest opisany jako **Saved**, a nie **In Library**, ponieważ jest to zapisana lista Discovery, odrębna od właściwych rekordów `storeGames` biblioteki. **In Library** jest używane dopiero przez akcję na ekranie szczegółów po faktycznym dodaniu rekordu do biblioteki.
 
 ## Ceny i oferty
 
@@ -230,7 +223,7 @@ Karta szczegółów **Offers** pokazuje sklep, cenę, rabat, platformy, DRM i be
 
 ## Otwieranie szczegółów gry
 
-Kliknięcie obrazu albo tytułu wywołuje callback z `DiscoveryView`. `ContentView` dodaje trasę `LibraryRoute.discoveryGame(game)` do ścieżki nawigacji.
+Kliknięcie kafelka albo wiersza wywołuje callback z `DiscoveryView`. `ContentView` dodaje trasę `LibraryRoute.discoveryGame(game)` do ścieżki nawigacji.
 
 `DiscoveryGameDetailView`:
 
@@ -302,7 +295,7 @@ Jeśli po zastosowaniu wyszukiwania i filtrów nie zostanie żaden rekord, widok
 
 ### Metadane, artwork i ceny
 
-Brak pojedynczego opisu, obrazu, ceny albo oferty pozostaje jawnie pokazany jako placeholder, „Price unavailable” lub komunikat o braku danych. Brak danych opcjonalnych nie usuwa całego kafelka ani nie tworzy wartości zastępczych udających dane źródłowe.
+Brak obrazu jest pokazany jako placeholder z nazwą gry. Bez ceny miejsce na kafelku zostaje puste, a powód podaje strona gry. Brak danych opcjonalnych nie usuwa całego kafelka ani nie tworzy wartości zastępczych udających dane źródłowe.
 
 Gdy ceny nie ma, `DiscoveryPriceIssue` mówi dlaczego: brak klucza, odrzucony klucz, limit zapytań, brak połączenia albo gra nieśledzona przez IsThereAnyDeal. Ponowna próba jest oferowana tylko tam, gdzie może coś zmienić.
 
@@ -325,7 +318,7 @@ Discovery odpowiada na pytanie „jakie gry i raportowane sposoby uruchomienia w
 
 - rating AppleGamingWiki jest raportem społecznościowym;
 - wpis Steam z platformą macOS nie potwierdza automatycznie obsługi Apple Silicon ani aktualnego macOS;
-- `Playable` wymaga statusu `Perfect` albo `Playable`; dojście do menu jest niewystarczające;
+- **Runs well** wymaga statusu `Perfect` albo `Playable`; dojście do menu jest niewystarczające;
 - rekomendacja nie jest wynikiem benchmarku;
 - cena może być nieobecna, opóźniona albo zależna od skonfigurowanego regionu;
 - dodanie do zapisanych pozycji i dodanie do właściwej biblioteki to dwa różne działania;
@@ -333,21 +326,23 @@ Discovery odpowiada na pytanie „jakie gry i raportowane sposoby uruchomienia w
 
 ## Responsywność i stany ładowania
 
-Podsumowanie katalogu zawija się w adaptacyjnej siatce. Pasek filtrów jest przypięty do góry i korzysta z systemowego materiału; poniżej 960 px szerokości treści filtry oraz sortowanie zajmują osobne wiersze. Powierzchnie widoku reagują na jasny i ciemny wygląd systemu.
+Pasek filtrów pozostaje nad przewijaną treścią. Od 860 px szerokości treści propozycje na dziś mają listę wyboru obok grafiki, a poniżej — miniatury pod nią. Od 760 px lista wyników pokazuje raport w osobnej kolumnie. Powierzchnie widoku reagują na jasny i ciemny wygląd systemu.
+
+Podczas przeliczania filtrów poprzednie wyniki pozostają na ekranie, przygaszone.
 
 Przy pierwszym wejściu lokalny cache lub katalog dołączony do aplikacji jest prezentowany przed zakończeniem odświeżania sieciowego. Stan ten jest opisany jako zapisany katalog. Informacja o niedostępnym źródle jest widoczna bez otwierania przewodnika.
 
 Zmiana frazy od razu usuwa wyniki poprzedniego wyszukiwania Steam i ustawia stan wyszukiwania, a żądanie nadal jest opóźnione o 400 ms. Brak wyników jest pokazywany po zakończeniu wyszukiwania. Podczas wyszukiwania doładowanie ogólnego katalogu Steam jest ukryte. Doładowanie danych Steam zawsze wymaga kliknięcia; po błędzie ponowienie wymaga użycia przycisku Retry.
 
-Łączenie katalogów korzysta z indeksów identyfikatorów Steam i znormalizowanych tytułów. Puste gatunki z nowej strony nie usuwają istniejących danych. Metoda uruchomienia na karcie odpowiada najlepszej dostępnej grywalnej ocenie; przy równych ocenach zachowana jest kolejność metod źródłowych.
+Łączenie katalogów korzysta z indeksów identyfikatorów Steam i znormalizowanych tytułów. Puste gatunki z nowej strony nie usuwają istniejących danych. Metoda uruchomienia na karcie odpowiada najlepszej dostępnej ocenie; przy równych ocenach zachowana jest kolejność metod źródłowych.
 
-W zakresach Mac i Windows ocena na karcie dotyczy wyłącznie metod właściwych dla zakresu, a przy wybranej ścieżce Windows — tej konkretnej metody. Rating Native nie zastępuje raportu Wine ani odwrotnie.
+W zakresach Mac i Windows ocena na karcie dotyczy wyłącznie metod właściwych dla zakresu, a przy wybranym sposobie uruchomienia — tej konkretnej metody. Rating Native nie zastępuje raportu Wine ani odwrotnie.
 
 ## Przygotowanie danych i wydajność
 
-Widok przechowuje przygotowany wynik filtrowania, sortowania, cztery rekomendacje, listę gatunków i liczniki. Przygotowanie odbywa się poza głównym aktorem na niezmiennym katalogu. Klucz zadania zawiera rewizję katalogu i ustawienia filtrów; zmiana szerokości, układu siatka/lista czy stanu ładowania cen nie uruchamia ponownego sortowania. Zastąpione zadania są anulowane, a ich wynik nie może nadpisać nowszych filtrów.
+Widok przechowuje przygotowane wyniki z listą gatunków oraz osobno stronę Polecane. Oba przygotowania odbywają się poza głównym aktorem na niezmiennym katalogu. Klucz wyników zawiera rewizję katalogu i ustawienia filtrów; zmiana szerokości, układu siatka/lista czy stanu ładowania cen nie uruchamia ponownego sortowania. Klucz strony Polecane zawiera dzień, datę i offset katalogu oraz posiadane gry Steam, ale nie rewizję. Metadane dopisywane podczas przeglądania nie przestawiają więc gier na półkach. Zastąpione zadania są anulowane, a ich wynik nie może nadpisać nowszych filtrów.
 
-Punktacja jest wyliczana raz na wpis przed sortowaniem rekomendowanym. Przy sortowaniu po nazwie bez karuzeli rekomendacji punktacja i sortowanie rekomendowane są pomijane. Profil sprzętowy oraz słownik tagów Steam są odczytywane raz na proces.
+Punktacja jest wyliczana raz na wpis przed sortowaniem rekomendowanym, a przy sortowaniu po nazwie jest pomijana. Słownik tagów Steam jest odczytywany raz na proces.
 
 Metadane są dopisywane do katalogu zbiorczo w oknach 200 ms. Rewizja katalogu zmienia się tylko, gdy wynik rzeczywiście się zmienił. Lekkie uzupełnienia identyfikatora, artworku i gatunków zostają w katalogu źródłowym po usunięciu pełnych metadanych z cache. Przygotowanie lub wyczyszczenie wyszukiwania nie przebudowuje katalogu, jeśli nie usuwa żadnych wyników. Przy zmianie frazy przygotowanie lokalnych wyników ma dodatkowe 180 ms opóźnienia, niezależnie od 400 ms dla sieci.
 
