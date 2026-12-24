@@ -691,6 +691,10 @@ actor DependencyAnalyzer {
             let inspection = WindowsPEInspection.inspect(file, fileManager: fileManager)
             let text = inspection.isPE ? nil : String(decoding: data, as: UTF8.self).lowercased()
             for signature in Self.signatures {
+                // Managed libraries beside a game run on whatever hosts them,
+                // usually Unity's own Mono. Only the program itself counts.
+                if file != executable,
+                   AutomaticRuntimeDependencyDetection.hostFrameworks.contains(signature.dependency) { continue }
                 for library in signature.libraries where Self.matches(library, imports: inspection.imports, fallbackText: text) {
                     let source: String
                     if inspection.isPE {
@@ -788,10 +792,12 @@ actor DependencyAnalyzer {
         prefixURL: URL? = nil
     ) -> [DependencyRequirement] {
         let values = logs.compactMap(read).map { String(decoding: $0, as: UTF8.self) }.joined(separator: "\n").lowercased()
+        // The library must be named on the line that reports it missing.
+        let missingLines = values.split(whereSeparator: \.isNewline).filter { $0.contains("not found") }
         var result: [DependencyRequirement] = []
         for signature in Self.signatures {
             let missing = signature.libraries.first { library in
-                values.contains("not found") && values.contains(library.lowercased())
+                missingLines.contains { $0.contains(library.lowercased()) }
             }
             guard let missing else { continue }
             result.append(DependencyRequirement(
@@ -906,6 +912,7 @@ nonisolated enum LaunchFailureCategory: String, Codable, CaseIterable, Hashable,
     case antiCheatSuspected
     case permissionFailure
     case corruptedPrefix
+    case applicationCrash
     case unknown
 }
 
@@ -1013,10 +1020,69 @@ nonisolated enum LaunchRepairError: LocalizedError, Sendable {
     }
 }
 
+/// Reads the parts of a launch log that explain a failure. Wine reports
+/// start-up problems first and a crash last, while a long session fills the
+/// middle with frame-rate lines.
+nonisolated enum LaunchLogExcerpt {
+    static func read(_ url: URL, head: Int = 128 * 1_024, tail: Int = 512 * 1_024) -> String {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return "" }
+        defer { try? handle.close() }
+        guard let size = try? handle.seekToEnd() else { return "" }
+        try? handle.seek(toOffset: 0)
+        guard size > UInt64(head + tail) else {
+            return String(decoding: (try? handle.readToEnd()) ?? Data(), as: UTF8.self)
+        }
+        let beginning = String(decoding: (try? handle.read(upToCount: head)) ?? Data(), as: UTF8.self)
+        try? handle.seek(toOffset: size - UInt64(tail))
+        let ending = String(decoding: (try? handle.readToEnd()) ?? Data(), as: UTF8.self)
+        // Both cuts can fall inside a line; a half line is not evidence.
+        let wholeBeginning = beginning.lastIndex(where: \.isNewline).map { String(beginning[..<$0]) } ?? beginning
+        let wholeEnding = ending.firstIndex(where: \.isNewline).map { String(ending[ending.index(after: $0)...]) } ?? ending
+        return wholeBeginning + "\n" + wholeEnding
+    }
+}
+
 actor LaunchFailureAnalyzer {
+    /// A log split once into lines, so that every rule can require its
+    /// evidence to stand on a single line. Words that merely occur somewhere
+    /// in a long log say nothing about why a game stopped.
+    private struct LaunchOutput {
+        let lines: [(original: Substring, lowercased: String)]
+
+        init(_ text: String) {
+            lines = text.split(whereSeparator: \.isNewline).map { ($0, $0.lowercased()) }
+        }
+
+        func first(_ matches: (String) -> Bool) -> String? {
+            lines.first { matches($0.lowercased) }.map { Self.trimmed($0.original) }
+        }
+
+        func first(containing terms: [String], and others: [String]) -> String? {
+            first { line in terms.contains(where: line.contains) && others.contains(where: line.contains) }
+        }
+
+        func last(_ matches: (String) -> Bool) -> String? {
+            lines.last { matches($0.lowercased) }.map { Self.trimmed($0.original) }
+        }
+
+        func firstOriginal(matching pattern: String) -> String? {
+            lines.first { $0.original.range(of: pattern, options: .regularExpression) != nil }.map { Self.trimmed($0.original) }
+        }
+
+        private static func trimmed(_ line: Substring) -> String {
+            String(line.trimmingCharacters(in: .whitespaces).prefix(400))
+        }
+    }
+
+    private static let failureWords = ["fail", "error", "unable", "could not", "couldn't", "cannot", "can't", "not supported", "unsupported", "not found"]
+    private static let crashMarkers = [
+        "unhandled page fault", "unhandled exception", "unhandled c++ exception", "unhandled illegal instruction",
+        "unhandled privileged instruction", "unhandled stack overflow", "unhandled division by zero",
+        "unhandled array bounds", "unhandled unaligned access", "unhandled wine assertion"
+    ]
+
     func analyze(_ input: LaunchFailureInput) -> LaunchFailureDiagnosis {
-        let output = ([input.stdout, input.stderr] + input.wineLogs + input.rendererLogs).joined(separator: "\n")
-        let lower = output.lowercased()
+        let output = LaunchOutput(([input.stdout, input.stderr] + input.wineLogs + input.rendererLogs).joined(separator: "\n"))
         if let plan = input.launchPlan {
             if !FileManager.default.fileExists(atPath: plan.executable.path) {
                 return diagnosis(.missingExecutable, .verified, "The game executable is missing.", [
@@ -1040,46 +1106,62 @@ actor LaunchFailureAnalyzer {
             }
         }
 
-        if let missing = missingDependency(in: lower, statuses: input.dependencyStatuses) {
+        let viewLogs = DiagnosticAction(kind: .inspectLogs, title: "View logs")
+        if let missing = missingDependency(in: output) {
             return diagnosis(.missingDependency, .high, "A Windows dependency could not be loaded.", [
                 DiagnosticEvidence(source: "Wine output", detail: missing)
-            ], [.init(kind: .installDependency, title: "Install missing dependency", requiresConfirmation: true), .init(kind: .inspectLogs, title: "View logs")])
+            ], [.init(kind: .installDependency, title: "Install missing dependency", requiresConfirmation: true), viewLogs])
         }
-        if lower.contains("anti-cheat") || lower.contains("easyanticheat") || lower.contains("battleye") || lower.contains("eac") {
+        // "EAC" is matched as a word of its own: the letters also occur in
+        // "each", "reached" and "unreachable".
+        if let line = output.first({ line in
+            ["anti-cheat", "anticheat", "battleye", "beservice"].contains(where: line.contains)
+        }) ?? output.firstOriginal(matching: #"(^|[^A-Za-z])(EAC|eac_launcher|EOSAC)([^A-Za-z]|$)"#) {
             return diagnosis(.antiCheatSuspected, .medium, "The launch output suggests an anti-cheat compatibility restriction.", [
+                DiagnosticEvidence(source: "Launch output", detail: line),
                 DiagnosticEvidence(source: "Launch output", detail: "An anti-cheat marker was found; the game vendor may block Wine.")
-            ], [.init(kind: .inspectLogs, title: "View logs")])
+            ], [viewLogs])
         }
-        if lower.contains("d3d12") && (input.launchPlan?.graphicsBackend == .dxmt || input.launchPlan?.graphicsBackend == .dxvk) {
+        if let backend = input.launchPlan?.graphicsBackend, backend == .dxmt || backend == .dxvk,
+           let line = output.first(containing: ["d3d12"], and: Self.failureWords) {
             return diagnosis(.unsupportedDirectX, .high, "DirectX 12 initialization is not supported by the selected renderer.", [
-                DiagnosticEvidence(source: "Renderer output", detail: "DirectX 12 was requested with \(input.launchPlan?.graphicsBackend.displayName ?? "the current renderer").")
-            ], [.init(kind: .changeGraphicsBackend, title: "Choose a DirectX 12 renderer"), .init(kind: .inspectLogs, title: "View logs")])
+                DiagnosticEvidence(source: "Renderer output", detail: line),
+                DiagnosticEvidence(source: "Renderer output", detail: "DirectX 12 was requested with \(backend.displayName).")
+            ], [.init(kind: .changeGraphicsBackend, title: "Choose a DirectX 12 renderer"), viewLogs])
         }
-        if lower.contains("err:") && (lower.contains("d3d") || lower.contains("dxgi") || lower.contains("vulkan") || lower.contains("metal")) {
+        if let line = output.first({ line in
+            line.contains("err:")
+                && ["d3d", "dxgi", "vulkan", "metal"].contains(where: line.contains)
+                && Self.failureWords.contains(where: line.contains)
+        }) {
             return diagnosis(.graphicsInitialization, .medium, "The graphics renderer failed during initialization.", [
-                DiagnosticEvidence(source: "Renderer output", detail: firstRelevantLine(in: output, terms: ["d3d", "dxgi", "vulkan", "metal"]))
-            ], [.init(kind: .changeGraphicsBackend, title: "Review graphics settings"), .init(kind: .inspectLogs, title: "View logs")])
+                DiagnosticEvidence(source: "Renderer output", detail: line)
+            ], [.init(kind: .changeGraphicsBackend, title: "Review graphics settings"), viewLogs])
         }
-        if lower.contains("wineserver") || lower.contains("wineboot") || lower.contains("prefix") && lower.contains("corrupt") {
+        if let crash = applicationCrash(in: output, plan: input.launchPlan) { return crash }
+        if let line = output.first(containing: ["wineserver", "wineboot"], and: Self.failureWords)
+            ?? output.first(containing: ["prefix"], and: ["corrupt", "not a valid wine prefix"]) {
             return diagnosis(.corruptedPrefix, .medium, "The Wine environment appears to be incomplete or corrupted.", [
-                DiagnosticEvidence(source: "Wine output", detail: firstRelevantLine(in: output, terms: ["wineserver", "wineboot", "prefix", "corrupt"]))
-            ], [.init(kind: .rebuildEnvironment, title: "Rebuild environment", requiresConfirmation: true), .init(kind: .inspectLogs, title: "View logs")])
+                DiagnosticEvidence(source: "Wine output", detail: line)
+            ], [.init(kind: .rebuildEnvironment, title: "Rebuild environment", requiresConfirmation: true), viewLogs])
         }
-        if lower.contains("permission denied") || lower.contains("operation not permitted") {
+        if let line = output.first({ $0.contains("permission denied") || $0.contains("operation not permitted") }) {
             return diagnosis(.permissionFailure, .high, "The game or environment could not be accessed.", [
-                DiagnosticEvidence(source: "Launch output", detail: firstRelevantLine(in: output, terms: ["permission denied", "operation not permitted"]))
-            ], [.init(kind: .verifyInstallation, title: "Verify installation"), .init(kind: .inspectLogs, title: "View logs")])
+                DiagnosticEvidence(source: "Launch output", detail: line)
+            ], [.init(kind: .verifyInstallation, title: "Verify installation"), viewLogs])
         }
-        if (lower.contains("steam") || lower.contains("gog") || lower.contains("legendary") || lower.contains("epic") || lower.contains("provider")) &&
-            (lower.contains("authentication") || lower.contains("login") || lower.contains("request failed") || lower.contains("api error") || lower.contains("download failed")) {
+        if let line = output.first(
+            containing: ["steam", "gog", "legendary", "epic", "provider"],
+            and: ["authentication", "login", "request failed", "api error", "download failed"]
+        ) {
             return diagnosis(.providerFailure, .medium, "The store provider failed before the game could launch.", [
-                DiagnosticEvidence(source: "Provider output", detail: firstRelevantLine(in: output, terms: ["authentication", "login", "request failed", "api error", "download failed"]))
-            ], [.init(kind: .verifyInstallation, title: "Check provider connection"), .init(kind: .inspectLogs, title: "View logs")])
+                DiagnosticEvidence(source: "Provider output", detail: line)
+            ], [.init(kind: .verifyInstallation, title: "Check provider connection"), viewLogs])
         }
-        if lower.contains("launcher") && (lower.contains("failed") || lower.contains("not found")) {
+        if let line = output.first(containing: ["launcher"], and: ["failed", "not found"]) {
             return diagnosis(.launcherFailure, .medium, "The game's launcher failed before the game executable started.", [
-                DiagnosticEvidence(source: "Launch output", detail: firstRelevantLine(in: output, terms: ["launcher", "failed", "not found"]))
-            ], [.init(kind: .verifyInstallation, title: "Verify installation"), .init(kind: .inspectLogs, title: "View logs")])
+                DiagnosticEvidence(source: "Launch output", detail: line)
+            ], [.init(kind: .verifyInstallation, title: "Verify installation"), viewLogs])
         }
         if let exitCode = input.exitCode, exitCode != 0 {
             return diagnosis(.runtimeFailure, .low, "The Windows process exited with code \(exitCode).", [
@@ -1091,15 +1173,42 @@ actor LaunchFailureAnalyzer {
         ], [.init(kind: .inspectLogs, title: "View logs"), .init(kind: .retry, title: "Try again")])
     }
 
-    private func missingDependency(in output: String, statuses: [RuntimeDependencyStatus]) -> String? {
+    /// Wine names the library and the failure on one line, for example
+    /// "err:module:import_dll Library MSVCP140.dll (which is needed by …) not found".
+    private func missingDependency(in output: LaunchOutput) -> String? {
+        let failures = ["not found", "failed to load", "could not load", "couldn't load", "cannot load"]
         for dependency in RuntimeDependency.allCases {
             let names = dependency.detectionLibraries.map { $0.lowercased() }
-            if let name = names.first(where: { output.contains($0) }), output.contains("not found") || output.contains("failed to load") || output.contains("could not load") {
-                return "\(name) was reported as missing (\(dependency.displayName))."
+            if let line = output.first(containing: names, and: failures) {
+                return "\(line) (\(dependency.displayName))"
             }
-            if let status = statuses.first(where: { $0.dependency == dependency }), status.state == .missing, output.contains("load") {
-                return "\(dependency.displayName) is marked missing and the launch output reports a load failure."
+        }
+        return nil
+    }
+
+    private func applicationCrash(in output: LaunchOutput, plan: LaunchPlan?) -> LaunchFailureDiagnosis? {
+        let viewLogs = DiagnosticAction(kind: .inspectLogs, title: "View logs")
+        let retry = DiagnosticAction(kind: .retry, title: "Try again")
+        if let line = output.last({ line in Self.crashMarkers.contains(where: line.contains) }) {
+            let evidence = [DiagnosticEvidence(source: "Wine output", detail: line)]
+            guard line.lowercased().contains("illegal instruction") else {
+                return diagnosis(.applicationCrash, .high, "The game started and then crashed.", evidence, [viewLogs, retry])
             }
+            // Rosetta reports AVX as missing unless a program is told
+            // otherwise; games that use it without checking stop right here.
+            return plan?.compatibilityProfile?.advertisesAVX == true
+                ? diagnosis(.applicationCrash, .high, "The game used a processor instruction that Rosetta cannot run.", evidence, [viewLogs])
+                : diagnosis(
+                    .applicationCrash, .high,
+                    "The game used a processor instruction that was unavailable. It may need AVX.",
+                    evidence,
+                    [.init(kind: .retry, title: "Turn on AVX in this game's settings, then try again"), viewLogs]
+                )
+        }
+        if let line = output.last({ $0.contains("unimplemented function") }) {
+            return diagnosis(.applicationCrash, .high, "The game called a Windows function that this Wine version does not have.", [
+                DiagnosticEvidence(source: "Wine output", detail: line)
+            ], [.init(kind: .changeGraphicsBackend, title: "Try a different or newer runtime"), viewLogs])
         }
         return nil
     }
@@ -1112,13 +1221,6 @@ actor LaunchFailureAnalyzer {
         _ actions: [DiagnosticAction]
     ) -> LaunchFailureDiagnosis {
         LaunchFailureDiagnosis(category: category, confidence: confidence, summary: summary, evidence: evidence, suggestedActions: actions)
-    }
-
-    private func firstRelevantLine(in output: String, terms: [String]) -> String {
-        output.split(separator: "\n").first { line in
-            let lower = line.lowercased()
-            return terms.contains { lower.contains($0) }
-        }.map(String.init) ?? "Relevant diagnostic output was found."
     }
 }
 

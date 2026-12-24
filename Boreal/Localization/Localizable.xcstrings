@@ -10503,6 +10503,142 @@
     },
     "Zoom" : {
 
+    },
+    "Frame rate limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frame rate limit"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit klatek na sekundę"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyłączony"
+          }
+        }
+      }
+    },
+    "%lld FPS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld FPS"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld FPS"
+          }
+        }
+      }
+    },
+    "Keeps the Mac cooler and quieter. A value that divides the display's refresh rate looks smoothest." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps the Mac cooler and quieter. A value that divides the display's refresh rate looks smoothest."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac mniej się grzeje i pracuje ciszej. Najpłynniej wygląda wartość, przez którą dzieli się częstotliwość odświeżania ekranu."
+          }
+        }
+      }
+    },
+    "%@ has no frame rate limit. DXMT, DXVK and VKD3D have one." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ has no frame rate limit. DXMT, DXVK and VKD3D have one."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie ma limitu klatek. Mają go DXMT, DXVK i VKD3D."
+          }
+        }
+      }
+    },
+    "AVX instructions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AVX instructions"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instrukcje AVX"
+          }
+        }
+      }
+    },
+    "Tells the game that Rosetta supports AVX. Turn it on only when a game that needs AVX stops while starting." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tells the game that Rosetta supports AVX. Turn it on only when a game that needs AVX stops while starting."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informuje grę, że Rosetta obsługuje AVX. Włącz tylko wtedy, gdy gra wymagająca AVX zatrzymuje się przy uruchamianiu."
+          }
+        }
+      }
+    },
+    "Steam starts this game. Quit Steam in its environment first, so that AVX and the frame rate limit reach the game." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam starts this game. Quit Steam in its environment first, so that AVX and the frame rate limit reach the game."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tę grę uruchamia Steam. Najpierw zamknij Steam w jego środowisku, aby AVX i limit klatek zadziałały w grze."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

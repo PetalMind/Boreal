@@ -3,7 +3,7 @@ import Foundation
 actor EnvironmentManager: EnvironmentManaging {
     private struct PendingGraphicsActivation {
         let activation: GraphicsBackendActivation
-        let registrySnapshot: [String: RegistryValue]
+        let registrySnapshot: [WineRegistryValueID: WineRegistryData]
     }
 
     private struct ConfigurationApplication {
@@ -116,18 +116,7 @@ actor EnvironmentManager: EnvironmentManaging {
             let configurationApplication = try await applyConfiguration(stagingEnvironment, runtime: runtime)
             pendingGraphicsActivation = configurationApplication.graphicsActivation
             let configuredEnvironment = configurationApplication.environment
-            for dependency in configuredEnvironment.configuration.requiredDependencies.sorted(by: { $0.rawValue < $1.rawValue }) {
-                let current = await dependencyStatuses(configuredEnvironment, runtime: runtime)
-                guard current.first(where: { $0.dependency == dependency })?.state.satisfiesDependency != true else { continue }
-                try await installUnderPrefixLock(
-                    dependency,
-                    in: configuredEnvironment,
-                    runtime: runtime,
-                    mediaCapabilities: dependency == .windowsMediaCompatibility
-                        ? configuredEnvironment.configuration.requiredMediaCapabilities
-                        : []
-                )
-            }
+            try await installMissingDependencies(in: configuredEnvironment, runtime: runtime)
             let missing = missingPrefixPaths(at: stagingPrefix)
             guard missing.isEmpty else {
                 throw EnvironmentManagerError.validationFailed(
@@ -171,18 +160,7 @@ actor EnvironmentManager: EnvironmentManaging {
         let configurationApplication = try await applyConfiguration(environment, runtime: runtime)
         do {
             let configuredEnvironment = configurationApplication.environment
-            for dependency in configuredEnvironment.configuration.requiredDependencies.sorted(by: { $0.rawValue < $1.rawValue }) {
-                let current = await dependencyStatuses(configuredEnvironment, runtime: runtime)
-                guard current.first(where: { $0.dependency == dependency })?.state.satisfiesDependency != true else { continue }
-                try await installUnderPrefixLock(
-                    dependency,
-                    in: configuredEnvironment,
-                    runtime: runtime,
-                    mediaCapabilities: dependency == .windowsMediaCompatibility
-                        ? configuredEnvironment.configuration.requiredMediaCapabilities
-                        : []
-                )
-            }
+            try await installMissingDependencies(in: configuredEnvironment, runtime: runtime)
             try write(configuredEnvironment)
             graphicsBackendManager.commit(configurationApplication.graphicsActivation.activation)
             return configuredEnvironment
@@ -195,6 +173,22 @@ actor EnvironmentManager: EnvironmentManaging {
                 )
             }
             throw configurationError
+        }
+    }
+
+    private func installMissingDependencies(in environment: ManagedBorealEnvironment, runtime: InstalledRuntime) async throws {
+        for dependency in environment.configuration.requiredDependencies.sorted(by: { $0.rawValue < $1.rawValue }) {
+            // One installer can also provide a later dependency.
+            let current = await dependencyStatuses(environment, runtime: runtime)
+            guard current.first(where: { $0.dependency == dependency })?.state.satisfiesDependency != true else { continue }
+            try await installUnderPrefixLock(
+                dependency,
+                in: environment,
+                runtime: runtime,
+                mediaCapabilities: dependency == .windowsMediaCompatibility
+                    ? environment.configuration.requiredMediaCapabilities
+                    : []
+            )
         }
     }
 
@@ -231,6 +225,8 @@ actor EnvironmentManager: EnvironmentManaging {
                 stderrLog: environment.logsURL.appending(path: "registry-import.stderr.log")
             )
         }
+        // The file may change a value Boreal manages.
+        WineRegistryRecord.discard(in: environment.prefixURL)
         let temporaryDirectory = environment.prefixURL.appending(path: "drive_c/windows/temp", directoryHint: .isDirectory)
         try fileManager.createDirectory(at: temporaryDirectory, withIntermediateDirectories: true)
         let temporaryFile = temporaryDirectory.appending(path: "boreal-registry-\(UUID().uuidString).reg")
@@ -378,93 +374,92 @@ actor EnvironmentManager: EnvironmentManaging {
         return normalized == "1" || normalized == "0x1" || normalized == "true"
     }
 
+    /// Brings the prefix in line with the configuration. Every Wine command
+    /// costs a noticeable moment, so a prefix that already matches is left
+    /// alone and a changed one gets all its values in a single import.
     private func applyConfiguration(_ environment: ManagedBorealEnvironment, runtime: InstalledRuntime) async throws -> ConfigurationApplication {
-        let winecfg = runtime.wineExecutable.deletingLastPathComponent().appending(path: "winecfg")
-        let hasWinecfgLauncher = fileManager.isExecutableFile(atPath: winecfg.path)
-        try await runConfigurationCommand(
-            executable: hasWinecfgLauncher ? winecfg : runtime.wineExecutable,
-            arguments: (hasWinecfgLauncher ? [] : ["winecfg"]) + ["/v", environment.configuration.windowsVersion],
-            logName: "winecfg",
-            environment: environment,
-            runtime: runtime
-        )
-
         // Wine's macOS Retina switch is a persistent Mac Driver registry value.
         // WINE_RETINA_MODE is not part of Wine's public prefix contract, so using
         // only that environment variable left newly-created prefixes unchanged.
-        try await runConfigurationCommand(
-            executable: runtime.wineExecutable,
-            arguments: [
-                "reg", "add", #"HKCU\Software\Wine\Mac Driver"#,
-                "/v", "RetinaMode", "/t", "REG_SZ", "/d",
-                environment.configuration.retinaModeEnabled ? "Y" : "N", "/f"
-            ],
-            logName: "wine-registry",
-            environment: environment,
-            runtime: runtime
-        )
-
+        var values: [WineRegistryValueID: WineRegistryData] = [
+            .retinaMode: .string(environment.configuration.retinaModeEnabled ? "Y" : "N")
+        ]
         // Prefixes imported from older Wine builds may explicitly disable the
         // SDL winebus backend. Normalize the documented WineBus switches so a
         // controller is published through HID, DirectInput and XInput.
         if runtime.features?.wineBusControllerMapping == true {
-            for (name, value) in [
-                ("Enable SDL", "1"),
-                ("Map Controllers", environment.configuration.forceXInput ? "1" : "0"),
-                ("Split Controllers", "0"),
-                ("DisableHidraw", "0")
-            ] {
-                try await runConfigurationCommand(
-                    executable: runtime.wineExecutable,
-                    arguments: [
-                        "reg", "add", #"HKLM\System\CurrentControlSet\Services\WineBus"#,
-                        "/v", name, "/t", "REG_DWORD", "/d", value, "/f"
-                    ],
-                    logName: "wine-controller-\(name.replacingOccurrences(of: " ", with: "-").lowercased())",
-                    environment: environment,
-                    runtime: runtime
-                )
-            }
+            values[.wineBus("Enable SDL")] = .dword(1)
+            values[.wineBus("Map Controllers")] = .dword(environment.configuration.forceXInput ? 1 : 0)
+            values[.wineBus("Split Controllers")] = .dword(0)
+            values[.wineBus("DisableHidraw")] = .dword(0)
         }
 
-        let graphicsActivation = try await applyGraphicsBackend(environment, runtime: runtime)
+        let files = WineRegistryFiles(prefixURL: environment.prefixURL)
+        let runtimeKey = "\(runtime.id)|\(runtime.wineVersion)"
+        let windowsVersion = environment.configuration.windowsVersion
+        let record = WineRegistryRecord.load(from: environment.prefixURL).flatMap { $0.runtime == runtimeKey ? $0 : nil }
+        let confirmedValues = record.flatMap { record in
+            let managed = Set(values.keys).union(graphicsOverrideIdentifiers).union(record.values.keys)
+            return files.values(for: managed) == record.values ? record.values : nil
+        }
+
+        if record?.windowsVersion != windowsVersion || !files.reports(windowsVersion: windowsVersion) {
+            WineRegistryRecord.discard(in: environment.prefixURL)
+            let winecfg = runtime.wineExecutable.deletingLastPathComponent().appending(path: "winecfg")
+            let hasWinecfgLauncher = fileManager.isExecutableFile(atPath: winecfg.path)
+            try await runConfigurationCommand(
+                executable: hasWinecfgLauncher ? winecfg : runtime.wineExecutable,
+                arguments: (hasWinecfgLauncher ? [] : ["winecfg"]) + ["/v", windowsVersion],
+                logName: "winecfg",
+                environment: environment,
+                runtime: runtime
+            )
+        }
+
+        let graphicsActivation = try await applyGraphicsBackend(
+            environment, runtime: runtime, values: &values, confirmedValues: confirmedValues
+        )
+        WineRegistryRecord(runtime: runtimeKey, windowsVersion: windowsVersion, values: values).save(to: environment.prefixURL)
         var configured = environment
         configured.configuration.graphicsComponentReferences = graphicsActivation.activation.componentReference.map { [$0] } ?? []
         return ConfigurationApplication(environment: configured, graphicsActivation: graphicsActivation)
     }
 
-    private func applyGraphicsBackend(_ environment: ManagedBorealEnvironment, runtime: InstalledRuntime) async throws -> PendingGraphicsActivation {
-        let registrySnapshot = try await graphicsRegistryOverrides(in: environment, runtime: runtime)
+    /// Activates the renderer and writes `values` together with the DLL
+    /// overrides it needs. `confirmedValues` is what the registry is known to
+    /// hold already, or nil when that has to be read through Wine.
+    private func applyGraphicsBackend(
+        _ environment: ManagedBorealEnvironment,
+        runtime: InstalledRuntime,
+        values: inout [WineRegistryValueID: WineRegistryData],
+        confirmedValues: [WineRegistryValueID: WineRegistryData]?
+    ) async throws -> PendingGraphicsActivation {
+        let registrySnapshot = if let confirmedValues {
+            confirmedValues.filter { graphicsOverrideIdentifiers.contains($0.key) }
+        } else {
+            try await graphicsRegistryOverrides(in: environment, runtime: runtime)
+        }
         let activation = try graphicsBackendManager.activate(
             environment.configuration.graphicsBackend,
             in: environment,
             runtime: runtime,
             keepRollbackSnapshot: true
         )
+        for name in activation.dllOverrides {
+            values[.dllOverride(name)] = .string("native,builtin")
+        }
+        guard confirmedValues != values else {
+            return PendingGraphicsActivation(activation: activation, registrySnapshot: registrySnapshot)
+        }
         do {
-            for name in graphicsOverrideNames {
-                // Older Wine tools wrote forced-native overrides with a leading
-                // asterisk. Clear both forms before applying the selected backend.
-                for registryName in [name, "*\(name)"] {
-                    try await runConfigurationCommand(
-                        executable: runtime.wineExecutable,
-                        arguments: ["reg", "delete", #"HKCU\Software\Wine\DllOverrides"#, "/v", registryName, "/f"],
-                        logName: "graphics-reset-\(registryName.replacingOccurrences(of: "*", with: "star-"))",
-                        environment: environment,
-                        runtime: runtime,
-                        allowsFailure: true
-                    )
-                }
-            }
-            for name in activation.dllOverrides {
-                try await runConfigurationCommand(
-                    executable: runtime.wineExecutable,
-                    arguments: ["reg", "add", #"HKCU\Software\Wine\DllOverrides"#, "/v", name, "/t", "REG_SZ", "/d", "native,builtin", "/f"],
-                    logName: "graphics-\(name)",
-                    environment: environment,
-                    runtime: runtime
-                )
-            }
+            WineRegistryRecord.discard(in: environment.prefixURL)
+            try await importRegistryValues(
+                values,
+                deleting: graphicsOverrideIdentifiers.subtracting(values.keys),
+                logName: "wine-registry",
+                in: environment,
+                runtime: runtime
+            )
             return PendingGraphicsActivation(activation: activation, registrySnapshot: registrySnapshot)
         } catch let activationError {
             do {
@@ -482,14 +477,48 @@ actor EnvironmentManager: EnvironmentManaging {
         }
     }
 
+    /// Older Wine tools wrote forced-native overrides with a leading asterisk,
+    /// so both forms belong to the selected renderer.
+    private var graphicsOverrideIdentifiers: Set<WineRegistryValueID> {
+        Set(graphicsOverrideNames.flatMap { [.dllOverride($0), .dllOverride("*\($0)")] })
+    }
+
+    private func importRegistryValues(
+        _ values: [WineRegistryValueID: WineRegistryData],
+        deleting deletions: Set<WineRegistryValueID>,
+        logName: String,
+        in environment: ManagedBorealEnvironment,
+        runtime: InstalledRuntime
+    ) async throws {
+        let directory = environment.prefixURL.appending(path: "drive_c/windows/temp", directoryHint: .isDirectory)
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appending(path: "boreal-managed-\(UUID().uuidString).reg")
+        defer { try? fileManager.removeItem(at: file) }
+        try Data(WineRegistryDocument.make(setting: values, deleting: deletions).utf8).write(to: file)
+        try await runConfigurationCommand(
+            executable: runtime.wineExecutable,
+            arguments: ["regedit", "/S", WineLaunchArguments.windowsPath(for: file, prefixURL: environment.prefixURL)],
+            logName: logName,
+            environment: environment,
+            runtime: runtime
+        )
+    }
+
     private func rollbackGraphicsActivation(
         _ pending: PendingGraphicsActivation,
         in environment: ManagedBorealEnvironment,
         runtime: InstalledRuntime
     ) async throws {
+        WineRegistryRecord.discard(in: environment.prefixURL)
         var rollbackFailures: [String] = []
         do {
-            try await restoreGraphicsRegistryOverrides(pending.registrySnapshot, in: environment, runtime: runtime)
+            try await importRegistryValues(
+                pending.registrySnapshot,
+                deleting: graphicsOverrideIdentifiers.subtracting(pending.registrySnapshot.keys),
+                logName: "graphics-rollback",
+                in: environment,
+                runtime: runtime
+            )
         } catch {
             rollbackFailures.append("registry: \(error.localizedDescription)")
         }
@@ -506,7 +535,7 @@ actor EnvironmentManager: EnvironmentManaging {
     private func graphicsRegistryOverrides(
         in environment: ManagedBorealEnvironment,
         runtime: InstalledRuntime
-    ) async throws -> [String: RegistryValue] {
+    ) async throws -> [WineRegistryValueID: WineRegistryData] {
         let stdout = environment.logsURL.appending(path: "graphics-registry-snapshot.stdout.log")
         let request = ProcessLaunchRequest(
             executable: runtime.wineExecutable,
@@ -528,51 +557,16 @@ actor EnvironmentManager: EnvironmentManaging {
         guard let output = try? String(contentsOf: stdout, encoding: .utf8) else {
             throw EnvironmentManagerError.configurationFailed(exitCode: -1, stderrLog: result.stderrLog)
         }
-        let trackedNames = Set(graphicsOverrideNames.flatMap { [$0, "*\($0)"] })
-        var values: [String: RegistryValue] = [:]
+        var values: [WineRegistryValueID: WineRegistryData] = [:]
         for line in output.split(whereSeparator: \.isNewline) {
             let fields = line.split(whereSeparator: \.isWhitespace).map(String.init)
-            guard fields.count >= 3,
-                  trackedNames.contains(fields[0].lowercased()) else { continue }
-            values[fields[0].lowercased()] = RegistryValue(
-                type: fields[1],
-                value: fields.dropFirst(2).joined(separator: " ")
-            )
+            // An empty value is a real setting: it disables the library.
+            guard fields.count >= 2, fields[1] == "REG_SZ" else { continue }
+            let identifier = WineRegistryValueID.dllOverride(fields[0].lowercased())
+            guard graphicsOverrideIdentifiers.contains(identifier) else { continue }
+            values[identifier] = .string(fields.dropFirst(2).joined(separator: " "))
         }
         return values
-    }
-
-    private func restoreGraphicsRegistryOverrides(
-        _ snapshot: [String: RegistryValue],
-        in environment: ManagedBorealEnvironment,
-        runtime: InstalledRuntime
-    ) async throws {
-        var firstError: Error?
-        for name in graphicsOverrideNames.flatMap({ [$0, "*\($0)"] }) {
-            do {
-                if let value = snapshot[name.lowercased()], let type = value.type, let data = value.value {
-                    try await runConfigurationCommand(
-                        executable: runtime.wineExecutable,
-                        arguments: ["reg", "add", #"HKCU\Software\Wine\DllOverrides"#, "/v", name, "/t", type, "/d", data, "/f"],
-                        logName: "graphics-rollback-\(name.replacingOccurrences(of: "*", with: "star-"))",
-                        environment: environment,
-                        runtime: runtime
-                    )
-                } else {
-                    try await runConfigurationCommand(
-                        executable: runtime.wineExecutable,
-                        arguments: ["reg", "delete", #"HKCU\Software\Wine\DllOverrides"#, "/v", name, "/f"],
-                        logName: "graphics-rollback-\(name.replacingOccurrences(of: "*", with: "star-"))",
-                        environment: environment,
-                        runtime: runtime,
-                        allowsFailure: true
-                    )
-                }
-            } catch {
-                firstError = firstError ?? error
-            }
-        }
-        if let firstError { throw firstError }
     }
 
     private func runConfigurationCommand(
@@ -605,7 +599,7 @@ actor EnvironmentManager: EnvironmentManaging {
     }
 
     func dependencyStatuses(_ environment: ManagedBorealEnvironment, runtime: InstalledRuntime) async -> [RuntimeDependencyStatus] {
-        let installedWinetricksVerbs = await installedWinetricksVerbs(in: environment, runtime: runtime)
+        let installedWinetricksVerbs = installedWinetricksVerbs(in: environment)
         let prefixMode = environment.configuration.resolvedPrefixMode(
             runtimeSupportsWoW64: runtime.features?.resolvedArchitectureCapabilities.usesNewWoW64 == true
         )
@@ -695,6 +689,8 @@ actor EnvironmentManager: EnvironmentManaging {
     ) async throws {
         guard environment.runtimeID == runtime.id else { throw EnvironmentManagerError.runtimeMismatch }
         try validatePrefixMode(environment, runtime: runtime)
+        // Installers change DLL overrides and the Windows version.
+        WineRegistryRecord.discard(in: environment.prefixURL)
         // InstalledRuntime persists the resolved executable URLs, while the
         // package support directory has a stable location in every runtime.
         let packagedInstaller = runtime.rootURL.appending(path: "Support/winetricks")
@@ -744,37 +740,13 @@ actor EnvironmentManager: EnvironmentManaging {
         }
     }
 
-    private func installedWinetricksVerbs(
-        in environment: ManagedBorealEnvironment,
-        runtime: InstalledRuntime
-    ) async -> Set<String> {
-        guard fileManager.fileExists(atPath: environment.prefixURL.path) else { return [] }
-        let packagedInstaller = runtime.rootURL.appending(path: "Support/winetricks")
-        let localInstaller = dependencyToolsURL.appending(path: "winetricks")
-        let installer = [packagedInstaller, localInstaller].first { fileManager.isExecutableFile(atPath: $0.path) }
-        guard let installer else { return [] }
-        let outputLog = environment.logsURL.appending(path: "dependency-list-installed.stdout.log")
-        let errorLog = environment.logsURL.appending(path: "dependency-list-installed.stderr.log")
-        do {
-            let receipt = try await processExecutor.launch(ProcessLaunchRequest(
-                executable: installer,
-                arguments: ["--unattended", "list-installed"],
-                environment: dependencyInstallerEnvironment(for: environment, runtime: runtime),
-                currentDirectory: environment.rootURL,
-                stdoutLog: outputLog,
-                stderrLog: errorLog
-            ))
-            let result = try await processExecutor.waitForExit(receipt.id)
-            guard result.exitCode == 0 else { return [] }
-            let output = ((try? String(contentsOf: outputLog, encoding: .utf8)) ?? "").lowercased()
-            let knownVerbs = Set(RuntimeDependency.allCases.flatMap {
-                $0.winetricksVerbs + $0.winetricksVerbs(prefixMode: .wow64, executableArchitecture: WinePrefixArchitecture.win64.rawValue) + ["directshow"]
-            })
-            let tokens = Set(output.split { !$0.isLetter && !$0.isNumber && $0 != "_" }.map(String.init))
-            return knownVerbs.intersection(tokens)
-        } catch {
-            return []
-        }
+    /// Winetricks appends every finished verb to this file, and its own
+    /// `list-installed` command only prints it. Reading it directly avoids
+    /// starting Wine several times for each dependency check.
+    private func installedWinetricksVerbs(in environment: ManagedBorealEnvironment) -> Set<String> {
+        let log = environment.prefixURL.appending(path: "winetricks.log")
+        guard let contents = try? String(contentsOf: log, encoding: .utf8) else { return [] }
+        return Set(contents.lowercased().split(whereSeparator: \.isWhitespace).map(String.init))
     }
 
     private static func readVerbMarker(_ url: URL?, fileManager: FileManager) -> Set<String> {

@@ -124,6 +124,22 @@ nonisolated struct WindowsPEInspection: Sendable, Hashable {
         exports: []
     )
 
+    /// Reports whether a PE file carries a CLR header (data directory 14),
+    /// which every .NET assembly has and no native program does.
+    static func isManagedAssembly(_ data: Data) -> Bool {
+        guard data.count >= 64, u16(data, at: 0) == 0x5a4d,
+              let peOffset = intOffset(data, at: 0x3c), peOffset >= 0,
+              let optionalHeader = checkedAdd(peOffset, 24),
+              let magicEnd = checkedAdd(optionalHeader, 2), magicEnd <= data.count,
+              u32(data, at: peOffset) == 0x00004550 else { return false }
+        let magic = u16(data, at: optionalHeader)
+        guard magic == 0x010b || magic == 0x020b else { return false }
+        let directories = optionalHeader + (magic == 0x020b ? 112 : 96)
+        let clrHeader = directories + 14 * 8
+        guard clrHeader + 8 <= data.count, u32(data, at: directories - 4) > 14 else { return false }
+        return u32(data, at: clrHeader) != 0 && u32(data, at: clrHeader + 4) != 0
+    }
+
     static func inspect(_ url: URL, fileManager: FileManager = .default) -> Self {
         guard let data = try? Data(contentsOf: url, options: [.mappedIfSafe]), data.count >= 64 else {
             return .unknown

@@ -24,6 +24,24 @@ extension BorealStore {
         }
     }
 
+    /// The dependencies an environment should keep when its configuration is
+    /// rebuilt for the next launch.
+    func retainedDependencies(
+        in environment: ManagedBorealEnvironment,
+        runtime: InstalledRuntime,
+        detected: Set<RuntimeDependency>,
+        selected: Set<RuntimeDependency>
+    ) async -> Set<RuntimeDependency> {
+        let recorded = environment.configuration.requiredDependencies
+        guard !recorded.isDisjoint(with: AutomaticRuntimeDependencyDetection.hostFrameworks) else { return recorded }
+        let installed = await services.environmentManager.dependencyStatuses(environment, runtime: runtime)
+            .filter { $0.state == .installed || $0.state == .externallyInstalled }
+            .map(\.dependency)
+        return AutomaticRuntimeDependencyDetection.retained(
+            recorded, detected: detected, selected: selected, installed: Set(installed)
+        )
+    }
+
     func refreshDependencies(for environmentID: UUID, application: WindowsApplication? = nil) {
         Task { [weak self] in
             guard let self else { return }

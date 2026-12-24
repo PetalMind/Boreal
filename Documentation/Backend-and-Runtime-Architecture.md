@@ -519,9 +519,8 @@ create
   → wineboot -u
   → czekaj na drive_c, dosdevices, system.reg, user.reg
   → winecfg /v <windowsVersion>
-  → reg add RetinaMode
-  → konfiguracja WineBus, jeśli capability istnieje
   → reset/aktywacja graphics backend
+  → jeden import wartości rejestru: RetinaMode, WineBus (jeśli capability istnieje), DllOverrides
   → instalacja dependencies
   → walidacja
   → moveItem(.prefix-installing, prefix)
@@ -550,6 +549,10 @@ WINE_FULLSCREEN_FSR_MODE=... # jeśli runtime deklaruje obsługę trybów
 WINE_FULLSCREEN_FSR_STRENGTH=0..5 # jeśli runtime deklaruje obsługę strength
 WINEDLLPATH=<DXMT unix path>  # tylko DXMT
 WINEDEBUG=-all,+fps           # lub +all,+fps
+ROSETTA_ADVERTISE_AVX=1       # tylko gdy włączono AVX dla gry
+DXVK_FRAME_RATE=<fps>         # trzy zmienne limitu klatek; każda warstwa czyta swoją
+VKD3D_FRAME_RATE=<fps>
+DXMT_CONFIG=...;d3d11.preferredMaxFrameRate=<fps>;
 ~~~
 
 Boreal resetuje odziedziczone WINEARCH, WINEDLLPATH, WINEDLLOVERRIDES, WINEESYNC, WINEMSYNC i WINE_FULLSCREEN_FSR, po czym dodaje tylko wartości wynikające z konfiguracji.
@@ -562,10 +565,13 @@ EnvironmentManager wykonuje realne polecenia:
 
 ~~~text
 winecfg /v <windowsVersion>
-wine reg add HKCU\Software\Wine\Mac Driver /v RetinaMode /t REG_SZ /d Y|N /f
+wine reg query HKCU\Software\Wine\DllOverrides
+wine regedit /S C:\windows\temp\boreal-managed-<uuid>.reg
 ~~~
 
-Przy WineBus/SDL ustawiane są wartości pod HKLM\System\CurrentControlSet\Services\WineBus.
+Jeden plik .reg zawiera RetinaMode, wartości WineBus pod HKLM\System\CurrentControlSet\Services\WineBus oraz DllOverrides wybranego renderera, a zbędne nadpisania usuwa.
+
+Po udanym zapisie `prefix/.boreal-registry.json` przechowuje zapisane wartości. Przed uruchomieniem gry Boreal porównuje ten zapis z `user.reg` i `system.reg`. Gdy wszystko się zgadza, nie uruchamia żadnego procesu Wine. Zapis jest usuwany przed każdą zmianą rejestru, przy imporcie obcego pliku .reg i przed instalacją zależności, a pasuje tylko do runtime'u, z którym powstał.
 
 Obsługiwane zależności:
 
@@ -588,7 +594,9 @@ msxml                     → msxml6
 physX                     → physx
 ~~~
 
-Najpierw używany jest Support/winetricks. Fallback pobiera skrypt do Tools/Winetricks/2026-09-04/winetricks. Receipt trafia do prefix/.boreal-dependencies/<dependency> dopiero po zakończeniu całego planu verbów; po częściowym sukcesie zapisuje się marker `<dependency>.partial`. Status łączy receipt Boreal, `winetricks --unattended list-installed` oraz rzeczywiste pliki w system32/syswow64, dlatego rozróżnia instalację pełną, częściową, uszkodzoną, wykrytą i zewnętrznie zainstalowaną.
+Najpierw używany jest Support/winetricks. Fallback pobiera skrypt do Tools/Winetricks/2026-09-04/winetricks. Receipt trafia do prefix/.boreal-dependencies/<dependency> dopiero po zakończeniu całego planu verbów; po częściowym sukcesie zapisuje się marker `<dependency>.partial`. Status łączy receipt Boreal, plik `prefix/winetricks.log` (ten sam, który wypisuje `winetricks list-installed`) oraz rzeczywiste pliki w system32/syswow64, dlatego rozróżnia instalację pełną, częściową, uszkodzoną, wykrytą i zewnętrznie zainstalowaną.
+
+.NET Framework i XNA są wymagane automatycznie tylko wtedy, gdy sama gra lub jej launcher jest programem .NET (nagłówek CLR w pliku PE) albo używa XNA bez własnej biblioteki FNA/MonoGame. Biblioteki obok gry, na przykład `*_Data/Managed` w Unity, nie są takim dowodem.
 
 ## 8. Backend graficzny
 

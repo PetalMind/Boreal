@@ -452,7 +452,12 @@ extension BorealStore {
                     _ = try await createEnvironmentSnapshot(for: managed.id, reason: .manualCompatibilityChange)
                 }
                 let existingComponentReferences = managed.configuration.graphicsComponentReferences
-                let existingDependencies = managed.configuration.requiredDependencies
+                let existingDependencies = await retainedDependencies(
+                    in: managed,
+                    runtime: runtime,
+                    detected: resolved.environmentSpecification.requiredDependencies,
+                    selected: profile.dependencyOverrides
+                )
                 managed.configuration = resolved.environmentSpecification
                 managed.configuration.graphicsComponentReferences = existingComponentReferences
                 managed.configuration.requiredDependencies.formUnion(existingDependencies)

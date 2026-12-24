@@ -133,6 +133,7 @@ final class BorealStore {
     var environmentSessionStates: [UUID: EnvironmentSessionState] = [:]
     var environmentMonitorIDs: [UUID: UUID] = [:]
     var activePlaySessions: [UUID: ActivePlaySession] = [:]
+    @ObservationIgnored let displaySleepGuard = DisplaySleepGuard()
     var advancedConfigurations: [UUID: GameAdvancedConfiguration] = [:]
     var cloudSaveStatuses: [StoreReference: CloudSaveStatus] = [:]
     var cloudSaveTasks: [StoreReference: Task<Void, Never>] = [:]

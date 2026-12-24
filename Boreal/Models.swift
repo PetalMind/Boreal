@@ -633,6 +633,11 @@ nonisolated struct CompatibilityIntent: Codable, Hashable, Sendable {
     var launchArguments = ""
     var runtimeIDOverride: String? = nil
     var dependencyOverrides: Set<RuntimeDependency> = []
+    /// Tells programs under Rosetta that AVX is available. Off by default:
+    /// some games then choose a slower or less stable code path.
+    var advertisesAVX = false
+    /// Frames per second, or nil for no limit.
+    var frameRateLimit: Int? = nil
 
     /// Transitional source-compatibility for callers written before these
     /// preferences were named explicitly as overrides.
@@ -651,6 +656,7 @@ nonisolated struct CompatibilityIntent: Codable, Hashable, Sendable {
         case windowsVersion, architecture, prefixMode, graphicsBackend, graphicsFallback, wineD3DRenderer, legacyWrapper, legacyGraphicsAPI, graphicsAPI
         case esyncEnabled, msyncEnabled, retinaModeEnabled, fullscreenFSREnabled, fullscreenFSRMode, fullscreenFSRStrength, fullscreenFSRCustomMode, upscalingBridge, temporalUpscaling, overlayCompatibleFullscreen, overlayDisplayID, wineLoggingLevel
         case disableSteamInputEquivalent, forceXInput, launchArguments, runtimeIDOverride, dependencyOverrides
+        case advertisesAVX, frameRateLimit
     }
 
     static let `default` = CompatibilityIntent()
@@ -735,6 +741,8 @@ extension CompatibilityIntent {
         dependencyOverrides = try values.decodeIfPresent(Set<RuntimeDependency>.self, forKey: .dependencyOverrides)
             ?? legacyValues.decodeIfPresent(Set<RuntimeDependency>.self, forKey: .requiredDependencies)
             ?? []
+        advertisesAVX = try values.decodeIfPresent(Bool.self, forKey: .advertisesAVX) ?? false
+        frameRateLimit = try values.decodeIfPresent(Int.self, forKey: .frameRateLimit)
     }
 
     private enum LegacyCodingKeys: String, CodingKey {

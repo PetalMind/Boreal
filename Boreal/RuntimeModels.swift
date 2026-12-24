@@ -890,7 +890,6 @@ nonisolated enum RuntimeDependencyResolver {
             (.xact, ["xactengine"], "Required by this executable's XACT audio import"),
             (.xaudio, ["xaudio2_", "x3daudio"], "Required by this executable's XAudio import"),
             (.xinput, ["xinput1_3.dll", "xinput1_4.dll", "xinput9_1_0.dll"], "Required by this executable's controller API import"),
-            (.dotNetFramework, ["mscoree.dll"], "Required by this managed .NET executable"),
             (.openAL, ["openal32.dll"], "Required by this executable's OpenAL import"),
             (.xna, ["microsoft.xna.framework", "xnanative.dll"], "Required by this executable's XNA runtime import"),
             (.msxml, ["msxml3.dll", "msxml4.dll", "msxml6.dll"], "Required by this executable's MSXML import"),
@@ -904,7 +903,25 @@ nonisolated enum RuntimeDependencyResolver {
         for (dependency, names, detail) in evidence where !found.isDisjoint(with: names) {
             result[dependency] = (.required, detail)
         }
+        // "mscoree.dll" also appears as plain text in native programs that can
+        // host .NET. Only the CLR header proves that this program is managed.
+        if WindowsPEInspection.isManagedAssembly(data) {
+            result[.dotNetFramework] = (.required, "Required by this managed .NET executable")
+        }
+        // FNA and MonoGame bring their own implementation of the
+        // Microsoft.Xna.Framework namespace, so the name alone is not a
+        // reason to install Microsoft's XNA runtime.
+        if result[.xna]?.0 == .required, bundlesXNAReplacement(beside: executableURL) {
+            result[.xna] = (.optional, "This game brings its own XNA implementation")
+        }
         return result
+    }
+
+    private static func bundlesXNAReplacement(beside executableURL: URL) -> Bool {
+        let directory = executableURL.deletingLastPathComponent()
+        return ["FNA.dll", "MonoGame.Framework.dll"].contains {
+            FileManager.default.fileExists(atPath: directory.appending(path: $0).path)
+        }
     }
 }
 

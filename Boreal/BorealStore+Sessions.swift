@@ -83,8 +83,12 @@ extension BorealStore {
                 applications[index].lastExitCode = result.exitCode
                 applications[index].lastFailureStage = applications[index].isInstallerOnly ? "Running installer" : "Running application"
                 applications[index].lastErrorDetail = "The application process exited with code \(result.exitCode)."
-                if !applications[index].isInstallerOnly {
-                    _ = await diagnoseLaunchFailure(for: appID, stderr: applications[index].lastErrorDetail ?? "")
+                if !applications[index].isInstallerOnly,
+                   let diagnosis = await diagnoseLaunchFailure(for: appID),
+                   ![.runtimeFailure, .unknown].contains(diagnosis.category),
+                   // The library can change while the log is being read.
+                   let currentIndex = applications.firstIndex(where: { $0.id == appID }) {
+                    applications[currentIndex].lastErrorDetail = diagnosis.summary
                 }
             } else {
                 applications[index].lastResult = applications[index].isInstallerOnly
@@ -335,6 +339,7 @@ extension BorealStore {
     }
 
     func markEnvironmentEnded(appID: UUID, environmentSessionEnded: Bool = true) {
+        displaySleepGuard.release(for: appID)
         guard let index = applications.firstIndex(where: { $0.id == appID }) else { return }
         FrameGenerationCoordinator.shared.requestStop(applicationID: appID)
         let shouldUploadCloudSaves = applications[index].storeProvider == .gog && !applications[index].isInstallerOnly
@@ -518,6 +523,7 @@ extension BorealStore {
     }
 
     func beginPlaySession(appID: UUID, at date: Date = .now) {
+        if application(id: appID)?.isInstallerOnly == false { displaySleepGuard.hold(for: appID) }
         guard activePlaySessions[appID] == nil,
               let application = application(id: appID),
               let session = services.activityService.begin(
@@ -580,6 +586,7 @@ extension BorealStore {
     }
 
     private func markEnvironmentUnknown(appID: UUID, detail: String) {
+        displaySleepGuard.release(for: appID)
         guard let index = applications.firstIndex(where: { $0.id == appID }) else { return }
         stopPerformanceProcessTracking(for: appID)
         applications[index].status = .needsAttention

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Start games faster: an environment whose settings have not changed no longer runs any Wine command before the game, and a changed one is updated with one registry import instead of about twenty separate commands.
+- Recognise a crash, a missing Windows function and an unavailable processor instruction as the reason a game stopped. The diagnosis reads the end of long logs and only accepts lines that describe the failure, so it no longer blames anti-cheat, a missing component or a damaged environment by accident.
+- No longer list .NET Framework or XNA as required because of the libraries inside a Unity, FNA or MonoGame game.
+- Add an AVX switch and a frame rate limit for each game. The limit works with DXMT, DXVK and VKD3D.
+- Keep the display awake while a game runs, also when it is played with a controller.
 - Fix the stutter between the library and a game page. Only the opened cover moves now, the other covers are no longer rebuilt and loaded again, the rest of the page is built after the cover has landed, and its data loads after that.
 - Look up installed Steam games, external disks and mod support once for a whole page instead of reading the disk for every value, and decode gallery thumbnails at the size they are shown.
 - Rework the animations: covers tilt towards the pointer and arrive one after another, tabs share one sliding mark, artwork fades in instead of popping, and progress, percentages and running games move only while something happens. Everything stands still with Reduce Motion.

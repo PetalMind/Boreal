@@ -402,6 +402,7 @@ struct BorealTests {
         #!/bin/sh
         printf 'ARGS:%s\\n' "$*" >> "\(capture.path)"
         printf 'ENV:%s|%s|%s|%s\\n' "$WINEARCH" "$WINEESYNC" "$WINEMSYNC" "$WINE_FULLSCREEN_FSR" >> "\(capture.path)"
+        if [ "$1" = regedit ]; then cat "$WINEPREFIX"/drive_c/windows/temp/*.reg >> "\(capture.path)"; fi
         exit 0
         """, at: runtime.wineExecutable)
         let profile = WineCompatibilityProfile(
@@ -429,7 +430,8 @@ struct BorealTests {
 
         let captured = try String(contentsOf: capture, encoding: .utf8)
         #expect(captured.contains("ARGS:winecfg /v win7"))
-        #expect(captured.contains(#"ARGS:reg add HKCU\Software\Wine\Mac Driver /v RetinaMode /t REG_SZ /d N /f"#))
+        #expect(captured.contains(#"ARGS:regedit /S C:\windows\temp\boreal-managed-"#))
+        #expect(captured.contains("[HKEY_CURRENT_USER\\Software\\Wine\\Mac Driver]\n\"RetinaMode\"=\"N\"\n"))
         let environmentLines = captured.split(separator: "\n").filter { $0.hasPrefix("ENV:") }
         #expect(!environmentLines.isEmpty)
         #expect(environmentLines.allSatisfy { $0 == "ENV:win32|0|0|" })

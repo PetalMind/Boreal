@@ -17,6 +17,10 @@ extension BorealStore {
             externalID.map { externalID in StoreReference(provider: provider, externalID: externalID) }
         }
         var launchWindowsPlan = windowsPlan
+        if let profile {
+            // Before the custom variables, so that a value typed there wins.
+            launchWindowsPlan.environment = LaunchTuning.applying(profile, to: launchWindowsPlan.environment)
+        }
         let advancedConfiguration = advancedConfigurations[applicationID]
         if let advancedConfiguration {
             launchWindowsPlan = applying(advancedConfiguration, to: launchWindowsPlan)

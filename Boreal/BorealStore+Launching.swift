@@ -390,7 +390,12 @@ extension BorealStore {
                 ? sharedSteamEnvironmentProfile(from: profile, environment: managed, runtime: runtime)
                 : profile
             let existingComponentReferences = managed.configuration.graphicsComponentReferences
-            let existingDependencies = managed.configuration.requiredDependencies
+            let existingDependencies = await retainedDependencies(
+                in: managed,
+                runtime: runtime,
+                detected: automaticallyRequiredDependencies,
+                selected: environmentProfile.dependencyOverrides
+            )
             managed.configuration = EnvironmentConfiguration(name: environmentRecord.name, profile: environmentProfile)
             managed.configuration.graphicsComponentReferences = existingComponentReferences
             managed.configuration.requiredDependencies.formUnion(existingDependencies)
@@ -706,6 +711,7 @@ extension BorealStore {
                 try await services.environmentManager.remove(managed)
             }
             applications.removeAll { $0.id == id }
+            displaySleepGuard.release(for: id)
             ControllerManager.shared.deactivate(for: id)
             if !hasOtherApps { environments.removeAll { $0.id == app.environmentID } }
             activeSessions[id] = nil

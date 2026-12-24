@@ -446,6 +446,17 @@ struct WineCompatibilityConfigurator: View {
                 isOn: $profile.retinaModeEnabled,
                 disabled: isSettingManaged(.retinaMode) && !profile.retinaModeEnabled
             )
+            CompatibilityPickerRow(title: "Frame rate limit", detail: frameRateLimitDetail) {
+                Picker("Frame rate limit", selection: $profile.frameRateLimit) {
+                    Text("Off").tag(Optional<Int>.none)
+                    ForEach(LaunchTuning.frameRateLimits, id: \.self) { limit in
+                        Text("\(limit) FPS").tag(Optional(limit))
+                    }
+                }
+                .labelsHidden()
+                // A limit chosen earlier can always be turned off again.
+                .disabled(!frameRateLimitIsAvailable && profile.frameRateLimit == nil)
+            }
             CompatibilityToggleRow(
                 title: "Wine Fullscreen FSR 1",
                 detail: "Uses Wine's spatial upscaler on a verified compatible graphics path.",
@@ -735,6 +746,14 @@ struct WineCompatibilityConfigurator: View {
                     }
                     Text("Synchronization changes apply after all Windows processes in this environment have stopped.")
                         .font(.caption).foregroundStyle(.secondary)
+                    CompatibilityToggleRow(
+                        title: "AVX instructions",
+                        detail: "Tells the game that Rosetta supports AVX. Turn it on only when a game that needs AVX stops while starting.",
+                        isOn: $profile.advertisesAVX
+                    )
+                    if usesSharedSteamEnvironment, profile.advertisesAVX || profile.frameRateLimit != nil {
+                        CompatibilityCallout(text: String(localized: "Steam starts this game. Quit Steam in its environment first, so that AVX and the frame rate limit reach the game."), symbol: "info.circle.fill", tint: .secondary)
+                    }
                 }.padding(.top, 8)
             }
             DisclosureGroup("Launch and diagnostics") {
@@ -843,7 +862,9 @@ struct WineCompatibilityConfigurator: View {
             || original.overlayCompatibleFullscreen != profile.overlayCompatibleFullscreen
             || original.overlayDisplayID != profile.overlayDisplayID
             || original.wineLoggingLevel != profile.wineLoggingLevel
-            || original.wineD3DRenderer != profile.wineD3DRenderer {
+            || original.wineD3DRenderer != profile.wineD3DRenderer
+            || original.advertisesAVX != profile.advertisesAVX
+            || original.frameRateLimit != profile.frameRateLimit {
             impacts.append(.launchOnly)
         }
         if original.forceXInput != profile.forceXInput
@@ -1261,6 +1282,18 @@ struct WineCompatibilityConfigurator: View {
 
     private var automaticGraphicsResolution: GraphicsStackResolution? {
         graphicsResolutionReport?.selected
+    }
+
+    private var frameRateLimitIsAvailable: Bool {
+        guard let backend = automaticGraphicsResolution?.stack.backend else { return true }
+        return LaunchTuning.supportsFrameRateLimit(backend)
+    }
+
+    private var frameRateLimitDetail: String {
+        guard let backend = automaticGraphicsResolution?.stack.backend, !frameRateLimitIsAvailable else {
+            return String(localized: "Keeps the Mac cooler and quieter. A value that divides the display's refresh rate looks smoothest.")
+        }
+        return String(localized: "\(graphicsBackendName(backend)) has no frame rate limit. DXMT, DXVK and VKD3D have one.")
     }
 
     private func graphicsBackendName(_ backend: GraphicsBackend) -> String {

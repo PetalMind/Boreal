@@ -295,15 +295,9 @@ extension BorealStore {
                 return left > right
             }
 
-            func read(_ url: URL) -> String {
-                guard let handle = try? FileHandle(forReadingFrom: url) else { return "" }
-                defer { try? handle.close() }
-                return String(decoding: (try? handle.read(upToCount: 512 * 1_024)) ?? Data(), as: UTF8.self)
-            }
-
             let stdoutURL = launchLogs.first { $0.lastPathComponent.lowercased().hasSuffix(".stdout.log") }
             let stderrURL = launchLogs.first { $0.lastPathComponent.lowercased().hasSuffix(".stderr.log") }
-            return (stdoutURL.map(read) ?? "", stderrURL.map(read) ?? "")
+            return (stdoutURL.map { LaunchLogExcerpt.read($0) } ?? "", stderrURL.map { LaunchLogExcerpt.read($0) } ?? "")
         }.value
     }
 

@@ -251,11 +251,24 @@ nonisolated enum ExecutableCompatibilityAnalyzer {
 }
 
 nonisolated enum AutomaticRuntimeDependencyDetection {
+    /// Frameworks that only matter when the program Boreal starts is itself
+    /// written for them. A Unity game ships dozens of managed libraries, but
+    /// runs them on its own Mono; bundled tools are not part of the game.
+    static let hostFrameworks: Set<RuntimeDependency> = [.dotNetFramework, .xna]
+
     static func requiredDependencies(in analysis: ExecutableAnalysis) -> Set<RuntimeDependency> {
         var dependencies: Set<RuntimeDependency> = []
+        let primary = analysis.primaryExecutable?.standardizedFileURL
+        let primaryIsGame = analysis.gameExecutable?.role == .game
         for executable in analysis.importantExecutables {
-            let required = RuntimeDependencyResolver.resolve(executableURL: executable.url)
-                .compactMap { entry in entry.value.0 == .required ? entry.key : nil }
+            var required = Set(RuntimeDependencyResolver.resolve(executableURL: executable.url)
+                .compactMap { entry in entry.value.0 == .required ? entry.key : nil })
+            // Beside a known game, any other program is a tool unless it
+            // starts the game.
+            let startsGame = executable.url.standardizedFileURL == primary
+                || executable.role == .launcher
+                || (executable.role == .game && !primaryIsGame)
+            if !startsGame { required.subtract(hostFrameworks) }
             dependencies.formUnion(required)
         }
         // Related PE files can own the actual imports while the selected
@@ -263,11 +276,25 @@ nonisolated enum AutomaticRuntimeDependencyDetection {
         // not become automatic installs: they are recommendations until a
         // PE import or runtime log confirms that Windows media is required.
         for file in analysis.relatedFiles where ["exe", "dll", "sys"].contains(file.pathExtension.lowercased()) {
-            let required = RuntimeDependencyResolver.resolve(executableURL: file)
-                .compactMap { entry in entry.value.0 == .required ? entry.key : nil }
-            dependencies.formUnion(required)
+            let required = Set(RuntimeDependencyResolver.resolve(executableURL: file)
+                .compactMap { entry in entry.value.0 == .required ? entry.key : nil })
+            dependencies.formUnion(required.subtracting(hostFrameworks))
         }
         return dependencies
+    }
+
+    /// Dependencies recorded by an earlier launch stay with the environment,
+    /// except host frameworks that nothing asks for any more and that were
+    /// never installed. Older versions recorded those for every Unity game.
+    static func retained(
+        _ recorded: Set<RuntimeDependency>,
+        detected: Set<RuntimeDependency>,
+        selected: Set<RuntimeDependency>,
+        installed: Set<RuntimeDependency>
+    ) -> Set<RuntimeDependency> {
+        recorded.filter {
+            !hostFrameworks.contains($0) || detected.contains($0) || selected.contains($0) || installed.contains($0)
+        }
     }
 
     static func mediaCapabilities(in analysis: ExecutableAnalysis) -> Set<MediaCompatibilityCapability> {
