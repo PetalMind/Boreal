@@ -52,8 +52,9 @@ struct StoreGameDetailView: View {
     let game: StoreLibraryGame
     var discoveryGame: AppleGamingWikiGame? = nil
     var onSelectProducer: (String) -> Void = { _ in }
-    var transitionNamespace: Namespace.ID? = nil
-    var transitionPhase: GameDetailsTransitionPhase = .details
+    /// Set when the page opens above the library instead of being pushed.
+    var presentation: GamePagePresentation? = nil
+    @State private var loadsData = false
     @State private var showsInstallationOptions = false
     @State private var showsProgressDetails = false
     @State private var selectedMedia: StoreMediaSelection?
@@ -115,24 +116,17 @@ struct StoreGameDetailView: View {
         let linkedGame: StoreLibraryGame? = linkedApplication.flatMap { application in
             guard let provider = application.storeProvider,
                   let externalID = application.storeExternalID else { return nil }
-            return store.storeGames.first { $0.provider == provider && $0.externalID == externalID }
+            return store.storeGame(provider: provider, externalID: externalID)
         }
-        var value = linkedGame ?? store.storeGames.first {
-            $0.provider == game.provider && $0.externalID == game.externalID
-        } ?? game
+        var value = linkedGame ?? store.storeGame(provider: game.provider, externalID: game.externalID) ?? game
         if let application = linkedApplication, application.usesStoreMetadataOnly {
             value.name = application.name
         }
         return value
     }
 
-    private var isTransitioning: Bool {
-        transitionNamespace != nil
-    }
-
-    private var transitionContentVisible: Bool {
-        !isTransitioning || transitionPhase == .details
-    }
+    /// The header stands alone while the cover flies.
+    private var showsPageContent: Bool { presentation?.hasLanded ?? true }
 
     var body: some View {
         GeometryReader { geometry in
@@ -145,47 +139,50 @@ struct StoreGameDetailView: View {
             let contentWidth = max(0, innerWidth - (hasRail ? railWidth + columnGap : 0))
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    hero(width: pageWidth, inset: inset)
-                    VStack(alignment: .leading, spacing: 0) {
-                        headlineStats(width: innerWidth).modifier(revealed(step: 2))
-                        detailTabBar.modifier(revealed(step: 3))
-                        HStack(alignment: .top, spacing: columnGap) {
-                            VStack(alignment: .leading, spacing: BorealSpacing.section) {
-                                notices
-                                tabContent(width: contentWidth)
-                                    .borealEntrance(x: tabMovesForward ? 28 : -28, y: 0)
-                                    .id(selectedTab)
-                                if !hasRail { detailsSidebar }
+                    hero(width: pageWidth, inset: inset).zIndex(1)
+                    if showsPageContent {
+                        VStack(alignment: .leading, spacing: 0) {
+                            headlineStats(width: innerWidth).borealEntrance()
+                            detailTabBar.borealEntrance(step: 1)
+                            HStack(alignment: .top, spacing: columnGap) {
+                                VStack(alignment: .leading, spacing: BorealSpacing.section) {
+                                    notices
+                                    tabContent(width: contentWidth)
+                                        .borealEntrance(x: tabMovesForward ? 28 : -28, y: 0)
+                                        .id(selectedTab)
+                                    if !hasRail { detailsSidebar }
+                                }
+                                .frame(width: contentWidth, alignment: .leading)
+                                if hasRail { detailsSidebar.frame(width: railWidth) }
                             }
-                            .frame(width: contentWidth, alignment: .leading)
-                            if hasRail { detailsSidebar.frame(width: railWidth) }
+                            .padding(.top, BorealSpacing.group + 4)
+                            .borealEntrance(step: 2)
                         }
-                        .padding(.top, BorealSpacing.group + 4)
-                        .modifier(revealed(step: 4))
+                        .padding(.horizontal, inset)
+                        .padding(.bottom, BorealSpacing.section)
+                        .modifier(GamePageReveal(presentation: presentation))
                     }
-                    .padding(.horizontal, inset)
-                    .padding(.bottom, BorealSpacing.section)
                 }
                 .frame(width: pageWidth, alignment: .topLeading)
             }
             .overlay(alignment: .top) {
                 ZStack(alignment: .top) {
-                    if showsCompactHeader, transitionContentVisible {
+                    if showsCompactHeader {
                         compactHeader(inset: inset)
                             .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -16)))
                     }
                 }
                 .animation(motion.panel, value: showsCompactHeader)
+                .modifier(GamePageReveal(presentation: presentation))
             }
             .background {
-                // Covers the library once the cover has landed in the header.
-                if isTransitioning {
+                if presentation != nil {
                     Color(nsColor: .windowBackgroundColor)
-                        .opacity(transitionPhase == .details ? 1 : 0)
-                        .animation(motion.panel, value: transitionPhase)
                         .ignoresSafeArea()
+                        .modifier(GamePageReveal(presentation: presentation))
                 }
             }
+            .onChange(of: geometry.size, initial: true) { _, size in presentation?.updatePaneSize(size) }
         }
         .id(currentGame.storeReference)
         .onAppear {
@@ -223,58 +220,14 @@ struct StoreGameDetailView: View {
                 else { store.installStoreGame(currentGame, destinationRoot: destination) }
             }
         }
-        .task(id: game.id) {
-            await store.loadCommunityCompatibility(for: game.id)
-        }
-        .task(id: "gog-audio-languages-\(currentGame.id.uuidString)-\(store.isInstalled(currentGame))") {
-            guard store.supportsGOGAudioLanguages(for: currentGame) else { return }
-            isLoadingGOGAudioLanguages = true
-            gogAudioLanguageError = nil
-            defer { isLoadingGOGAudioLanguages = false }
-            do {
-                let languages = try await store.availableGOGAudioLanguages(for: currentGame)
-                guard !Task.isCancelled else { return }
-                gogAudioLanguages = languages
-                if let installedLanguage = store.installation(for: currentGame)?.language,
-                   languages.contains(installedLanguage) {
-                    selectedGOGAudioLanguage = installedLanguage
-                } else if languages.contains("pl-PL") {
-                    selectedGOGAudioLanguage = "pl-PL"
-                } else if let first = languages.first {
-                    selectedGOGAudioLanguage = first
-                }
-            } catch {
-                guard !Task.isCancelled else { return }
-                gogAudioLanguageError = error.localizedDescription
+        .background { if loadsData { dataLoading } }
+        .task(id: showsPageContent) {
+            guard showsPageContent else { return }
+            // Every result redraws the page, so none arrives while it settles.
+            if presentation != nil {
+                do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
             }
-        }
-        .task(id: "gog-additional-content-\(currentGame.id.uuidString)") {
-            guard currentGame.provider == .gog else { return }
-            await loadGOGAdditionalContent()
-        }
-        .task(id: diskReportTaskID) {
-            store.refreshGameDiskStorage(for: currentGame)
-        }
-        .task(id: "compatibility-\(linkedApplication?.id.uuidString ?? "none")-\(linkedEnvironment?.id.uuidString ?? "none")") {
-            if let applicationID = linkedApplication?.id {
-                await store.refreshCompatibility(for: applicationID)
-            }
-        }
-        .task(id: "compatibility-preparation-\(game.id.uuidString)-\(store.isInstalled(currentGame))-\(linkedApplication?.id.uuidString ?? "none")") {
-            guard [.epic, .gog].contains(game.provider),
-                  currentGame.resolvedEntitlementState.isUsable,
-                  store.usesManagedRuntime(for: currentGame),
-                  store.isInstalled(currentGame),
-                  linkedApplication == nil,
-                  store.storeGameOperation(for: currentGame) == nil else { return }
-            store.prepareStoreGame(currentGame)
-        }
-        .task(id: game.id) {
-            await store.loadStoreGameSizeIfNeeded(for: game.id)
-        }
-        .task(id: "gog-content-system-\(currentGame.id.uuidString)-\(store.installedLocation(for: currentGame)?.path ?? "not-installed")") {
-            guard currentGame.provider == .gog else { return }
-            await loadGOGContentSystemBuild()
+            loadsData = true
         }
         .sheet(item: $compatibilityApplication) { application in
             WineCompatibilityConfigurator(application: store.application(id: application.id) ?? application)
@@ -308,31 +261,6 @@ struct StoreGameDetailView: View {
                     coverEditorState = nil
                 }
             )
-        }
-        .task(id: game.id) {
-            store.refreshSteamMetadataIfNeeded(for: game)
-        }
-        .task(id: "steam-fallback-\(game.id.uuidString)") {
-            store.refreshSteamPresentationFallbackIfNeeded(for: game)
-        }
-        .task(id: "gog-revived-\(game.id.uuidString)") {
-            guard let discoveryGame else { return }
-            await store.ensureGOGRevivedAvailability(for: discoveryGame)
-        }
-        .task(id: game.id) {
-            await store.loadSteamCurrentPlayerCountIfNeeded(for: game.id)
-        }
-        .task(id: "\(game.id)-itad-\(itadCredentials.apiKey)-\(itadCountryCode)") {
-            if let discoveryGame {
-                await store.ensureDiscoveryPrice(for: discoveryGame)
-            }
-        }
-        .task(id: "\(game.id)-offers-\(selectedTab.rawValue)-\(priceHistoryRange.rawValue)-\(itadCredentials.apiKey)-\(itadCountryCode)") {
-            guard selectedTab == .offers, let discoveryGame else { return }
-            await store.ensureDiscoveryOffers(for: discoveryGame)
-            priceHistoryLoading = true
-            priceHistory = await store.loadDiscoveryPriceHistory(for: discoveryGame, since: priceHistoryRange.since) ?? []
-            priceHistoryLoading = false
         }
         .confirmationDialog("Uninstall \(currentGame.name)?", isPresented: $showsUninstallConfirmation) {
             Button("Uninstall Game", role: .destructive) { uninstallGame() }
@@ -374,6 +302,89 @@ struct StoreGameDetailView: View {
         }
     }
 
+    /// Requests that belong to the page. They end when the page goes away.
+    private var dataLoading: some View {
+        Color.clear
+            .task(id: game.id) {
+                await store.loadCommunityCompatibility(for: game.id)
+            }
+            .task(id: "gog-audio-languages-\(currentGame.id.uuidString)-\(store.isInstalled(currentGame))") {
+                guard store.supportsGOGAudioLanguages(for: currentGame) else { return }
+                isLoadingGOGAudioLanguages = true
+                gogAudioLanguageError = nil
+                defer { isLoadingGOGAudioLanguages = false }
+                do {
+                    let languages = try await store.availableGOGAudioLanguages(for: currentGame)
+                    guard !Task.isCancelled else { return }
+                    gogAudioLanguages = languages
+                    if let installedLanguage = store.installation(for: currentGame)?.language,
+                       languages.contains(installedLanguage) {
+                        selectedGOGAudioLanguage = installedLanguage
+                    } else if languages.contains("pl-PL") {
+                        selectedGOGAudioLanguage = "pl-PL"
+                    } else if let first = languages.first {
+                        selectedGOGAudioLanguage = first
+                    }
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    gogAudioLanguageError = error.localizedDescription
+                }
+            }
+            .task(id: "gog-additional-content-\(currentGame.id.uuidString)") {
+                guard currentGame.provider == .gog else { return }
+                await loadGOGAdditionalContent()
+            }
+            .task(id: diskReportTaskID) {
+                store.refreshGameDiskStorage(for: currentGame)
+            }
+            .task(id: "compatibility-\(linkedApplication?.id.uuidString ?? "none")-\(linkedEnvironment?.id.uuidString ?? "none")") {
+                if let applicationID = linkedApplication?.id {
+                    await store.refreshCompatibility(for: applicationID)
+                }
+            }
+            .task(id: "compatibility-preparation-\(game.id.uuidString)-\(store.isInstalled(currentGame))-\(linkedApplication?.id.uuidString ?? "none")") {
+                guard [.epic, .gog].contains(game.provider),
+                      currentGame.resolvedEntitlementState.isUsable,
+                      store.usesManagedRuntime(for: currentGame),
+                      store.isInstalled(currentGame),
+                      linkedApplication == nil,
+                      store.storeGameOperation(for: currentGame) == nil else { return }
+                store.prepareStoreGame(currentGame)
+            }
+            .task(id: game.id) {
+                await store.loadStoreGameSizeIfNeeded(for: game.id)
+            }
+            .task(id: "gog-content-system-\(currentGame.id.uuidString)-\(store.installedLocation(for: currentGame)?.path ?? "not-installed")") {
+                guard currentGame.provider == .gog else { return }
+                await loadGOGContentSystemBuild()
+            }
+            .task(id: game.id) {
+                store.refreshSteamMetadataIfNeeded(for: game)
+            }
+            .task(id: "steam-fallback-\(game.id.uuidString)") {
+                store.refreshSteamPresentationFallbackIfNeeded(for: game)
+            }
+            .task(id: "gog-revived-\(game.id.uuidString)") {
+                guard let discoveryGame else { return }
+                await store.ensureGOGRevivedAvailability(for: discoveryGame)
+            }
+            .task(id: game.id) {
+                await store.loadSteamCurrentPlayerCountIfNeeded(for: game.id)
+            }
+            .task(id: "\(game.id)-itad-\(itadCredentials.apiKey)-\(itadCountryCode)") {
+                if let discoveryGame {
+                    await store.ensureDiscoveryPrice(for: discoveryGame)
+                }
+            }
+            .task(id: "\(game.id)-offers-\(selectedTab.rawValue)-\(priceHistoryRange.rawValue)-\(itadCredentials.apiKey)-\(itadCountryCode)") {
+                guard selectedTab == .offers, let discoveryGame else { return }
+                await store.ensureDiscoveryOffers(for: discoveryGame)
+                priceHistoryLoading = true
+                priceHistory = await store.loadDiscoveryPriceHistory(for: discoveryGame, since: priceHistoryRange.since) ?? []
+                priceHistoryLoading = false
+            }
+    }
+
     @ViewBuilder private var notices: some View {
         if currentGame.resolvedEntitlementState == .accountDisconnected {
             notice(
@@ -413,17 +424,21 @@ struct StoreGameDetailView: View {
     private func hero(width: CGFloat, inset: CGFloat) -> some View {
         let isCompact = width < 620
         return HStack(alignment: .bottom, spacing: isCompact ? 16 : 28) {
-            transitionableGameArtwork(
+            GameArtworkView(
+                game: currentGame,
                 width: isCompact ? 92 : 156,
-                height: isCompact ? 138 : 234
+                height: isCompact ? 138 : 234,
+                cornerRadius: BorealRadius.surface
             )
             .shadow(color: .black.opacity(0.4), radius: 18, y: 8)
+            .modifier(GameCoverFlight(presentation: presentation))
+            .zIndex(1)
             VStack(alignment: .leading, spacing: isCompact ? 12 : 18) {
                 heroIdentity(isCompact: isCompact)
-                    .modifier(revealed(step: 0))
+                    .modifier(GamePageReveal(presentation: presentation, step: 1, distance: 14))
                 primaryActions
                     .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).maxY < 0 } action: { showsCompactHeader = $0 }
-                    .modifier(revealed(step: 1))
+                    .modifier(GamePageReveal(presentation: presentation, step: 2, distance: 14))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .visualEffect { content, proxy in
@@ -439,10 +454,6 @@ struct StoreGameDetailView: View {
         // Text sits on darkened artwork, whatever the system appearance is.
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
-    }
-
-    private func revealed(step: Int) -> GamePageReveal {
-        GamePageReveal(step: step, isVisible: transitionContentVisible)
     }
 
     private func compactHeader(inset: CGFloat) -> some View {
@@ -462,8 +473,7 @@ struct StoreGameDetailView: View {
     }
 
     private var heroArtwork: some View {
-        let movesWithScroll = !reduceMotion
-        return GeometryReader { geometry in
+        GeometryReader { geometry in
             GameArtworkView(
                 game: currentGame,
                 width: geometry.size.width,
@@ -473,43 +483,14 @@ struct StoreGameDetailView: View {
                 displayMode: .fill,
                 showsChrome: false
             )
-            .scaleEffect(transitionContentVisible || reduceMotion ? 1 : 1.06)
-            .animation(motion.zoom ?? motion.panel, value: transitionContentVisible)
-            .visualEffect { content, proxy in
-                // The picture grows from its top edge while the page scrolls,
-                // so it falls behind the text without leaving a gap.
-                let scrolled = max(0, -proxy.frame(in: .scrollView).minY)
-                let progress = movesWithScroll ? min(1, scrolled / max(1, proxy.size.height)) : 0
-                return content.scaleEffect(1 + progress * 0.18, anchor: .top)
-            }
             .overlay { Color.black.opacity(0.18) }
             .overlay { BorealArtworkScrim(strength: 0.9) }
         }
         .clipped()
-        // Continues the picture under the toolbar and the sidebar.
+        // Continues the picture under the toolbar and the sidebar. The picture
+        // itself stands still, because the effect blurs a copy of it.
         .backgroundExtensionEffect()
-        .opacity(transitionContentVisible ? 1 : 0)
-        .animation(motion.panel, value: transitionPhase)
-    }
-
-    @ViewBuilder private func transitionableGameArtwork(width: CGFloat, height: CGFloat) -> some View {
-        let artwork = GameArtworkView(
-            game: currentGame,
-            width: width,
-            height: height,
-            cornerRadius: BorealRadius.surface
-        )
-        if let transitionNamespace,
-           (transitionPhase == .opening || transitionPhase == .closing) {
-            artwork
-                .matchedGeometryEffect(
-                    id: game.id,
-                    in: transitionNamespace,
-                    isSource: transitionPhase == .closing
-                )
-        } else {
-            artwork
-        }
+        .modifier(GamePageReveal(presentation: presentation))
     }
 
     private func heroIdentity(isCompact: Bool) -> some View {
@@ -2739,7 +2720,7 @@ struct StoreGameDetailView: View {
             }) {
                 ScrollView(.horizontal) {
                     // The padding keeps a raised picture inside the scroll view.
-                    HStack(spacing: 10) {
+                    LazyHStack(spacing: 10) {
                         ForEach(Array(mediaItems.enumerated()), id: \.element.id) { index, item in
                             Button {
                                 selectedMedia = StoreMediaSelection(items: mediaItems, initialIndex: index)
@@ -3496,21 +3477,4 @@ private struct StoreGameCoverEditorState: Identifiable {
     let crop: ArtworkCrop
 
     var id: UUID { gameID }
-}
-
-/// Fades one part of the game page in after the cover has landed.
-private struct GamePageReveal: ViewModifier {
-    let step: Int
-    let isVisible: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(isVisible ? 1 : 0)
-            .offset(y: isVisible || reduceMotion ? 0 : 14)
-            .animation(
-                BorealMotionEnvironment(reduceMotion: reduceMotion).reveal(step: step, isVisible: isVisible),
-                value: isVisible
-            )
-    }
 }

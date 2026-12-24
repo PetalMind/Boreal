@@ -99,6 +99,12 @@ final class BorealStore {
     var libraryLoadedCompletely = true
     @ObservationIgnored var persistenceTask: Task<Void, Never>?
     @ObservationIgnored var persistenceRevision = 0
+    @ObservationIgnored private var storeGameIndexes: [String: Int] = [:]
+    // Views ask for these facts dozens of times in one update.
+    @ObservationIgnored let steamClientPresence = ExpiringCache<Bool, Bool>(lifetime: 3)
+    @ObservationIgnored let steamGameDirectories = ExpiringCache<String, URL?>(lifetime: 3)
+    @ObservationIgnored let externalGameLocations = ExpiringCache<GameInstallation, URL>(lifetime: 3)
+    @ObservationIgnored let modSupport = ExpiringCache<String, Bool>(lifetime: 3)
     let services: BorealServices
     let modManager: ModManager
     let gtaModManager: GTASAModManager
@@ -277,4 +283,18 @@ final class BorealStore {
 
     func application(id: UUID) -> WindowsApplication? { applications.first { $0.id == id } }
     func storeGame(id: UUID) -> StoreLibraryGame? { storeGames.first { $0.id == id } }
+
+    /// Remembers the position, because a game page looks its game up for
+    /// almost every value it shows.
+    func storeGame(provider: GameLibraryProvider, externalID: String) -> StoreLibraryGame? {
+        let games = storeGames
+        let key = "\(provider.rawValue)|\(externalID)"
+        if let index = storeGameIndexes[key], games.indices.contains(index),
+           games[index].provider == provider, games[index].externalID == externalID {
+            return games[index]
+        }
+        let index = games.firstIndex { $0.provider == provider && $0.externalID == externalID }
+        storeGameIndexes[key] = index
+        return index.map { games[$0] }
+    }
 }

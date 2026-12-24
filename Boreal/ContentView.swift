@@ -13,8 +13,11 @@ struct ContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selection: SidebarDestination? = .library
     @State private var libraryPath: [LibraryRoute] = []
-    @Namespace private var gameTransitionNamespace
-    @State private var gameTransitionState = GameDetailsTransitionState.library
+    /// The game page above the library. Only opening and removing it redraws
+    /// this view; the animation in between belongs to the presentation.
+    @State private var gamePage: GamePagePresentation?
+    @State private var coverLocator = LibraryCoverLocator()
+    @State private var sidebarProjection = LibraryProjectionCache()
     @State private var searchText = ""
     @State private var discoverySearchText = ""
     @AppStorage("libraryStyle") private var libraryStyle = LibraryStyle.grid
@@ -100,22 +103,28 @@ struct ContentView: View {
                 ZStack {
                     BorealGlassBackdrop()
                     destinationView
-                        .opacity(libraryTransitionOpacity)
-                        .scaleEffect(libraryTransitionScale)
-                        .allowsHitTesting(!isGameTransitionActive)
-                        .animation(motion.stateChange, value: gameTransitionState.phase)
+                        .allowsHitTesting(gamePage == nil)
+                        .accessibilityHidden(gamePage != nil)
 
-                    if let game = transitionGame,
-                       isGameTransitionActive {
+                    if let gamePage, let game = transitionGame {
                         StoreGameDetailView(
                             game: game,
                             onSelectProducer: showProducer,
-                            transitionNamespace: gameTransitionState.usesArtworkTransition ? gameTransitionNamespace : nil,
-                            transitionPhase: gameTransitionState.phase
+                            presentation: gamePage
                         )
+                        .id(gamePage.gameID)
+                        .onAppear {
+                            // Lets the page reach the screen first. Building
+                            // it would otherwise swallow the first frames.
+                            DispatchQueue.main.async { gamePage.open(with: motion) }
+                        }
                         .zIndex(100)
-                        .transition(gameTransitionState.usesArtworkTransition ? .identity : .opacity)
+                        .transition(.identity)
                     }
+                }
+                .onChange(of: transitionGame == nil) { _, isMissing in
+                    // A refresh can remove the game while its page is open.
+                    if isMissing { gamePage = nil }
                 }
                 .frame(minWidth: 640, minHeight: 500)
                 .navigationTitle(navigationTitle)
@@ -323,11 +332,12 @@ struct ContentView: View {
 
     private var sidebarCounts: SidebarCounts {
         SidebarCounts(
-            items: LibraryProjector.makeItems(
+            items: sidebarProjection.items(
                 applications: store.applications,
                 storeGames: store.storeGames,
-                installations: store.installations
-            ).filter { !store.hiddenLibraryKeys.contains($0.favoriteKey) },
+                installations: store.installations,
+                hiddenKeys: store.hiddenLibraryKeys
+            ),
             favoriteKeys: store.favoriteKeys
         )
     }
@@ -360,9 +370,8 @@ struct ContentView: View {
                 importAction: { installCandidate = InstallCandidate(url: $0) },
                 selectAction: { libraryPath.append(.application($0)) },
                 selectStoreGameAction: openGameTransition,
-                transitionNamespace: gameTransitionNamespace,
-                selectedTransitionGameID: gameTransitionState.selectedGameID,
-                transitionPhase: gameTransitionState.phase,
+                coverLocator: coverLocator,
+                openedPage: gamePage,
                 selectDiscoveryGameAction: { libraryPath.append(.discoveryGame($0)) }
             )
             .safeAreaInset(edge: .top, spacing: 0) {
@@ -431,75 +440,25 @@ struct ContentView: View {
     }
 
     private var transitionGame: StoreLibraryGame? {
-        guard let id = gameTransitionState.selectedGameID else { return nil }
+        guard let id = gamePage?.gameID else { return nil }
         return store.storeGame(id: id)
     }
 
-    private var isGameTransitionActive: Bool {
-        gameTransitionState.selectedGameID != nil
-            && gameTransitionState.phase != .library
-    }
-
-    private var libraryTransitionOpacity: Double {
-        guard !gameTransitionState.usesArtworkTransition else { return 1 }
-        switch gameTransitionState.phase {
-        case .library, .opening, .closing: return 1
-        case .details: return 0
-        }
-    }
-
-    private var libraryTransitionScale: CGFloat {
-        guard !reduceMotion, !gameTransitionState.usesArtworkTransition else { return 1 }
-        return gameTransitionState.phase == .details ? 0.985 : 1
-    }
+    private var isGameTransitionActive: Bool { gamePage != nil }
 
     private func openGameTransition(_ gameID: UUID) {
-        guard gameTransitionState.phase == .library,
-              store.storeGame(id: gameID) != nil else { return }
-
-        let usesArtworkTransition = libraryStyle == .grid && !reduceMotion
-        guard usesArtworkTransition else {
-            withAnimation(motion.stateChange) {
-                gameTransitionState = GameDetailsTransitionState(selectedGameID: gameID, phase: .details)
-            }
-            return
-        }
-
-        withAnimation(motion.hero, completionCriteria: .logicallyComplete) {
-            gameTransitionState = GameDetailsTransitionState(
-                selectedGameID: gameID,
-                phase: .opening,
-                usesArtworkTransition: true
-            )
-        } completion: {
-            guard gameTransitionState.selectedGameID == gameID,
-                  gameTransitionState.phase == .opening else { return }
-            withAnimation(motion.panel) {
-                gameTransitionState.phase = .details
-            }
-        }
+        guard gamePage == nil, store.storeGame(id: gameID) != nil else { return }
+        let usesCover = libraryStyle == .grid && !reduceMotion
+        gamePage = GamePagePresentation(
+            gameID: gameID,
+            sourceFrame: usesCover ? coverLocator.frame(for: gameID) : nil
+        )
     }
 
     private func closeGameTransition() {
-        guard isGameTransitionActive, gameTransitionState.phase != .closing else { return }
-
-        guard gameTransitionState.usesArtworkTransition,
-              let gameID = gameTransitionState.selectedGameID,
-              transitionGame != nil else {
-            withAnimation(motion.stateChange) {
-                gameTransitionState = .library
-            }
-            return
-        }
-
-        withAnimation(motion.hero, completionCriteria: .removed) {
-            gameTransitionState.phase = .closing
-        } completion: {
-            guard gameTransitionState.selectedGameID == gameID,
-                  gameTransitionState.phase == .closing else { return }
-            withAnimation(motion.panel) {
-                gameTransitionState = .library
-            }
+        guard let page = gamePage else { return }
+        page.close(with: motion) {
+            if gamePage === page { gamePage = nil }
         }
     }
 
@@ -510,7 +469,6 @@ struct ContentView: View {
                     Label { Text(.Navigation.libraryTitle) } icon: { Image(systemName: "chevron.left") }
                 }
                 .labelStyle(.iconOnly)
-                .disabled(gameTransitionState.phase == .closing)
                 .help(Text(.Navigation.libraryTitle))
             }
         }
@@ -669,12 +627,11 @@ struct ContentView: View {
     }
 
     private func selectDestination(_ destination: SidebarDestination?, route: LibraryRoute? = nil) {
-        // Leaving game details cancels their overlay immediately. Animation
-        // completions check the selected game and cannot restore the old screen.
+        // Leaving game details removes their overlay immediately.
         var transaction = Transaction()
         transaction.disablesAnimations = isGameTransitionActive
         withTransaction(transaction) {
-            gameTransitionState = .library
+            gamePage = nil
             libraryPath = route.map { [$0] } ?? []
             selection = destination
         }

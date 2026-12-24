@@ -10,7 +10,10 @@ extension BorealStore {
             // instead of a stale record from a previous managed Steam bottle.
             // An explicitly imported executable is its own installation and
             // must use the path recorded when it was linked to this game.
-            guard let location = SteamOnM1Wine.installedGameDirectory(appID: game.externalID) else { return nil }
+            let directory = steamGameDirectories.value(for: game.externalID) {
+                SteamOnM1Wine.installedGameDirectory(appID: game.externalID)
+            }
+            guard let location = directory else { return nil }
             return GameInstallation(
                 id: game.id, gameID: game.id, storeReference: game.storeReference,
                 displayName: game.name,
@@ -25,7 +28,13 @@ extension BorealStore {
 
     func installedLocation(for game: StoreLibraryGame) -> URL? {
         guard let installation = installation(for: game), installation.state.representsAnInstallation else { return nil }
-        return InstallationStateResolver.resolvedLocation(for: installation, layout: storageLayout)
+        // Finding a game on another disk resolves its volume and bookmark.
+        guard case .external = installation.location, installation.volumeIdentity != nil else {
+            return InstallationStateResolver.resolvedLocation(for: installation, layout: storageLayout)
+        }
+        return externalGameLocations.value(for: installation) {
+            InstallationStateResolver.resolvedLocation(for: installation, layout: storageLayout)
+        }
     }
 
     func installedPlatform(for game: StoreLibraryGame) -> StoreGameInstallationPlatform? {

@@ -9,7 +9,10 @@ extension BorealStore {
     /// Keeps the Mods entry point visible when Boreal can identify the game,
     /// even if its verified mod runtime is not available for that edition.
     func shouldShowModsTab(for game: StoreLibraryGame) -> Bool {
-        supportsMods(for: game)
+        // The key covers everything that decides about support except the files.
+        let key = [game.id.uuidString, game.name, installedLocation(for: game)?.path ?? "", linkedApplication(for: game)?.executablePath ?? ""]
+            .joined(separator: "|")
+        return modSupport.value(for: key) { supportsMods(for: game) }
             || GTAIVModAdapter.supports(game: game)
             || Witcher2Adapter.supports(game: game)
             || Witcher3Adapter.supports(game: game)

@@ -194,7 +194,8 @@ extension BorealStore {
         guard let game = storeGame(id: gameID),
               game.provider == .steam else { return }
         let count = await services.steamLibrary.loadCurrentPlayerCount(appID: game.externalID)
-        guard let index = storeGames.firstIndex(where: { $0.id == gameID }) else { return }
+        guard let index = storeGames.firstIndex(where: { $0.id == gameID }),
+              storeGames[index].currentPlayerCount != count else { return }
         storeGames[index].currentPlayerCount = count
         save()
     }

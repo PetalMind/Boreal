@@ -11,6 +11,8 @@ enum BorealMotion {
     static let panel = Animation.smooth(duration: 0.32)
     static let navigation = Animation.spring(duration: 0.36, bounce: 0)
     static let hero = Animation.spring(duration: 0.42, bounce: 0)
+    /// Ends exactly on time, so the library can take the cover back unnoticed.
+    static let pageClosing = Animation.timingCurve(0.3, 0, 0.1, 1, duration: 0.32)
     static let reorder = Animation.spring(duration: 0.38, bounce: 0.08)
     static let scroll = Animation.smooth(duration: 0.28)
     static let inputDuration: TimeInterval = 0.06
@@ -45,6 +47,7 @@ struct BorealMotionEnvironment {
     var panel: Animation? { reduceMotion ? BorealMotion.reduced : BorealMotion.panel }
     var navigation: Animation? { reduceMotion ? BorealMotion.reduced : BorealMotion.navigation }
     var hero: Animation? { reduceMotion ? BorealMotion.reduced : BorealMotion.hero }
+    var pageClosing: Animation? { reduceMotion ? BorealMotion.reduced : BorealMotion.pageClosing }
     var reorder: Animation? { reduceMotion ? nil : BorealMotion.reorder }
     var scroll: Animation? { reduceMotion ? nil : BorealMotion.scroll }
     var input: Animation? { reduceMotion ? nil : BorealMotion.input }
@@ -62,12 +65,13 @@ struct BorealMotionEnvironment {
         return isPressed ? 0.97 : (isHovered ? 1.025 : 1)
     }
 
-    /// Reveals a step of the game page after its cover has landed. Leaving is
-    /// never staggered, so the way back stays quick.
+    /// Reveals a step of the game page while its cover flies in. Every step
+    /// ends before `hero`, because the rest of the page is built right after.
+    /// Leaving is never staggered, so the way back stays quick.
     func reveal(step: Int, isVisible: Bool) -> Animation? {
         guard !reduceMotion else { return BorealMotion.reduced }
         return isVisible
-            ? BorealMotion.entrance.delay(Double(step) * BorealMotion.entranceStep)
+            ? BorealMotion.panel.delay(Double(step) * BorealMotion.entranceStep)
             : BorealMotion.instant
     }
 }

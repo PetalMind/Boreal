@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+- Fix the stutter between the library and a game page. Only the opened cover moves now, the other covers are no longer rebuilt and loaded again, the rest of the page is built after the cover has landed, and its data loads after that.
+- Look up installed Steam games, external disks and mod support once for a whole page instead of reading the disk for every value, and decode gallery thumbnails at the size they are shown.
 - Rework the animations: covers tilt towards the pointer and arrive one after another, tabs share one sliding mark, artwork fades in instead of popping, and progress, percentages and running games move only while something happens. Everything stands still with Reduce Motion.
-- Reveal the game page in steps after its cover lands, move the header artwork with the scroll, and keep the game name and main action in a slim bar once the header is gone.
+- Reveal the game page in steps while its cover flies in, and keep the game name and main action in a slim bar once the header is gone.
 - Resize library covers with a pinch or from the View menu (⌘+ and ⌘−), and animate covers when the filter, sort order or number of columns changes.
 - Tint console mode with the artwork of the focused game, and slide gallery pictures in the direction of travel.
 - Decode covers at the size they are shown, and keep a loaded cover when it scrolls back into view.

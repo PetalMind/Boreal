@@ -91,7 +91,9 @@ extension BorealStore {
         }
     }
 
-    var usesSteamOnM1Wine: Bool { SteamOnM1Wine.appURL != nil }
+    var usesSteamOnM1Wine: Bool {
+        steamClientPresence.value(for: true) { SteamOnM1Wine.appURL != nil }
+    }
 
     func refreshEpicConnection() {
         Task { epicConnectionState = await services.epicLibrary.connectionState() }

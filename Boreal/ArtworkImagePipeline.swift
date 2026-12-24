@@ -5,11 +5,12 @@ import ImageIO
 actor BorealArtworkImagePipeline {
     static let shared = BorealArtworkImagePipeline()
 
-    private let cache = NSCache<NSString, NSImage>()
+    // NSCache is safe to use from any thread.
+    nonisolated(unsafe) private let cache = NSCache<NSString, NSImage>()
     private var inFlight: [NSString: Task<NSImage?, Never>] = [:]
 
     func image(for url: URL, maxPixelSize: Int) async -> NSImage? {
-        let key = "\(maxPixelSize)|\(url.absoluteString)" as NSString
+        let key = Self.key(for: url, maxPixelSize: maxPixelSize)
         if let cached = cache.object(forKey: key) { return cached }
         if let task = inFlight[key] { return await task.value }
 
@@ -29,6 +30,16 @@ actor BorealArtworkImagePipeline {
             cache.setObject(image, forKey: key, cost: Self.imageCost(image))
         }
         return image
+    }
+
+    /// A picture that is already in memory, for views that must not flash a
+    /// placeholder on their first frame.
+    nonisolated func cachedImage(for url: URL, maxPixelSize: Int) -> NSImage? {
+        cache.object(forKey: Self.key(for: url, maxPixelSize: maxPixelSize))
+    }
+
+    private nonisolated static func key(for url: URL, maxPixelSize: Int) -> NSString {
+        "\(maxPixelSize)|\(url.absoluteString)" as NSString
     }
 
     private static func downsampledImage(from data: Data, maxPixelSize: Int) -> NSImage? {

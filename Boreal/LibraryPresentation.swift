@@ -273,12 +273,16 @@ nonisolated enum LibraryProjector {
         // Store metadata remains the canonical presentation after installation.
         // The linked application contributes live runtime state without replacing
         // artwork, media, ratings, or the store detail route.
+        let installationsByGame = Dictionary(
+            installations.enumerated().map { ($0.element.gameID, $0.offset) }, uniquingKeysWith: { first, _ in first }
+        )
+        let installationsByReference = Dictionary(
+            installations.enumerated().map { ($0.element.storeReference, $0.offset) }, uniquingKeysWith: { first, _ in first }
+        )
         let games = storeGames.map { game in
             let linkedApp = linkedApplications[storeLink(provider: game.provider, externalID: game.externalID)]
-            let installation = installations.first { installation in
-                installation.gameID == game.id
-                    || installation.storeReference == game.storeReference
-            }
+            let installation = [installationsByGame[game.id], installationsByReference[game.storeReference]]
+                .compactMap { $0 }.min().map { installations[$0] }
             let installationState = installation?.state
             let preparationNeedsRepair = installation?.preparationState == .needsRepair || installation?.preparationState == .incompatible
             let preparationInProgress = installation?.preparationState == .preparing

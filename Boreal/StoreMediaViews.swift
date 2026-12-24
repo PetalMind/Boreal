@@ -92,27 +92,26 @@ private struct GalleryScreenshotView: View {
 }
 
 struct StoreMediaThumbnail: View {
+    /// Screenshots arrive in full size, far larger than a thumbnail.
+    private static let pixelSize = 800
+
     let item: StoreMediaItem
     let width: CGFloat
+    @State private var image: NSImage?
+    @State private var didFail = false
 
     var body: some View {
         ZStack {
             if let url = item.thumbnailURL {
-                AsyncImage(url: url, transaction: Transaction(animation: BorealMotion.artwork)) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image
-                            .resizable()
-                            .scaledToFill()
-                    case .failure:
-                        placeholder
-                    case .empty:
-                        Rectangle()
-                            .fill(.background.secondary)
-                            .overlay { ProgressView().controlSize(.small) }
-                    @unknown default:
-                        Rectangle().fill(.background.secondary)
-                    }
+                if let image = image ?? BorealArtworkImagePipeline.shared.cachedImage(for: url, maxPixelSize: Self.pixelSize) {
+                    Image(nsImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .transition(.opacity)
+                } else if didFail {
+                    placeholder
+                } else {
+                    BorealArtworkPlaceholder(symbolSize: 0, isLoading: true)
                 }
             } else {
                 placeholder
@@ -134,6 +133,16 @@ struct StoreMediaThumbnail: View {
         .frame(width: width, height: width * 9 / 16)
         .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .task(id: item.thumbnailURL) {
+            didFail = false
+            guard let url = item.thumbnailURL else { return }
+            let loaded = await BorealArtworkImagePipeline.shared.image(for: url, maxPixelSize: Self.pixelSize)
+            guard !Task.isCancelled else { return }
+            withAnimation(BorealMotion.artwork) {
+                image = loaded
+                didFail = loaded == nil
+            }
+        }
     }
 
     private var placeholder: some View {

@@ -79,9 +79,9 @@ struct LibraryView: View {
     let importAction: (URL) -> Void
     let selectAction: (UUID) -> Void
     let selectStoreGameAction: (UUID) -> Void
-    let transitionNamespace: Namespace.ID
-    let selectedTransitionGameID: UUID?
-    let transitionPhase: GameDetailsTransitionPhase
+    let coverLocator: LibraryCoverLocator
+    /// The game page above the library, if one is open.
+    let openedPage: GamePagePresentation?
     let selectDiscoveryGameAction: (AppleGamingWikiGame) -> Void
     @AppStorage("developerMode") private var developerMode = false
     @State private var removeCandidate: WindowsApplication?
@@ -847,10 +847,9 @@ struct LibraryView: View {
 
     private func gridItem(_ item: LibraryItem) -> some View {
         LibraryGridHoverContainer { hovering in
-            gridItemCard(item, hovering: transitionPhase == .library && hovering)
+            gridItemCard(item, hovering: openedPage == nil && hovering)
         }
         .borealEntrance(gate: entranceGate)
-        .zIndex(isSelectedTransitionItem(item) ? 100 : 0)
         .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97)))
     }
 
@@ -883,13 +882,13 @@ struct LibraryView: View {
 
     private func cover(_ item: LibraryItem, hovering: Bool) -> some View {
         let shape = RoundedRectangle(
-            cornerRadius: isSelectedTransitionItem(item) ? BorealRadius.surface : BorealRadius.artwork,
+            cornerRadius: BorealRadius.artwork,
             style: .continuous
         )
         return Button { select(item) } label: {
             Color.clear
                 .aspectRatio(2.0 / 3.0, contentMode: .fit)
-                .overlay { transitionableLibraryArtwork(item) }
+                .overlay { libraryCardArtwork(item) }
                 .overlay { BorealArtworkScrim(strength: 0.7).opacity(hovering ? 1 : 0) }
                 .clipShape(shape)
                 .overlay { shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5) }
@@ -917,6 +916,21 @@ struct LibraryView: View {
         .shadow(color: .black.opacity(hovering ? 0.3 : 0.14), radius: hovering ? 16 : 5, y: hovering ? 9 : 2)
         .scaleEffect(motion.interactionScale(isHovered: hovering))
         .animation(motion.lift ?? motion.control, value: hovering)
+        .modifier(LibraryCoverHandover(presentation: openedPage, gameID: storeGameID(item)))
+        .overlay {
+            if hovering, case .storeGame(let game) = item.kind {
+                Color.clear
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                        coverLocator.record(frame, for: game.id)
+                    }
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    private func storeGameID(_ item: LibraryItem) -> UUID? {
+        guard case .storeGame(let game) = item.kind else { return nil }
+        return game.id
     }
 
     private func coverActions(_ item: LibraryItem) -> some View {
@@ -995,25 +1009,6 @@ struct LibraryView: View {
         }
     }
 
-    @ViewBuilder private func transitionableLibraryArtwork(_ item: LibraryItem) -> some View {
-        if case .storeGame(let game) = item.kind,
-           (transitionPhase == .opening || transitionPhase == .closing) {
-            libraryCardArtwork(item)
-                .matchedGeometryEffect(
-                    id: game.id,
-                    in: transitionNamespace,
-                    isSource: transitionPhase != .closing
-                )
-        } else {
-            libraryCardArtwork(item)
-        }
-    }
-
-    private func isSelectedTransitionItem(_ item: LibraryItem) -> Bool {
-        guard case .storeGame(let game) = item.kind else { return false }
-        return selectedTransitionGameID == game.id
-    }
-
     private func favoriteButton(for item: LibraryItem, isHovered: Bool) -> some View {
         let favorite = store.isFavorite(key: item.favoriteKey)
         return FavoriteButton(
@@ -1085,8 +1080,8 @@ struct LibraryView: View {
                 libraryRemovalCandidate = item
             }
             if case .storeGame(let game) = item.kind,
-               store.isInstalled(game),
-               [.epic, .gog].contains(game.provider) {
+               [.epic, .gog].contains(game.provider),
+               store.isInstalled(game) {
                 Divider()
                 Button(.Library.uninstall, systemImage: "trash", role: .destructive) {
                     uninstallCandidate = game

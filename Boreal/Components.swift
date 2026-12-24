@@ -260,7 +260,7 @@ struct GameArtworkView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let image = localImage ?? remoteImage {
+        if let image = localImage ?? remoteImage ?? cachedRemoteImage {
             renderedArtwork(image).transition(.opacity)
         } else if !remoteURLs.isEmpty && !remoteLoadFinished {
             loadingPlaceholder
@@ -331,6 +331,16 @@ struct GameArtworkView: View {
         var seen = Set<URL>()
         return values.compactMap { $0.flatMap(URL.init(string:)) }
             .filter { seen.insert($0).inserted }
+    }
+
+    /// The preferred picture in any size, until the task delivers the right
+    /// one. Other pictures would only flash before the preferred one.
+    private var cachedRemoteImage: NSImage? {
+        guard let url = remoteURLs.first else { return nil }
+        for size in [remotePixelSize, 1600, 800] {
+            if let image = BorealArtworkImagePipeline.shared.cachedImage(for: url, maxPixelSize: size) { return image }
+        }
+        return nil
     }
 
     private var remoteArtworkTaskID: String {
