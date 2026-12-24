@@ -700,6 +700,958 @@
         }
       }
     },
+    "errorArchiveEmpty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod archive does not contain any files."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum moda nie zawiera żadnych plików."
+          }
+        }
+      }
+    },
+    "errorArchiveUnreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t read the mod archive: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie odczytał archiwum moda: %@"
+          }
+        }
+      }
+    },
+    "errorArchiveUnsafePath" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod archive contains an unsafe path: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum moda zawiera niebezpieczną ścieżkę: %@"
+          }
+        }
+      }
+    },
+    "errorDazipEmpty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Contents folder of the DAZIP is empty."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder Contents w pliku DAZIP jest pusty."
+          }
+        }
+      }
+    },
+    "errorDeployedFileMismatch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file copied into the game differs from the one in the mod: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik skopiowany do gry różni się od pliku w modzie: %@"
+          }
+        }
+      }
+    },
+    "errorDeployment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal stopped the operation: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal przerwał operację: %@"
+          }
+        }
+      }
+    },
+    "errorDeploymentRecord" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The deployment record belongs to another game or has an unsupported format. Restore its backup before you change mods."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapis wdrożenia należy do innej gry albo ma nieobsługiwany format. Przywróć jego kopię, zanim zmienisz mody."
+          }
+        }
+      }
+    },
+    "errorDragonAgeAddIns" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contents/Settings/AddIns.xml is managed by Boreal and cannot come from a DAZIP."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plikiem Contents/Settings/AddIns.xml zarządza Boreal, więc DAZIP nie może go zawierać."
+          }
+        }
+      }
+    },
+    "errorDragonAgeArchive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t use this Dragon Age: Origins mod: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie może użyć tego moda do Dragon Age: Początek: %@"
+          }
+        }
+      }
+    },
+    "errorDragonAgeDocuments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t find the Documents folder of Dragon Age: Origins. The game must be installed in an environment managed by Boreal with a writable drive_c/users folder."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie znalazł folderu Documents gry Dragon Age: Początek. Gra musi być zainstalowana w środowisku zarządzanym przez Boreal, z możliwością zapisu w folderze drive_c/users."
+          }
+        }
+      }
+    },
+    "errorDragonAgeForeignMod" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Dragon Age profile contains a mod for another game."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil Dragon Age zawiera mod do innej gry."
+          }
+        }
+      }
+    },
+    "errorDragonAgeLayout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This archive has neither a DAZIP nor an override layout and must be installed manually."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To archiwum nie ma układu DAZIP ani override. Trzeba je zainstalować ręcznie."
+          }
+        }
+      }
+    },
+    "errorDragonAgeManifest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This DAZIP does not contain a readable Manifest.xml, so it cannot be registered safely."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten plik DAZIP nie zawiera czytelnego Manifest.xml, więc nie można go bezpiecznie zarejestrować."
+          }
+        }
+      }
+    },
+    "errorDragonAgeStrategy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Dragon Age profile contains a mod that Boreal cannot place in the game."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil Dragon Age zawiera mod, którego Boreal nie potrafi umieścić w grze."
+          }
+        }
+      }
+    },
+    "errorDragonAgeUID" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two enabled DAZIP packages use the same add-in ID: %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dwa włączone pakiety DAZIP mają ten sam identyfikator dodatku: %@."
+          }
+        }
+      }
+    },
+    "errorDuplicatePath" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod contains more than one file for the same destination: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod zawiera więcej niż jeden plik dla tego samego miejsca docelowego: %@"
+          }
+        }
+      }
+    },
+    "errorDzipNotExtracted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A single Witcher 2 DZIP file is copied directly and is not extracted."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pojedynczy plik DZIP Wiedźmina 2 jest kopiowany bezpośrednio i nie wymaga rozpakowania."
+          }
+        }
+      }
+    },
+    "errorExternalFileChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deployment stopped because another program changed a game file managed by Boreal: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wdrażanie przerwano, bo inny program zmienił plik gry zarządzany przez Boreal: %@"
+          }
+        }
+      }
+    },
+    "errorExtractedFilesGone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The extracted files are no longer available. Try to import the archive again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozpakowane pliki nie są już dostępne. Spróbuj ponownie zaimportować archiwum."
+          }
+        }
+      }
+    },
+    "errorGameFolderUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game folder is unavailable. Connect the disk with the game before you manage mods."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder gry jest niedostępny. Zanim zaczniesz zarządzać modami, podłącz dysk z grą."
+          }
+        }
+      }
+    },
+    "errorInvalidPath" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod contains an invalid path: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod zawiera nieprawidłową ścieżkę: %@"
+          }
+        }
+      }
+    },
+    "errorManualInstaller" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This archive contains a manual installer and must be installed outside Boreal."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To archiwum zawiera instalator ręczny. Trzeba je zainstalować poza Boreal."
+          }
+        }
+      }
+    },
+    "errorMissingMasters" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deployment is blocked because required plugins are missing or disabled: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wdrażanie jest zablokowane, bo brakuje wymaganych wtyczek lub są wyłączone: %@"
+          }
+        }
+      }
+    },
+    "errorNeedsSevenZip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7-Zip is needed to extract %@ archives. Install it and try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do rozpakowania archiwów %@ potrzebny jest 7-Zip. Zainstaluj go i spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "errorNoCleo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This archive does not contain CLEO Redux files."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To archiwum nie zawiera plików CLEO Redux."
+          }
+        }
+      }
+    },
+    "errorNoDataFolder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t find Skyrim’s Data folder in the archive."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie znalazł w archiwum folderu Data Skyrima."
+          }
+        }
+      }
+    },
+    "errorNoMovies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This archive does not contain supported intro movies."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To archiwum nie zawiera obsługiwanych filmów początkowych."
+          }
+        }
+      }
+    },
+    "errorNoPak" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This archive does not contain an Unreal Engine .pak file."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To archiwum nie zawiera pliku .pak silnika Unreal Engine."
+          }
+        }
+      }
+    },
+    "errorNotAutomatic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This archive cannot be installed automatically."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tego archiwum nie można zainstalować automatycznie."
+          }
+        }
+      }
+    },
+    "errorNothingForDefinitive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive must contain an Unreal Engine .pak file, one of the supported intro movies or a CLEO Redux .js script."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum musi zawierać plik .pak silnika Unreal Engine, jeden z obsługiwanych filmów początkowych albo skrypt .js CLEO Redux."
+          }
+        }
+      }
+    },
+    "errorNotRegularFile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The destination is not a regular file: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miejsce docelowe nie jest zwykłym plikiem: %@"
+          }
+        }
+      }
+    },
+    "errorNoZipTool" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The macOS tool for ZIP archives is unavailable."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narzędzie macOS do archiwów ZIP jest niedostępne."
+          }
+        }
+      }
+    },
+    "errorPakNotExtracted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A single PAK file is copied directly and is not extracted."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pojedynczy plik PAK jest kopiowany bezpośrednio i nie wymaga rozpakowania."
+          }
+        }
+      }
+    },
+    "errorPluginHeaders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deployment is blocked because Boreal couldn’t read these plugins: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wdrażanie jest zablokowane, bo Boreal nie odczytał tych wtyczek: %@"
+          }
+        }
+      }
+    },
+    "errorPluginLimit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deployment is blocked because Skyrim’s plugin limit would be exceeded: full %1$@, light %2$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wdrażanie jest zablokowane, bo przekroczy limit wtyczek Skyrima: pełne %1$@, lekkie %2$@."
+          }
+        }
+      }
+    },
+    "errorPluginsFile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t find Skyrim’s plugins.txt in the game’s environment."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie znalazł pliku plugins.txt Skyrima w środowisku gry."
+          }
+        }
+      }
+    },
+    "errorProfileExists" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A mod profile named “%@” already exists."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil modów o nazwie „%@” już istnieje."
+          }
+        }
+      }
+    },
+    "errorProfileName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a profile name with at least one letter or number."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wpisz nazwę profilu z co najmniej jedną literą lub cyfrą."
+          }
+        }
+      }
+    },
+    "errorProfileNotLoaded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The active mod profile is not loaded yet. Try again in a moment."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktywny profil modów nie jest jeszcze wczytany. Spróbuj ponownie za chwilę."
+          }
+        }
+      }
+    },
+    "errorSkyrimManual" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal can’t install this Skyrim archive automatically. %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie może automatycznie zainstalować tego archiwum do Skyrima. %@"
+          }
+        }
+      }
+    },
+    "errorSkyrimNeedsInstaller" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It needs its own installer."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wymaga własnego instalatora."
+          }
+        }
+      }
+    },
+    "errorSkyrimNoData" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no Skyrim Data folder in the archive, and Boreal cannot place these files in the game folder: %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W archiwum nie ma folderu Data Skyrima, a Boreal nie może umieścić tych plików w folderze gry: %@."
+          }
+        }
+      }
+    },
+    "errorStagedFileChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deployment stopped because a mod file in Boreal’s library was changed by another program: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wdrażanie przerwano, bo inny program zmienił plik moda w bibliotece Boreal: %@"
+          }
+        }
+      }
+    },
+    "errorSymbolicLink" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbolic links are not allowed in a mod archive: %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum moda nie może zawierać dowiązań symbolicznych: %@."
+          }
+        }
+      }
+    },
+    "errorUnsafeDestination" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The destination is outside the allowed folders: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miejsce docelowe leży poza dozwolonymi folderami: %@"
+          }
+        }
+      }
+    },
+    "errorUnsupportedArchive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal supports ZIP, RAR, 7z, Witcher 2 DZIP and Dragon Age DAZIP mod archives. This file is not one of them: %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal obsługuje archiwa modów ZIP, RAR, 7z, DZIP (Wiedźmin 2) i DAZIP (Dragon Age). Ten plik do nich nie należy: %@."
+          }
+        }
+      }
+    },
+    "errorUnsupportedGame" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal does not support mods for %@ yet."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie obsługuje jeszcze modów do gry %@."
+          }
+        }
+      }
+    },
+    "errorWitcher2Archive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t use this Witcher 2 mod: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie może użyć tego moda do Wiedźmina 2: %@"
+          }
+        }
+      }
+    },
+    "errorWitcher2Both" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive contains files for both CookedPC and UserContent. Import them as separate archives."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum zawiera pliki zarówno dla CookedPC, jak i UserContent. Zaimportuj je jako osobne archiwa."
+          }
+        }
+      }
+    },
+    "errorWitcher2Documents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t find the user content folder of The Witcher 2 in the game’s environment."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie znalazł folderu User Content Wiedźmina 2 w środowisku gry."
+          }
+        }
+      }
+    },
+    "errorWitcher3Archive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t use this Witcher 3 mod: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie może użyć tego moda do Wiedźmina 3: %@"
+          }
+        }
+      }
+    },
+    "errorWitcher3DLC" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files under DLC must be inside a folder whose name starts with “dlc”, for example DLC/dlcMyMod."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki z folderu DLC muszą być w folderze o nazwie zaczynającej się od „dlc”, na przykład DLC/dlcMyMod."
+          }
+        }
+      }
+    },
+    "errorWitcher3Documents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files under Documents must be inside a folder named “The Witcher 3”."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki z folderu Documents muszą być w folderze „The Witcher 3”."
+          }
+        }
+      }
+    },
+    "errorWitcher3DocumentsFolder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t find the Documents folder of The Witcher 3 in the game’s environment. The enabled mods and their order are stored there."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie znalazł folderu Documents Wiedźmina 3 w środowisku gry. Jest tam zapisywana lista włączonych modów i ich kolejność."
+          }
+        }
+      }
+    },
+    "errorWitcher3Mods" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files under Mods must be inside a folder whose name starts with “mod”, for example Mods/modMyMod."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki z folderu Mods muszą być w folderze o nazwie zaczynającej się od „mod”, na przykład Mods/modMyMod."
+          }
+        }
+      }
+    },
+    "errorWitcher3Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal manages mods.settings while a Witcher 3 profile is deployed. Import the other files from Documents/The Witcher 3 separately."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy profil Wiedźmina 3 jest wdrożony, plikiem mods.settings zarządza Boreal. Pozostałe pliki z Documents/The Witcher 3 zaimportuj osobno."
+          }
+        }
+      }
+    },
     "externalReadOnly" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -849,6 +1801,278 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Poprawka nie jest zainstalowana."
+          }
+        }
+      }
+    },
+    "fixErrorBackupChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup of the original library changed after the fix was installed."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopia oryginalnej biblioteki zmieniła się po instalacji poprawki."
+          }
+        }
+      }
+    },
+    "fixErrorBackupWithoutRecord" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A backup of the original library already exists without a repair record. Boreal will not overwrite it."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopia oryginalnej biblioteki już istnieje, ale nie ma zapisu naprawy. Boreal jej nie nadpisze."
+          }
+        }
+      }
+    },
+    "fixErrorBundled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The fix included in Boreal failed its integrity check. No game files were changed."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poprawka dołączona do Boreal nie przeszła kontroli integralności. Pliki gry nie zostały zmienione."
+          }
+        }
+      }
+    },
+    "fixErrorDamagedBackup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The saved original library has changed. Boreal did not change the game files."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisana oryginalna biblioteka została zmieniona. Boreal nie zmienił plików gry."
+          }
+        }
+      }
+    },
+    "fixErrorForeignBackup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another amd_fidelityfx_loader_dx12_orig.dll that Boreal does not manage already exists. It was not changed."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Istnieje już inny plik amd_fidelityfx_loader_dx12_orig.dll, którym Boreal nie zarządza. Nie został zmieniony."
+          }
+        }
+      }
+    },
+    "fixErrorNoBackup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup of the original FidelityFX library is missing, so Boreal can’t restore it safely."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brakuje kopii oryginalnej biblioteki FidelityFX, więc Boreal nie może jej bezpiecznie przywrócić."
+          }
+        }
+      }
+    },
+    "fixErrorNoExecutable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The DirectX 12 version of The Witcher 3 was not found in bin/x64_dx12."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W folderze bin/x64_dx12 nie ma wersji DirectX 12 Wiedźmina 3."
+          }
+        }
+      }
+    },
+    "fixErrorNoLoader" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game’s FidelityFX library is missing. Verify or reinstall The Witcher 3 first."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brakuje biblioteki FidelityFX gry. Najpierw zweryfikuj pliki Wiedźmina 3 lub zainstaluj go ponownie."
+          }
+        }
+      }
+    },
+    "fixErrorNotInstalled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t find an installed fix to remove."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie znalazł zainstalowanej poprawki do usunięcia."
+          }
+        }
+      }
+    },
+    "fixErrorOtherBuild" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version of the game does not contain amd_fidelityfx_loader_dx12.dll."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta wersja gry nie zawiera pliku amd_fidelityfx_loader_dx12.dll."
+          }
+        }
+      }
+    },
+    "fixErrorProxyWithoutBackup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The fix is in place, but there is no usable backup of the original library."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poprawka jest zainstalowana, ale brakuje poprawnej kopii oryginalnej biblioteki."
+          }
+        }
+      }
+    },
+    "fixErrorRecord" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The repair record is unreadable or belongs to another game folder. No files were changed."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapis naprawy jest nieczytelny albo dotyczy innego folderu gry. Żadne pliki nie zostały zmienione."
+          }
+        }
+      }
+    },
+    "fixErrorRestoreIncomplete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The original library is restored, but Boreal couldn’t remove one of its older files. You can try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oryginalna biblioteka została przywrócona, ale Boreal nie usunął jednego ze swoich starszych plików. Możesz spróbować ponownie."
+          }
+        }
+      }
+    },
+    "fixErrorSymbolicLink" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A game library is a symbolic link. Boreal did not change it, because the file may be outside the game folder."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteka gry jest dowiązaniem symbolicznym. Boreal jej nie zmienił, bo plik może leżeć poza folderem gry."
+          }
+        }
+      }
+    },
+    "fixErrorUnreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t read the current game files or its repair record."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie odczytał bieżących plików gry lub zapisu naprawy."
+          }
+        }
+      }
+    },
+    "fixErrorUnsupported" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This fix needs the DirectX 12 files of The Witcher 3 managed by Boreal."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta poprawka wymaga plików DirectX 12 Wiedźmina 3 zarządzanych przez Boreal."
           }
         }
       }
@@ -1006,6 +2230,23 @@
         }
       }
     },
+    "fomodAnyMissing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of the alternative requirements of the installer is met."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie jest spełnione żadne z alternatywnych wymagań instalatora."
+          }
+        }
+      }
+    },
     "fomodAtLeastOne" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1040,6 +2281,227 @@
         }
       }
     },
+    "fomodCondition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The “%@” condition is not supported."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warunek „%@” nie jest obsługiwany."
+          }
+        }
+      }
+    },
+    "fomodEntryNoSource" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A file entry has no source path."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wpis pliku nie ma ścieżki źródłowej."
+          }
+        }
+      }
+    },
+    "fomodEntryUnsafe" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsafe source or destination path: %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niebezpieczna ścieżka źródłowa lub docelowa: %@."
+          }
+        }
+      }
+    },
+    "fomodFileMustBeActive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file %@ must be installed and enabled."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik %@ musi być zainstalowany i włączony."
+          }
+        }
+      }
+    },
+    "fomodFileMustBeInactive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file %@ must be installed but disabled."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik %@ musi być zainstalowany, ale wyłączony."
+          }
+        }
+      }
+    },
+    "fomodFileMustBeMissing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file %@ must not be installed."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik %@ nie może być zainstalowany."
+          }
+        }
+      }
+    },
+    "fomodFileNoPath" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A file condition has no file path."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warunek dotyczący pliku nie ma ścieżki."
+          }
+        }
+      }
+    },
+    "fomodFlagIncomplete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A flag condition is incomplete."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warunek dotyczący flagi jest niepełny."
+          }
+        }
+      }
+    },
+    "fomodFlagUnmet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The installer condition %1$@ = %2$@ is not met."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warunek instalatora %1$@ = %2$@ nie jest spełniony."
+          }
+        }
+      }
+    },
+    "fomodInvalidXML" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t read the installer file of this mod: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie odczytał pliku instalatora tego moda: %@"
+          }
+        }
+      }
+    },
+    "fomodMissingSource" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod’s installer needs a file that is not in the archive: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalator moda wymaga pliku, którego nie ma w archiwum: %@"
+          }
+        }
+      }
+    },
+    "fomodNeedsVersion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This installer requires Skyrim version %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten instalator wymaga Skyrima w wersji %@."
+          }
+        }
+      }
+    },
+    "fomodNoRoot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The main “config” element is missing."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brakuje głównego elementu „config”."
+          }
+        }
+      }
+    },
     "fomodRequired" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1053,6 +2515,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zaznacz wszystkie wymagane opcje w grupie „%@”."
+          }
+        }
+      }
+    },
+    "fomodScript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C# installer scripts are not supported. Look for a version of the mod with an XML installer."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrypty instalatora w C# nie są obsługiwane. Poszukaj wersji moda z instalatorem XML."
+          }
+        }
+      }
+    },
+    "fomodUnsafePath" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod’s installer contains an unsafe path: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalator moda zawiera niebezpieczną ścieżkę: %@"
+          }
+        }
+      }
+    },
+    "fomodUnsupported" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal can’t run this mod’s installer: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie może użyć instalatora tego moda: %@"
+          }
+        }
+      }
+    },
+    "fomodVersionMissing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A game version condition has no version."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warunek dotyczący wersji gry nie podaje wersji."
           }
         }
       }
@@ -1155,6 +2685,499 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Instalacja moda"
+          }
+        }
+      }
+    },
+    "issueCloseGTAStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking whether GTA IV is closed"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprawdzanie, czy GTA IV jest zamknięte"
+          }
+        }
+      }
+    },
+    "issueCreate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod profile couldn’t be created"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się utworzyć profilu modów"
+          }
+        }
+      }
+    },
+    "issueCreateStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving the new profile"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisywanie nowego profilu"
+          }
+        }
+      }
+    },
+    "issueDeploy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mods couldn’t be deployed"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wdrożyć modów"
+          }
+        }
+      }
+    },
+    "issueDeployGameStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for the game folder"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szukanie folderu gry"
+          }
+        }
+      }
+    },
+    "issueDeployProfileStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the active mod profile"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odczytywanie aktywnego profilu modów"
+          }
+        }
+      }
+    },
+    "issueDeployStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copying the profile’s mods into the game"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiowanie modów z profilu do gry"
+          }
+        }
+      }
+    },
+    "issueInspect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod archive couldn’t be read"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się odczytać archiwum moda"
+          }
+        }
+      }
+    },
+    "issueInspectStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking the archive"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprawdzanie archiwum"
+          }
+        }
+      }
+    },
+    "issueInstall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod couldn’t be installed"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zainstalować moda"
+          }
+        }
+      }
+    },
+    "issueInstallStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copying the mod’s files into the game"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiowanie plików moda do gry"
+          }
+        }
+      }
+    },
+    "issueLoad" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods couldn’t be loaded"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać modów"
+          }
+        }
+      }
+    },
+    "issueLoadStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the mod profile"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odczytywanie profilu modów"
+          }
+        }
+      }
+    },
+    "issueRemove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod couldn’t be removed"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się usunąć moda"
+          }
+        }
+      }
+    },
+    "issueRemoveStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removing the mod from Boreal’s library"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuwanie moda z biblioteki Boreal"
+          }
+        }
+      }
+    },
+    "issueRepair" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod components couldn’t be repaired"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się naprawić składników modów"
+          }
+        }
+      }
+    },
+    "issueRepairStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing the GTA San Andreas mod folders"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przygotowywanie folderów modów GTA San Andreas"
+          }
+        }
+      }
+    },
+    "issueSave" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod profile couldn’t be saved"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zapisać profilu modów"
+          }
+        }
+      }
+    },
+    "issueSaveStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving the changes to the mods"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisywanie zmian w modach"
+          }
+        }
+      }
+    },
+    "issueStageStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding the mod to Boreal’s library"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodawanie moda do biblioteki Boreal"
+          }
+        }
+      }
+    },
+    "issueSwitch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod profile couldn’t be loaded"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać profilu modów"
+          }
+        }
+      }
+    },
+    "issueSwitchStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switching to another profile"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przełączanie na inny profil"
+          }
+        }
+      }
+    },
+    "issueUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods are unavailable"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mody są niedostępne"
+          }
+        }
+      }
+    },
+    "issueUnavailableStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking the selected game"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprawdzanie wybranej gry"
+          }
+        }
+      }
+    },
+    "issueUpdate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod couldn’t be updated"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zaktualizować moda"
+          }
+        }
+      }
+    },
+    "issueXLiveInstall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "XLiveLess couldn’t be installed"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zainstalować XLiveLess"
+          }
+        }
+      }
+    },
+    "issueXLiveInstallStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading, checking and installing xlive.dll"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobieranie, sprawdzanie i instalowanie xlive.dll"
+          }
+        }
+      }
+    },
+    "issueXLiveRemove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "XLiveLess couldn’t be removed"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się usunąć XLiveLess"
+          }
+        }
+      }
+    },
+    "issueXLiveRemoveStage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restoring the original xlive.dll"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywracanie oryginalnego xlive.dll"
           }
         }
       }
@@ -1516,6 +3539,552 @@
         }
       }
     },
+    "noteAsiLoaderAsVersion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultimate ASI Loader x64 as version.dll"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultimate ASI Loader x64 jako version.dll"
+          }
+        }
+      }
+    },
+    "noteCleoReduxDelegate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLEO Redux + CLEO Library (delegate mode)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLEO Redux + CLEO Library (tryb delegowania)"
+          }
+        }
+      }
+    },
+    "noteDefinitiveCleo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLEO Redux JavaScript files will be installed into Gameface/Binaries/Win64/CLEO."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki JavaScript CLEO Redux trafią do folderu Gameface/Binaries/Win64/CLEO."
+          }
+        }
+      }
+    },
+    "noteDefinitiveMovies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The supported intro movies will be installed directly into Gameface/Content/Movies/1080 and backed up by Boreal."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obsługiwane filmy początkowe trafią bezpośrednio do folderu Gameface/Content/Movies/1080, a Boreal zachowa kopię oryginałów."
+          }
+        }
+      }
+    },
+    "noteDefinitivePaks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unreal Engine .pak files will be installed into Gameface/Content/Paks/~mods."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki .pak silnika Unreal Engine trafią do folderu Gameface/Content/Paks/~mods."
+          }
+        }
+      }
+    },
+    "noteDragonAgeAddIns" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal will register Manifest.xml in Settings/AddIns.xml during deployment."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podczas wdrażania Boreal zarejestruje Manifest.xml w pliku Settings/AddIns.xml."
+          }
+        }
+      }
+    },
+    "noteDragonAgeFlatOverride" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A flat override package was detected. Documentation files are ignored and the remaining files will be deployed to the DAO override directory."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum nie ma podziału na foldery. Pliki dokumentacji zostaną pominięte, a pozostałe trafią do folderu override gry."
+          }
+        }
+      }
+    },
+    "noteDragonAgeInstaller" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An executable or installer was found. This archive must be installed manually according to its author’s instructions."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum zawiera program lub instalator. Zainstaluj je ręcznie według instrukcji autora."
+          }
+        }
+      }
+    },
+    "noteDragonAgeIsolated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal keeps each override package isolated and restores overwritten files on profile changes."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal przechowuje każdy pakiet osobno i przy zmianie profilu przywraca nadpisane pliki."
+          }
+        }
+      }
+    },
+    "noteDragonAgeLoadPaths" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DAZIP and override files use separate Dragon Age load paths."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dragon Age wczytuje pliki DAZIP i pliki z folderu override osobno."
+          }
+        }
+      }
+    },
+    "noteDragonAgeManifest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dragon Age: Origins add-in manifest"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manifest dodatku Dragon Age: Początek"
+          }
+        }
+      }
+    },
+    "noteDragonAgeOnlyDocuments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive contains documentation but no recognizable Dragon Age resource files."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum zawiera dokumentację, ale nie ma w nim rozpoznawalnych plików Dragon Age."
+          }
+        }
+      }
+    },
+    "noteDragonAgeOverrideFolder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files will be deployed into Documents/BioWare/Dragon Age/packages/core/override."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki trafią do folderu Documents/BioWare/Dragon Age/packages/core/override."
+          }
+        }
+      }
+    },
+    "noteExternalFiles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detected in the installed game files. Boreal does not own or deploy these files."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykryto w plikach zainstalowanej gry. Boreal nie zarządza tymi plikami ani ich nie wdraża."
+          }
+        }
+      }
+    },
+    "noteGtaRootFiles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files will be deployed next to gta_sa.exe and protected with a Boreal backup."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki trafią obok gta_sa.exe, a Boreal zachowa kopię zastępowanych plików."
+          }
+        }
+      }
+    },
+    "noteManualInstaller" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual installer detected. Automatic installation is unavailable for this archive."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykryto instalator ręczny. Boreal nie zainstaluje tego archiwum automatycznie."
+          }
+        }
+      }
+    },
+    "noteUnrelatedFiles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld unrelated file will not be installed."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld unrelated files will not be installed."
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld niezwiązany plik nie zostanie zainstalowany."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld niezwiązane pliki nie zostaną zainstalowane."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld niezwiązanych plików nie zostanie zainstalowanych."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld niezwiązanego pliku nie zostanie zainstalowane."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "noteWitcher2Adventures" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REDkit adventures are selected in the game's New Game → User Content menu after deployment."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po wdrożeniu przygodę REDkit wybierzesz w grze w menu New Game → User Content."
+          }
+        }
+      }
+    },
+    "noteWitcher2CookedPC" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files will be deployed into CookedPC and original files will be backed up before replacement."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki trafią do folderu CookedPC. Przed zastąpieniem oryginałów Boreal zachowa ich kopię."
+          }
+        }
+      }
+    },
+    "noteWitcher2Dzip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The DZIP will be copied unchanged into CookedPC; Boreal does not unpack or merge native Witcher 2 archives."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik DZIP zostanie skopiowany bez zmian do folderu CookedPC. Boreal nie rozpakowuje ani nie łączy archiwów Wiedźmina 2."
+          }
+        }
+      }
+    },
+    "noteWitcher2EnhancedEdition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Witcher 2 Enhanced Edition with User Content support"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedźmin 2: Edycja Rozszerzona z obsługą User Content"
+          }
+        }
+      }
+    },
+    "noteWitcher2NoWrapper" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive has no CookedPC wrapper; its files will be overlaid relative to CookedPC."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum nie ma folderu CookedPC. Jego pliki trafią do tego folderu w grze."
+          }
+        }
+      }
+    },
+    "noteWitcher2UserContent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Witcher 2 User Content"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "User Content w Wiedźminie 2"
+          }
+        }
+      }
+    },
+    "noteWitcher2UserContentPackage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files will be kept as a separate UserContent package and mounted in Config/UserContent.ini."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki pozostaną osobnym pakietem UserContent, dodanym w pliku Config/UserContent.ini."
+          }
+        }
+      }
+    },
+    "noteWitcher2Wrapper" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive has a single wrapper folder; its contents will be overlaid relative to CookedPC."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum ma jeden folder nadrzędny. Jego zawartość trafi do folderu CookedPC."
+          }
+        }
+      }
+    },
+    "noteWitcher3Backup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal will stage this archive first and keep a backup of every game file it replaces."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal najpierw przygotuje pliki z archiwum i zachowa kopię każdego zastępowanego pliku gry."
+          }
+        }
+      }
+    },
+    "noteWitcher3GameFiles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This archive includes game-root or user-data files. Review the mod author’s installation instructions before deploying it."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum zawiera pliki głównego folderu gry lub dane użytkownika. Przed wdrożeniem przeczytaj instrukcję autora moda."
+          }
+        }
+      }
+    },
+    "noteWitcher3ScriptMerger" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Script Merger, if scripts or bundles conflict"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Script Merger, jeśli skrypty lub pakiety są w konflikcie"
+          }
+        }
+      }
+    },
+    "noteWitcher3Scripts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicting Witcher 3 scripts need a Script Merger review; Boreal reports conflicts but does not merge script code."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrypty Wiedźmina 3 w konflikcie trzeba sprawdzić w Script Merger. Boreal pokazuje konflikty, ale nie łączy skryptów."
+          }
+        }
+      }
+    },
+    "noteWitcher3UserData" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "User-data files will be deployed inside the linked Wine prefix’s Documents/The Witcher 3 folder."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dane użytkownika trafią do folderu Documents/The Witcher 3 w środowisku Wine tej gry."
+          }
+        }
+      }
+    },
     "openFiles" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1856,6 +4425,23 @@
         }
       }
     },
+    "placeDragonAgeDocuments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dragon Age documents folder"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder dokumentów Dragon Age"
+          }
+        }
+      }
+    },
     "placeGameFolder" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1869,6 +4455,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Folder gry"
+          }
+        }
+      }
+    },
+    "placeInvalid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid file path"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieprawidłowa ścieżka pliku"
           }
         }
       }
@@ -1924,6 +4527,23 @@
         }
       }
     },
+    "placeSkse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game folder and Data/Scripts"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder gry i Data/Scripts"
+          }
+        }
+      }
+    },
     "placeSkyrimBoth" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1954,6 +4574,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Folder Data gry Skyrim"
+          }
+        }
+      }
+    },
+    "placeWitcher3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game folder and Documents/The Witcher 3"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder gry i Documents/The Witcher 3"
           }
         }
       }
@@ -2816,6 +5453,125 @@
         }
       }
     },
+    "skseAmbiguous" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive contains more than one SKSE library for Skyrim %@, so Boreal can’t choose one safely."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum zawiera więcej niż jedną bibliotekę SKSE dla Skyrima %@, więc Boreal nie może bezpiecznie wybrać właściwej."
+          }
+        }
+      }
+    },
+    "skseChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The SKSE archive no longer matches the installed Skyrim version or lacks required files."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum SKSE nie pasuje już do zainstalowanej wersji Skyrima albo brakuje w nim wymaganych plików."
+          }
+        }
+      }
+    },
+    "skseNoLibrary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive lacks the SKSE library for a specific Skyrim version."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W archiwum brakuje biblioteki SKSE dla konkretnej wersji Skyrima."
+          }
+        }
+      }
+    },
+    "skseNoScripts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive lacks SKSE’s Papyrus scripts in Data/Scripts."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W archiwum brakuje skryptów Papyrus SKSE w folderze Data/Scripts."
+          }
+        }
+      }
+    },
+    "skseUnknownVersion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t read the installed Skyrim version, so it can’t check this SKSE package."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie odczytał wersji zainstalowanego Skyrima, więc nie może sprawdzić tego pakietu SKSE."
+          }
+        }
+      }
+    },
+    "skseWrongVersion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This SKSE archive is for Skyrim %1$@, but the installed game is %2$@. Download the matching SKSE version."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To archiwum SKSE jest dla Skyrima %1$@, a zainstalowana gra ma wersję %2$@. Pobierz pasującą wersję SKSE."
+          }
+        }
+      }
+    },
+    "skyrimOutsideData" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files outside Skyrim’s Data folder would be skipped: %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki spoza folderu Data Skyrima zostałyby pominięte: %@."
+          }
+        }
+      }
+    },
     "sort" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3407,6 +6163,159 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sprawdzanie instalacji GTA IV…"
+          }
+        }
+      }
+    },
+    "xliveErrorActive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close GTA IV before you install or remove XLiveLess."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamknij GTA IV, zanim zainstalujesz lub usuniesz XLiveLess."
+          }
+        }
+      }
+    },
+    "xliveErrorBackup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup of the original xlive.dll is missing or changed, so Boreal can’t continue safely."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopia oryginalnego xlive.dll zaginęła lub została zmieniona, więc Boreal nie może bezpiecznie kontynuować."
+          }
+        }
+      }
+    },
+    "xliveErrorChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another program changed xlive.dll after the installation. Boreal did not change it."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po instalacji inny program zmienił xlive.dll. Boreal go nie zmienił."
+          }
+        }
+      }
+    },
+    "xliveErrorDownload" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The downloaded XLiveLess archive failed the safety check."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobrane archiwum XLiveLess nie przeszło kontroli bezpieczeństwa."
+          }
+        }
+      }
+    },
+    "xliveErrorFolder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal couldn’t find the GTA IV folder."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boreal nie znalazł folderu GTA IV."
+          }
+        }
+      }
+    },
+    "xliveErrorInvalid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The downloaded xlive.dll is not a valid Windows library."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobrany plik xlive.dll nie jest prawidłową biblioteką systemu Windows."
+          }
+        }
+      }
+    },
+    "xliveErrorMissing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The installed xlive.dll is missing."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brakuje zainstalowanego pliku xlive.dll."
+          }
+        }
+      }
+    },
+    "xliveErrorPayload" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive does not contain exactly one xlive.dll file."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiwum nie zawiera dokładnie jednego pliku xlive.dll."
+          }
+        }
+      }
+    },
+    "xliveErrorTarget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The existing xlive.dll is not a regular file. Boreal did not change it."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Istniejący xlive.dll nie jest zwykłym plikiem. Boreal go nie zmienił."
           }
         }
       }

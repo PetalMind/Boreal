@@ -79,14 +79,14 @@ struct ModInstallPreviewSheet: View {
         if !preview.requirements.isEmpty {
             ModNotice(
                 .Mods.requirements,
-                message: Text(verbatim: preview.requirements.joined(separator: "\n")),
+                message: Text(verbatim: preview.requirements.map(ModNote.localized).joined(separator: "\n")),
                 symbol: "link"
             )
         }
         if !preview.warnings.isEmpty {
             ModNotice(
                 .Mods.warnings,
-                message: Text(verbatim: preview.warnings.joined(separator: "\n")),
+                message: Text(verbatim: preview.warnings.map(ModNote.localized).joined(separator: "\n")),
                 symbol: "exclamationmark.triangle.fill"
             )
         }
@@ -120,7 +120,7 @@ struct ModInstallPreviewSheet: View {
             ModFact(.Mods.archive, value: archiveFormat)
             ModFact(
                 .Mods.detectedRoot,
-                value: preview.contentType == .skyrimScriptExtender ? preview.detectedRoot : "/\(preview.detectedRoot)"
+                value: [.skyrimScriptExtender, .witcher3GameFiles].contains(preview.contentType) ? preview.detectedRoot : "/\(preview.detectedRoot)"
             )
         }
     }

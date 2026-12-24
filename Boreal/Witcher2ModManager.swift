@@ -562,7 +562,7 @@ nonisolated struct WitcherModManager: GameModManaging, Sendable {
                 }
                 let values = try destination.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
                 guard values.isSymbolicLink != true, values.isRegularFile == true else {
-                    throw ModManagerError.deploymentFailed("The \(adapter.displayName) destination is not a regular file: \(path)")
+                    throw ModManagerError.deploymentFailed(String(localized: .Mods.errorNotRegularFile(path)))
                 }
                 let backup = transactionURL.appending(path: "originals/\(UUID().uuidString)")
                 try fileManager.createDirectory(at: backup.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -807,7 +807,7 @@ private extension WitcherModManager {
             } else if lower == "documents" {
                 guard routed.count >= 3,
                       routed[1].caseInsensitiveCompare("The Witcher 3") == .orderedSame else {
-                    throw ModManagerError.witcher3ArchiveInvalid("Documents payloads must be inside a The Witcher 3 folder.")
+                    throw ModManagerError.witcher3ArchiveInvalid(String(localized: .Mods.errorWitcher3Documents))
                 }
                 routed = ["UserData"] + Array(routed.dropFirst(2))
             } else if first.caseInsensitiveCompare("The Witcher 3") == .orderedSame {
@@ -832,19 +832,19 @@ private extension WitcherModManager {
             if let first = targetComponents.first, first.caseInsensitiveCompare("Mods") == .orderedSame {
                 guard targetComponents.count >= 3, targetComponents[1].lowercased().hasPrefix("mod") else {
                     throw ModManagerError.witcher3ArchiveInvalid(
-                        "Files under Mods must be inside a folder whose name starts with ‘mod’ (for example, Mods/modMyMod)."
+                        String(localized: .Mods.errorWitcher3Mods)
                     )
                 }
             }
             if let first = targetComponents.first, first.caseInsensitiveCompare("DLC") == .orderedSame {
                 guard targetComponents.count >= 3, targetComponents[1].lowercased().hasPrefix("dlc") else {
                     throw ModManagerError.witcher3ArchiveInvalid(
-                        "Files under DLC must be inside a folder whose name starts with ‘dlc’ (for example, DLC/dlcMyMod)."
+                        String(localized: .Mods.errorWitcher3DLC)
                     )
                 }
             }
             if target.caseInsensitiveCompare("UserData/mods.settings") == .orderedSame {
-                throw ModManagerError.witcher3ArchiveInvalid("Boreal owns mods.settings while a Witcher 3 profile is deployed. Import other Documents/The Witcher 3 files separately.")
+                throw ModManagerError.witcher3ArchiveInvalid(String(localized: .Mods.errorWitcher3Settings))
             }
             guard !target.isEmpty, isValidRelativePath(target) else {
                 throw ModManagerError.invalidRelativePath(target)
@@ -894,7 +894,7 @@ private extension WitcherModManager {
             contentType: .witcher2CookedPC,
             deployStrategy: .witcher2CookedPC,
             requirements: [],
-            warnings: ["The DZIP will be copied unchanged into CookedPC; Boreal does not unpack or merge native Witcher 2 archives."]
+            warnings: [ModNote.witcher2Dzip.rawValue]
         )
     }
 
@@ -909,7 +909,7 @@ private extension WitcherModManager {
         let cooked = findDirectory(named: "CookedPC", under: extracted)
         let userContent = findDirectory(named: "UserContent", under: extracted)
         if cooked != nil, userContent != nil {
-            throw ModManagerError.witcher2ArchiveInvalid("The archive contains both CookedPC and UserContent payloads. Import them as separate archives so Boreal can deploy each root safely.")
+            throw ModManagerError.witcher2ArchiveInvalid(String(localized: .Mods.errorWitcher2Both))
         }
         if let cooked {
             let selected = files.filter { isDescendant($0, of: cooked) }
@@ -921,7 +921,7 @@ private extension WitcherModManager {
                 contentType: .witcher2CookedPC,
                 deployStrategy: .witcher2CookedPC,
                 requirements: [],
-                warnings: ["Files will be deployed into CookedPC and original files will be backed up before replacement."]
+                warnings: [ModNote.witcher2CookedPC.rawValue]
             )
         }
         if let userContent {
@@ -951,7 +951,7 @@ private extension WitcherModManager {
                     contentType: .witcher2CookedPC,
                     deployStrategy: .witcher2CookedPC,
                     requirements: [],
-                    warnings: ["The archive has a single wrapper folder; its contents will be overlaid relative to CookedPC."]
+                    warnings: [ModNote.witcher2Wrapper.rawValue]
                 )
             }
         }
@@ -962,7 +962,7 @@ private extension WitcherModManager {
             contentType: .witcher2CookedPC,
             deployStrategy: .witcher2CookedPC,
             requirements: [],
-            warnings: ["The archive has no CookedPC wrapper; its files will be overlaid relative to CookedPC."]
+            warnings: [ModNote.witcher2NoWrapper.rawValue]
         )
     }
 
@@ -1002,16 +1002,16 @@ private extension WitcherModManager {
             : allDLCFolders ? .witcher3DLC : .witcher3GameFiles
         let detectedRoot: String = allModFolders
             ? "Game/Mods"
-            : allDLCFolders ? "Game/DLC" : "Game folder and Documents/The Witcher 3"
+            : allDLCFolders ? "Game/DLC" : String(localized: .Mods.placeWitcher3)
         var warnings = [
-            "Boreal will stage this archive first and keep a backup of every game file it replaces.",
-            "Conflicting Witcher 3 scripts need a Script Merger review; Boreal reports conflicts but does not merge script code."
+            ModNote.witcher3Backup.rawValue,
+            ModNote.witcher3Scripts.rawValue
         ]
         if !allModFolders && !allDLCFolders {
-            warnings.append("This archive includes game-root or user-data files. Review the mod author’s installation instructions before deploying it.")
+            warnings.append(ModNote.witcher3GameFiles.rawValue)
         }
         if targetPaths.contains(where: { $0.lowercased().hasPrefix("userdata/") }) {
-            warnings.append("User-data files will be deployed inside the linked Wine prefix’s Documents/The Witcher 3 folder.")
+            warnings.append(ModNote.witcher3UserData.rawValue)
         }
         return PackageAnalysis(
             root: root,
@@ -1060,10 +1060,10 @@ private extension WitcherModManager {
             detectedRoot: detectedRoot,
             contentType: .witcher2UserContent,
             deployStrategy: .witcher2UserContent,
-            requirements: ["The Witcher 2 Enhanced Edition with User Content support"],
+            requirements: [ModNote.witcher2EnhancedEdition.rawValue],
             warnings: [
-                "Files will be kept as a separate UserContent package and mounted in Config/UserContent.ini.",
-                "REDkit adventures are selected in the game's New Game → User Content menu after deployment."
+                ModNote.witcher2UserContentPackage.rawValue,
+                ModNote.witcher2Adventures.rawValue
             ]
         )
     }
@@ -1167,7 +1167,7 @@ private extension WitcherModManager {
                     files: files,
                     relativeTo: child,
                     contentType: .witcher2UserContent,
-                    requirements: ["The Witcher 2 User Content"]
+                    requirements: [ModNote.witcher2UserContent.rawValue]
                 ) {
                     result.append(mod)
                 }
@@ -1210,7 +1210,7 @@ private extension WitcherModManager {
                 files: externalFiles,
                 relativeTo: gameRoot,
                 contentType: .witcher3Mod,
-                requirements: ["The Witcher 3 script or bundle conflicts may need Script Merger."]
+                requirements: [ModNote.witcher3ScriptMerger.rawValue]
             )
         }
     }
@@ -1463,7 +1463,7 @@ private extension WitcherModManager {
             if FileManager.default.fileExists(atPath: destination.path) {
                 let values = try destination.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
                 guard values.isSymbolicLink != true, values.isRegularFile == true else {
-                    throw ModManagerError.deploymentFailed("The managed \(adapter.displayName) destination is unsafe: \(path)")
+                    throw ModManagerError.deploymentFailed(String(localized: .Mods.errorUnsafeDestination(path)))
                 }
             }
         }

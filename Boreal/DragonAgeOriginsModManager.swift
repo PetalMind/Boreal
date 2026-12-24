@@ -395,7 +395,7 @@ nonisolated struct DragonAgeOriginsModManager: GameModManaging, Sendable {
     ) throws -> ModGameState {
         guard preview.adapter == adapter else { throw ModManagerError.unsupportedGame(preview.adapter.displayName) }
         guard preview.canInstallAutomatically else {
-            throw ModManagerError.deploymentFailed("This archive does not expose a native DAZIP or override layout and must be installed manually.")
+            throw ModManagerError.deploymentFailed(String(localized: .Mods.errorDragonAgeLayout))
         }
 
         let fileManager = FileManager.default
@@ -403,7 +403,7 @@ nonisolated struct DragonAgeOriginsModManager: GameModManaging, Sendable {
         defer { try? fileManager.removeItem(at: extracted) }
         let analysis = try analyze(extracted: extracted, archiveName: preview.archiveName)
         guard analysis.canInstallAutomatically else {
-            throw ModManagerError.deploymentFailed("This archive does not expose a native DAZIP or override layout and must be installed manually.")
+            throw ModManagerError.deploymentFailed(String(localized: .Mods.errorDragonAgeLayout))
         }
 
         let current = try load(gameID: preview.gameID, gameRoot: gameRoot, pluginsFile: pluginsFile, profileID: profileID)
@@ -559,7 +559,7 @@ nonisolated struct DragonAgeOriginsModManager: GameModManaging, Sendable {
                 }
                 let values = try destination.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
                 guard values.isSymbolicLink != true, values.isRegularFile == true else {
-                    throw ModManagerError.deploymentFailed("The Dragon Age destination is not a regular file: \(path)")
+                    throw ModManagerError.deploymentFailed(String(localized: .Mods.errorNotRegularFile(path)))
                 }
                 let backup = append(path, to: transactionURL)
                 try fileManager.createDirectory(at: backup.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -788,7 +788,7 @@ nonisolated struct DragonAgeOriginsModManager: GameModManaging, Sendable {
                 }
             }
         } else if !state.deployment.files.isEmpty {
-            externalChanges.append("Dragon Age Documents")
+            externalChanges.append(String(localized: .Mods.placeDragonAgeDocuments))
         }
 
         var addInsSynchronized = true
@@ -870,7 +870,7 @@ private extension DragonAgeOriginsModManager {
                 let relative = try Self.relativePath(of: source, from: contents)
                 let logical = "Contents/\(relative)"
                 if logical.caseInsensitiveCompare("Contents/Settings/AddIns.xml") == .orderedSame {
-                    throw ModManagerError.dragonAgeArchiveInvalid("Contents/Settings/AddIns.xml is managed by Boreal and cannot be supplied by a DAZIP.")
+                    throw ModManagerError.dragonAgeArchiveInvalid(String(localized: .Mods.errorDragonAgeAddIns))
                 }
                 return logical
             case .override(let root):
@@ -922,7 +922,7 @@ private extension DragonAgeOriginsModManager {
                 return relative.caseInsensitiveCompare("Settings/AddIns.xml") != .orderedSame
             }
             guard !files.isEmpty else {
-                throw ModManagerError.dragonAgeArchiveInvalid("The DAZIP Contents directory is empty.")
+                throw ModManagerError.dragonAgeArchiveInvalid(String(localized: .Mods.errorDazipEmpty))
             }
             return PackageAnalysis(
                 kind: .dazip(manifest: manifest, contents: contents),
@@ -930,10 +930,10 @@ private extension DragonAgeOriginsModManager {
                 detectedRoot: "Contents/",
                 contentType: .dragonAgeDazip,
                 deployStrategy: .dragonAgeDazip,
-                requirements: ["Dragon Age: Origins add-in manifest"],
+                requirements: [ModNote.dragonAgeManifest.rawValue],
                 warnings: [
-                    "Boreal will register Manifest.xml in Settings/AddIns.xml during deployment.",
-                    "DAZIP and override files use separate Dragon Age load paths."
+                    ModNote.dragonAgeAddIns.rawValue,
+                    ModNote.dragonAgeLoadPaths.rawValue
                 ],
                 canInstallAutomatically: true
             )
@@ -957,7 +957,7 @@ private extension DragonAgeOriginsModManager {
                     deployStrategy: .manual,
                     requirements: [],
                     warnings: [
-                        "An executable or installer was found. This archive must be installed manually according to its author’s instructions."
+                        ModNote.dragonAgeInstaller.rawValue
                     ],
                     canInstallAutomatically: false
                 )
@@ -972,7 +972,7 @@ private extension DragonAgeOriginsModManager {
                     deployStrategy: .manual,
                     requirements: [],
                     warnings: [
-                        "The archive contains documentation but no recognizable Dragon Age resource files."
+                        ModNote.dragonAgeOnlyDocuments.rawValue
                     ],
                     canInstallAutomatically: false
                 )
@@ -985,7 +985,7 @@ private extension DragonAgeOriginsModManager {
                 deployStrategy: .dragonAgeOverride,
                 requirements: [],
                 warnings: [
-                    "A flat override package was detected. Documentation files are ignored and the remaining files will be deployed to the DAO override directory."
+                    ModNote.dragonAgeFlatOverride.rawValue
                 ],
                 canInstallAutomatically: true
             )
@@ -998,8 +998,8 @@ private extension DragonAgeOriginsModManager {
             deployStrategy: .dragonAgeOverride,
             requirements: [],
             warnings: [
-                "Files will be deployed into Documents/BioWare/Dragon Age/packages/core/override.",
-                "Boreal keeps each override package isolated and restores overwritten files on profile changes."
+                ModNote.dragonAgeOverrideFolder.rawValue,
+                ModNote.dragonAgeIsolated.rawValue
             ],
             canInstallAutomatically: true
         )
@@ -1009,7 +1009,7 @@ private extension DragonAgeOriginsModManager {
         var result: [String: ResolvedFile] = [:]
         for mod in mods.sorted(by: { $0.priority < $1.priority }) where mod.enabled && !mod.isExternallyDetected {
             guard mod.deployStrategy == .dragonAgeOverride || mod.deployStrategy == .dragonAgeDazip else {
-                throw ModManagerError.deploymentFailed("The Dragon Age profile contains a mod with an unsupported deployment strategy.")
+                throw ModManagerError.deploymentFailed(String(localized: .Mods.errorDragonAgeStrategy))
             }
             for file in mod.files {
                 guard isSafeRelativePath(file.relativePath) else { throw ModManagerError.invalidRelativePath(file.relativePath) }
@@ -1024,9 +1024,9 @@ private extension DragonAgeOriginsModManager {
                     }
                     target = String(file.relativePath.dropFirst(prefix.count))
                 case .witcher2CookedPC, .witcher2UserContent, .witcher3GameRoot:
-                    throw ModManagerError.deploymentFailed("The Dragon Age profile contains a non-Dragon Age mod.")
+                    throw ModManagerError.deploymentFailed(String(localized: .Mods.errorDragonAgeForeignMod))
                 default:
-                    throw ModManagerError.deploymentFailed("The Dragon Age profile contains a non-Dragon Age mod.")
+                    throw ModManagerError.deploymentFailed(String(localized: .Mods.errorDragonAgeForeignMod))
                 }
                 guard isSafeRelativePath(target) else { throw ModManagerError.invalidRelativePath(target) }
                 result[target.lowercased()] = ResolvedFile(
@@ -1049,7 +1049,7 @@ private extension DragonAgeOriginsModManager {
             guard !items.isEmpty else { throw ModManagerError.dragonAgeManifestUnavailable }
             for item in items {
                 guard seen.insert(item.uid.lowercased()).inserted else {
-                    throw ModManagerError.dragonAgeArchiveInvalid("Two enabled DAZIP packages declare the same add-in UID: \(item.uid).")
+                    throw ModManagerError.dragonAgeArchiveInvalid(String(localized: .Mods.errorDragonAgeUID(item.uid)))
                 }
                 result.append(item)
             }
@@ -1148,7 +1148,7 @@ private extension DragonAgeOriginsModManager {
             if FileManager.default.fileExists(atPath: destination.path) {
                 let values = try destination.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
                 guard values.isSymbolicLink != true, values.isRegularFile == true else {
-                    throw ModManagerError.deploymentFailed("The managed Dragon Age destination is unsafe: \(path)")
+                    throw ModManagerError.deploymentFailed(String(localized: .Mods.errorUnsafeDestination(path)))
                 }
             }
         }

@@ -246,7 +246,7 @@ struct ModLibraryView: View {
                     if mod.isExternallyDetected {
                         Text(.Mods.sourceExternal).foregroundStyle(.orange)
                     } else if !mod.requirements.isEmpty {
-                        Text(.Mods.requires(mod.requirements.joined(separator: ", "))).foregroundStyle(.orange)
+                        Text(.Mods.requires(mod.requirements.map(ModNote.localized).joined(separator: ", "))).foregroundStyle(.orange)
                     } else {
                         Text(mod.contentType.localizedTitle).foregroundStyle(.secondary)
                     }

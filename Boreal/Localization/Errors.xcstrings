@@ -54,6 +54,24 @@
         }
       },
       "extractionState": "manual"
+    },
+    "tryAgainRecovery": {
+      "comment": "Advice in every error dialog.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again. If the problem continues, open Details for technical information."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spróbuj ponownie. Jeśli problem nie zniknie, otwórz Szczegóły."
+          }
+        }
+      },
+      "extractionState": "manual"
     }
   },
   "version": "1.0"

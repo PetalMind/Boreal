@@ -37,7 +37,7 @@ nonisolated enum ExternalModDiscovery {
             contentType: contentType,
             deployStrategy: deployStrategy,
             requirements: requirements,
-            warnings: ["Detected in the installed game files. Boreal does not own or deploy these files."],
+            warnings: [ModNote.externalFiles.rawValue],
             installationSource: .external,
             detectionKey: key
         )

@@ -63,27 +63,27 @@ nonisolated enum Witcher3GraphicsFixManager {
         var errorDescription: String? {
             switch self {
             case .unsupportedInstallation:
-                "This repair requires the Witcher 3 DirectX 12 game files managed by Boreal."
+                String(localized: .Mods.fixErrorUnsupported)
             case .missingDirectX12Executable:
-                "The Witcher 3 DirectX 12 executable was not found in bin/x64_dx12."
+                String(localized: .Mods.fixErrorNoExecutable)
             case .missingOriginalLoader:
-                "The game's FidelityFX loader is missing. Reinstall or verify the Witcher 3 game files first."
+                String(localized: .Mods.fixErrorNoLoader)
             case .invalidBundledProxy:
-                "The bundled D3DMetal repair failed its integrity check. No game files were changed."
+                String(localized: .Mods.fixErrorBundled)
             case .missingOriginalBackup:
-                "The original FidelityFX loader backup is missing, so Boreal cannot safely restore it."
+                String(localized: .Mods.fixErrorNoBackup)
             case .unknownOriginalBackup:
-                "A different amd_fidelityfx_loader_dx12_orig.dll already exists and is not managed by Boreal. It was left untouched."
+                String(localized: .Mods.fixErrorForeignBackup)
             case .damagedOriginalBackup:
-                "The saved original loader has changed. Boreal left the game files untouched."
+                String(localized: .Mods.fixErrorDamagedBackup)
             case .malformedReceipt:
-                "Boreal's repair record is unreadable or belongs to a different game folder. No files were changed."
+                String(localized: .Mods.fixErrorRecord)
             case .fixNotInstalled:
-                "Boreal could not find an installed repair to restore."
+                String(localized: .Mods.fixErrorNotInstalled)
             case .symbolicLinkConflict:
-                "A game DLL path is a symbolic link. Boreal left it untouched to avoid changing a file outside the game folder."
+                String(localized: .Mods.fixErrorSymbolicLink)
             case .restoreIncomplete:
-                "The original DLL is restored, but Boreal could not remove an older alias it created. The repair record was kept so cleanup can be retried."
+                String(localized: .Mods.fixErrorRestoreIncomplete)
             }
         }
     }
@@ -99,33 +99,33 @@ nonisolated enum Witcher3GraphicsFixManager {
 
     static func status(in gameRoot: URL, fileManager: FileManager = .default) -> Status {
         guard supports(gameRoot: gameRoot, fileManager: fileManager) else {
-            return .recoveryRequired("Boreal needs the Witcher 3 DirectX 12 executable in bin/x64_dx12.")
+            return .recoveryRequired(String(localized: .Mods.fixErrorNoExecutable))
         }
         let layout = Layout(gameRoot: gameRoot)
         guard !isSymbolicLink(at: layout.targetDLL.path, fileManager: fileManager),
               !isSymbolicLink(at: layout.originalDLL.path, fileManager: fileManager) else {
-            return .recoveryRequired(Failure.symbolicLinkConflict.errorDescription ?? "A game DLL path is a symbolic link.")
+            return .recoveryRequired(String(localized: .Mods.fixErrorSymbolicLink))
         }
         guard fileManager.isReadableFile(atPath: layout.targetDLL.path) else {
-            return .recoveryRequired("This game build does not contain amd_fidelityfx_loader_dx12.dll.")
+            return .recoveryRequired(String(localized: .Mods.fixErrorOtherBuild))
         }
         guard let currentHash = sha256(of: layout.targetDLL) else {
-            return .recoveryRequired("Boreal could not read the current game files or its repair record.")
+            return .recoveryRequired(String(localized: .Mods.fixErrorUnreadable))
         }
         let receipt: Receipt?
         do {
             receipt = try readReceipt(in: layout, fileManager: fileManager)
         } catch {
-            return .recoveryRequired("Boreal could not read the current game files or its repair record.")
+            return .recoveryRequired(String(localized: .Mods.fixErrorUnreadable))
         }
         if currentHash == proxySHA256 {
             guard fileManager.isReadableFile(atPath: layout.originalDLL.path),
                   let originalHash = sha256(of: layout.originalDLL),
                   originalHash != proxySHA256 else {
-                return .recoveryRequired("The repair proxy is present, but a usable original DLL backup is missing.")
+                return .recoveryRequired(String(localized: .Mods.fixErrorProxyWithoutBackup))
             }
             if let receipt, receipt.originalDLLSHA256 != originalHash {
-                return .recoveryRequired("The original DLL backup changed after the repair was installed.")
+                return .recoveryRequired(String(localized: .Mods.fixErrorBackupChanged))
             }
             return .installed
         }
@@ -133,13 +133,13 @@ nonisolated enum Witcher3GraphicsFixManager {
             if fileManager.fileExists(atPath: layout.originalDLL.path) {
                 guard let originalHash = sha256(of: layout.originalDLL),
                       originalHash == receipt.originalDLLSHA256 else {
-                    return .recoveryRequired("The saved original DLL changed after the repair was installed.")
+                    return .recoveryRequired(String(localized: .Mods.fixErrorBackupChanged))
                 }
             }
             return .gameUpdated
         }
         if fileManager.fileExists(atPath: layout.originalDLL.path) {
-            return .recoveryRequired("An original DLL backup already exists without a Boreal repair record. Boreal will not overwrite it.")
+            return .recoveryRequired(String(localized: .Mods.fixErrorBackupWithoutRecord))
         }
         return .available
     }

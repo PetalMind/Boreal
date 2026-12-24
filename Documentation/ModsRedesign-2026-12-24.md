@@ -23,12 +23,14 @@ Zakładka korzysta ze wspólnych komponentów (`BorealStat`, `borealSurface`, `B
 ## Weryfikacja
 
 - Zmiany przygotowano na Linuksie, bez Xcode. **Aplikacja nie została zbudowana ani uruchomiona**, a układ nie został obejrzany na ekranie.
-- Typy we wszystkich plikach zakładki sprawdzono kompilatorem Swift 6.3 względem prawdziwych modeli, sygnatur `BorealStore` i atrap SwiftUI. Celowy błąd był wykrywany w każdym pliku zakładki. `BorealStore+Mods.swift`, `FomodInstaller.swift` i `StoreGameDetailView.swift` sprawdzono tylko składniowo.
-- `ModLibraryTests` (6 testów filtrów, kolejności i stanu wdrożenia) przechodzą na Linuksie.
+- Typy we wszystkich plikach zakładki sprawdzono kompilatorem Swift 6.3 względem prawdziwych modeli, sygnatur `BorealStore` i atrap SwiftUI. Celowy błąd był wykrywany w każdym pliku zakładki. Tak samo sprawdzono menedżery modów, z atrapami bibliotek macOS. `BorealStore+Mods.swift`, `BorealStore+StoreTransfers.swift` i `StoreGameDetailView.swift` sprawdzono tylko składniowo.
+- `ModLibraryTests` (6 testów filtrów, kolejności i stanu wdrożenia) i `ModNoteTests` (3 testy tłumaczenia zapisanych tekstów) przechodzą na Linuksie.
 
-## Pozostało
+## Komunikaty
 
-- Ostrzeżenia o konkretnym archiwum i komunikaty błędów pochodzą z menedżerów modów i nadal są po angielsku.
+- Błędy menedżerów modów, instalatora FOMOD, XLiveLess i poprawki Wiedźmina 3 oraz okna błędów modów są w `Mods.xcstrings` po angielsku i polsku.
+- Ostrzeżenia i wymagania są zapisywane w profilu, więc profil nadal przechowuje tekst angielski. `ModNote` tłumaczy go przy wyświetlaniu, także dla modów zainstalowanych wcześniej. Nowe ostrzeżenie zapisywane w profilu trzeba dodać do `ModNote`.
+- Po angielsku pozostają komunikaty samych narzędzi (na przykład 7-Zip) oraz nazwy nadawane wykrytym plikom, takie jak „External Skyrim files”.
 
 ## Do sprawdzenia na Macu
 
@@ -37,3 +39,4 @@ Zakładka korzysta ze wspólnych komponentów (`BorealStat`, `borealSurface`, `B
 - Menu wiersza i zaznaczanie kilku modów.
 - Zakładka przy szerokości około 600, 900 i 1400 pt.
 - Instalacja moda z opcjami wyboru (FOMOD).
+- Okno błędu, na przykład po wybraniu uszkodzonego archiwum ZIP.

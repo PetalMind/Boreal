@@ -24,10 +24,10 @@ struct ModInspector: View {
             }
             facts
             if !mod.requirements.isEmpty {
-                list(.Mods.requirements, values: mod.requirements, symbol: "link")
+                list(.Mods.requirements, values: mod.requirements.map(ModNote.localized), symbol: "link")
             }
             if !mod.warnings.isEmpty {
-                list(.Mods.warnings, values: mod.warnings, symbol: "exclamationmark.triangle.fill")
+                list(.Mods.warnings, values: mod.warnings.map(ModNote.localized), symbol: "exclamationmark.triangle.fill")
             }
             if !conflicts.isEmpty { conflictSection(conflicts) }
             if mod.isExternallyDetected {

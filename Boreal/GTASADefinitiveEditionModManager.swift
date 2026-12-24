@@ -132,27 +132,27 @@ nonisolated struct GTASADefinitiveEditionModManager: GameModManaging, Sendable {
             }
             guard !pakFiles.isEmpty || !introMovieFiles.isEmpty || useCleo else {
                 throw ModManagerError.deploymentFailed(
-                    "The archive must contain an Unreal Engine .pak file, one of the supported intro movies, or a CLEO Redux .js script."
+                    String(localized: .Mods.errorNothingForDefinitive)
                 )
             }
             let selectedFiles = useCleo ? cleoFiles : (useIntroMovies ? introMovieFiles : pakFiles)
             let ignoredFiles = files.count - selectedFiles.count
             var warnings = [
                 useCleo
-                    ? "CLEO Redux JavaScript files will be installed into Gameface/Binaries/Win64/CLEO."
+                    ? ModNote.definitiveCleo.rawValue
                     : (useIntroMovies
-                        ? "The supported intro movies will be installed directly into Gameface/Content/Movies/1080 and backed up by Boreal."
-                        : "Unreal Engine .pak files will be installed into Gameface/Content/Paks/~mods.")
+                        ? ModNote.definitiveMovies.rawValue
+                        : ModNote.definitivePaks.rawValue)
             ]
             if ignoredFiles > 0 {
-                warnings.append("\(ignoredFiles) unrelated file(s) will not be installed.")
+                warnings.append(ModNote.unrelatedFiles(ignoredFiles))
             }
             let relativeNames = try selectedFiles.map {
                 if isLoosePak {
                     return try standalonePakRelativePath(archive.lastPathComponent)
                 }
                 guard let extracted else {
-                    throw ModManagerError.deploymentFailed("The PAK archive extraction context is unavailable.")
+                    throw ModManagerError.deploymentFailed(String(localized: .Mods.errorExtractedFilesGone))
                 }
                 return useCleo
                     ? try cleoRelativePath($0, extracted: extracted)
@@ -160,8 +160,9 @@ nonisolated struct GTASADefinitiveEditionModManager: GameModManaging, Sendable {
                         ? try introMovieRelativePath($0, extracted: extracted)
                         : try pakRelativePath($0, extracted: extracted))
             }
-            guard Set(relativeNames.map { $0.lowercased() }).count == relativeNames.count else {
-                throw ModManagerError.duplicatePath("Two files have the same destination filename.")
+            var seenNames = Set<String>()
+            if let duplicate = relativeNames.first(where: { !seenNames.insert($0.lowercased()).inserted }) {
+                throw ModManagerError.duplicatePath(duplicate)
             }
             let current = try load(gameID: gameID, gameRoot: nil, pluginsFile: nil, profileID: nil)
             return ModInstallPreview(
@@ -182,7 +183,7 @@ nonisolated struct GTASADefinitiveEditionModManager: GameModManaging, Sendable {
                 contentType: useCleo ? .cleo : .unrealPak,
                 deployStrategy: useCleo ? .cleo : .unrealPaks,
                 requirements: useCleo
-                    ? ["CLEO Redux x64", "Ultimate ASI Loader x64 as version.dll", "IniFiles64.cleo"]
+                    ? ["CLEO Redux x64", ModNote.asiLoaderAsVersion.rawValue, "IniFiles64.cleo"]
                     : [],
                 warnings: warnings,
                 canInstallAutomatically: true,
@@ -254,7 +255,7 @@ nonisolated struct GTASADefinitiveEditionModManager: GameModManaging, Sendable {
     ) throws -> ModGameState {
         guard preview.adapter == adapter else { throw ModManagerError.unsupportedGame(preview.adapter.displayName) }
         guard preview.canInstallAutomatically else {
-            throw ModManagerError.deploymentFailed("This archive cannot be installed automatically.")
+            throw ModManagerError.deploymentFailed(String(localized: .Mods.errorNotAutomatic))
         }
         let fileManager = FileManager.default
         let isLoosePak = preview.format == .loosePak
@@ -287,10 +288,10 @@ nonisolated struct GTASADefinitiveEditionModManager: GameModManaging, Sendable {
         guard !sourceFiles.isEmpty else {
             throw ModManagerError.deploymentFailed(
                 useCleo
-                    ? "This archive does not contain CLEO Redux files."
+                    ? String(localized: .Mods.errorNoCleo)
                     : (useIntroMovies
-                        ? "This archive does not contain supported intro movies."
-                        : "This archive does not contain an Unreal Engine .pak file.")
+                        ? String(localized: .Mods.errorNoMovies)
+                        : String(localized: .Mods.errorNoPak))
             )
         }
 
@@ -311,7 +312,7 @@ nonisolated struct GTASADefinitiveEditionModManager: GameModManaging, Sendable {
                     relative = try standalonePakRelativePath(preview.archiveName)
                 } else {
                     guard let extracted else {
-                        throw ModManagerError.deploymentFailed("The PAK archive extraction context is unavailable.")
+                        throw ModManagerError.deploymentFailed(String(localized: .Mods.errorExtractedFilesGone))
                     }
                     relative = useCleo
                         ? try cleoRelativePath(source, extracted: extracted)
@@ -603,7 +604,7 @@ nonisolated struct GTASADefinitiveEditionModManager: GameModManaging, Sendable {
                 }
             }
         } else if !state.deployment.files.isEmpty {
-            externalChanges.append("game root")
+            externalChanges.append(String(localized: .Mods.placeGameFolder))
         }
         let vanillaFilesProtected = state.deployment.deployedAt == nil || state.deployment.files.values.allSatisfy { entry in
             guard entry.originalHash != nil else { return true }
@@ -763,7 +764,7 @@ private extension GTASADefinitiveEditionModManager {
             if FileManager.default.fileExists(atPath: destination.path) {
                 let values = try destination.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
                 guard values.isSymbolicLink != true, values.isRegularFile == true else {
-                    throw ModManagerError.deploymentFailed("The managed Definitive Edition destination is unsafe: \(path)")
+                    throw ModManagerError.deploymentFailed(String(localized: .Mods.errorUnsafeDestination(path)))
                 }
             }
         }

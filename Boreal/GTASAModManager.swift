@@ -142,7 +142,7 @@ nonisolated enum GTASAModLoaderAdapter {
                 .manual,
                 .manual,
                 [],
-                ["Manual installer detected. Automatic installation is unavailable for this archive."],
+                [ModNote.manualInstaller.rawValue],
                 false
             )
         }
@@ -161,7 +161,7 @@ nonisolated enum GTASAModLoaderAdapter {
             var result: [String] = []
             if hasASI || hasRootOverlay { result.append("ASI Loader") }
             if hasCLEOReduxScript {
-                result.append("CLEO Redux + CLEO Library (delegate mode)")
+                result.append(ModNote.cleoReduxDelegate.rawValue)
             } else if hasCLEO {
                 result.append("CLEO")
             }
@@ -174,7 +174,7 @@ nonisolated enum GTASAModLoaderAdapter {
                 .coreComponent,
                 .rootOverlay,
                 requirements,
-                ["Files will be deployed next to gta_sa.exe and protected with a Boreal backup."],
+                [ModNote.gtaRootFiles.rawValue],
                 true
             )
         }
@@ -302,7 +302,7 @@ nonisolated struct GTASAModManager: GameModManaging, Sendable {
     ) throws -> ModGameState {
         guard preview.adapter == adapter else { throw ModManagerError.unsupportedGame(preview.adapter.displayName) }
         guard preview.canInstallAutomatically else {
-            throw ModManagerError.deploymentFailed("This archive contains a manual installer and must be installed outside Boreal.")
+            throw ModManagerError.deploymentFailed(String(localized: .Mods.errorManualInstaller))
         }
         let fileManager = FileManager.default
         let extracted = try extract(preview.archiveURL, format: try archiveFormat(for: preview.archiveURL))
@@ -449,7 +449,7 @@ nonisolated struct GTASAModManager: GameModManaging, Sendable {
                 }
                 let values = try destination.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
                 guard values.isSymbolicLink != true, values.isRegularFile == true else {
-                    throw ModManagerError.deploymentFailed("The GTA SA destination is not a regular file: \(path)")
+                    throw ModManagerError.deploymentFailed(String(localized: .Mods.errorNotRegularFile(path)))
                 }
                 let backup = GTASAModLoaderAdapter.append(path, to: transactionURL)
                 try fileManager.createDirectory(at: backup.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -606,7 +606,7 @@ nonisolated struct GTASAModManager: GameModManaging, Sendable {
                 }
             }
         } else if !state.deployment.files.isEmpty {
-            externalChanges.append("game root")
+            externalChanges.append(String(localized: .Mods.placeGameFolder))
         }
         let vanillaFilesProtected = state.deployment.deployedAt == nil || state.deployment.files.values.allSatisfy { entry in
             guard entry.originalHash != nil else { return true }
@@ -961,7 +961,7 @@ extension GTASAModManager {
             if FileManager.default.fileExists(atPath: destination.path) {
                 let values = try destination.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
                 guard values.isSymbolicLink != true, values.isRegularFile == true else {
-                    throw ModManagerError.deploymentFailed("The managed GTA SA destination is unsafe: \(path)")
+                    throw ModManagerError.deploymentFailed(String(localized: .Mods.errorUnsafeDestination(path)))
                 }
             }
         }

@@ -14,7 +14,7 @@ nonisolated enum ModProfileStorage {
         let manifest = try decoder.decode(ModDeploymentManifest.self, from: data)
         guard manifest.gameID == gameID, manifest.schemaVersion == 1 else {
             throw ModManagerError.deploymentFailed(
-                "The deployment record belongs to another game or uses an unsupported format. Restore its backup before changing mods.")
+                String(localized: .Mods.errorDeploymentRecord))
         }
         return manifest
     }

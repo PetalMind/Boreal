@@ -79,7 +79,7 @@ extension BorealStore {
                 self?.modStates[gameID] = contextualState
                 self?.refreshModHealth(for: game, state: contextualState, context: context)
             } catch {
-                self?.present(error, title: "Mods couldn’t be loaded", stage: "Reading the mod profile")
+                self?.present(error, title: String(localized: .Mods.issueLoad), stage: String(localized: .Mods.issueLoadStage))
             }
         }
     }
@@ -109,7 +109,7 @@ extension BorealStore {
     func installGTAIVXLiveLess(for game: StoreLibraryGame) {
         guard GTAIVModAdapter.supports(game: game) else { return }
         guard !isGameActive(for: game) else {
-            present(GTAIVXLiveLessError.gameActive, title: "XLiveLess couldn’t be installed", stage: "Close GTA IV before changing its game files")
+            present(GTAIVXLiveLessError.gameActive, title: String(localized: .Mods.issueXLiveInstall), stage: String(localized: .Mods.issueCloseGTAStage))
             return
         }
         guard let gameRoot = gtaIVGameRoot(for: game),
@@ -127,7 +127,7 @@ extension BorealStore {
                     try await installer.install(gameID: gameID, gameRoot: gameRoot)
                 }.value
             } catch {
-                self?.present(error, title: "XLiveLess couldn’t be installed", stage: "Downloading, validating, and installing xlive.dll")
+                self?.present(error, title: String(localized: .Mods.issueXLiveInstall), stage: String(localized: .Mods.issueXLiveInstallStage))
             }
         }
     }
@@ -135,7 +135,7 @@ extension BorealStore {
     func restoreOriginalGTAIVXLiveLess(for game: StoreLibraryGame) {
         guard GTAIVModAdapter.supports(game: game) else { return }
         guard !isGameActive(for: game) else {
-            present(GTAIVXLiveLessError.gameActive, title: "XLiveLess couldn’t be removed", stage: "Close GTA IV before changing its game files")
+            present(GTAIVXLiveLessError.gameActive, title: String(localized: .Mods.issueXLiveRemove), stage: String(localized: .Mods.issueCloseGTAStage))
             return
         }
         guard let gameRoot = gtaIVGameRoot(for: game),
@@ -153,7 +153,7 @@ extension BorealStore {
                     try installer.restoreOriginal(gameID: gameID, gameRoot: gameRoot)
                 }.value
             } catch {
-                self?.present(error, title: "XLiveLess couldn’t be removed", stage: "Restoring the original xlive.dll")
+                self?.present(error, title: String(localized: .Mods.issueXLiveRemove), stage: String(localized: .Mods.issueXLiveRemoveStage))
             }
         }
     }
@@ -171,7 +171,7 @@ extension BorealStore {
 
     func inspectModArchive(_ archive: URL, for game: StoreLibraryGame) async -> ModInstallPreview? {
         guard let manager = modManagerIfSupported(for: game) else {
-            present(ModManagerError.unsupportedGame(game.name), title: "Mod manager unavailable", stage: "Checking the selected game")
+            present(ModManagerError.unsupportedGame(game.name), title: String(localized: .Mods.issueUnavailable), stage: String(localized: .Mods.issueUnavailableStage))
             return nil
         }
         guard !isModOperationActive(for: game), modOperationGameIDs.insert(game.id).inserted else { return nil }
@@ -191,7 +191,7 @@ extension BorealStore {
                 )
             }.value
         } catch {
-            present(error, title: "Mod archive couldn’t be read", stage: "Inspecting the archive")
+            present(error, title: String(localized: .Mods.issueInspect), stage: String(localized: .Mods.issueInspectStage))
             return nil
         }
     }
@@ -240,10 +240,10 @@ extension BorealStore {
             } catch {
                 self?.present(
                     error,
-                    title: preview.isUpdate ? "Mod couldn’t be updated" : "Mod couldn’t be installed",
+                    title: preview.isUpdate ? String(localized: .Mods.issueUpdate) : String(localized: .Mods.issueInstall),
                     stage: preview.deploysImmediately
-                        ? "Installing and verifying the deployed mod archive"
-                        : "Staging the mod archive"
+                        ? String(localized: .Mods.issueInstallStage)
+                        : String(localized: .Mods.issueStageStage)
                 )
                 self?.modOperationGameIDs.remove(gameID)
                 self?.refreshMods(for: game)
@@ -290,7 +290,7 @@ extension BorealStore {
                 self?.modStates[gameID] = contextualState
                 self?.refreshModHealth(for: game, state: contextualState, context: context)
             } catch {
-                self?.present(error, title: "Mod couldn’t be removed", stage: "Removing the staged mod package")
+                self?.present(error, title: String(localized: .Mods.issueRemove), stage: String(localized: .Mods.issueRemoveStage))
                 self?.modOperationGameIDs.remove(gameID)
                 self?.refreshMods(for: game)
             }
@@ -338,9 +338,9 @@ extension BorealStore {
         guard !isModOperationActive(for: game) else { return }
         guard let state = modStates[game.id] else {
             present(
-                ModManagerError.deploymentFailed("The active mod profile is not loaded yet. Refresh the mod list and try again."),
-                title: "Mods couldn’t be deployed",
-                stage: "Loading the active mod profile"
+                ModManagerError.deploymentFailed(String(localized: .Mods.errorProfileNotLoaded)),
+                title: String(localized: .Mods.issueDeploy),
+                stage: String(localized: .Mods.issueDeployProfileStage)
             )
             refreshMods(for: game)
             return
@@ -348,8 +348,8 @@ extension BorealStore {
         guard let context = modGameContext(for: game) else {
             present(
                 ModManagerError.gameRootUnavailable,
-                title: "Mods couldn’t be deployed",
-                stage: "Locating the game installation"
+                title: String(localized: .Mods.issueDeploy),
+                stage: String(localized: .Mods.issueDeployGameStage)
             )
             return
         }
@@ -367,7 +367,7 @@ extension BorealStore {
                 self?.modStates[gameID] = contextualState
                 self?.refreshModHealth(for: game, state: contextualState, context: context)
             } catch {
-                self?.present(error, title: "Mods couldn’t be deployed", stage: "Applying the selected mod profile")
+                self?.present(error, title: String(localized: .Mods.issueDeploy), stage: String(localized: .Mods.issueDeployStage))
             }
         }
     }
@@ -396,7 +396,7 @@ extension BorealStore {
                 self?.modStates[gameID] = contextualState
                 self?.refreshModHealth(for: game, state: contextualState, context: context)
             } catch {
-                self?.present(error, title: "Mod profile couldn’t be loaded", stage: "Switching the active profile")
+                self?.present(error, title: String(localized: .Mods.issueSwitch), stage: String(localized: .Mods.issueSwitchStage))
             }
         }
     }
@@ -419,7 +419,7 @@ extension BorealStore {
                 self?.modStates[gameID] = contextualState
                 self?.refreshModHealth(for: game, state: contextualState, context: context)
             } catch {
-                self?.present(error, title: "Mod profile couldn’t be created", stage: "Saving the new profile")
+                self?.present(error, title: String(localized: .Mods.issueCreate), stage: String(localized: .Mods.issueCreateStage))
             }
         }
     }
@@ -450,7 +450,7 @@ extension BorealStore {
                 refreshModHealth(for: game, state: normalized, context: context)
             }
         } catch {
-            present(error, title: "Mod profile couldn’t be saved", stage: "Saving mod changes")
+            present(error, title: String(localized: .Mods.issueSave), stage: String(localized: .Mods.issueSaveStage))
         }
     }
 
@@ -518,7 +518,7 @@ extension BorealStore {
                 self?.modOperationGameIDs.remove(gameID)
                 self?.refreshMods(for: game)
             } catch {
-                self?.present(error, title: "Modding runtime couldn’t be repaired", stage: "Preparing GTA San Andreas modding folders")
+                self?.present(error, title: String(localized: .Mods.issueRepair), stage: String(localized: .Mods.issueRepairStage))
             }
         }
     }

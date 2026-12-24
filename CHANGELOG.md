@@ -6,6 +6,7 @@
 - List every problem with deployed mod files by name, block Skyrim deployment in the Mods tab until its plugin problems are solved, and work out conflicts once per profile change instead of once per row.
 - Say correctly when mod files reach the game: a new order, updates, and Skyrim and GTA SA:DE imports are deployed right away. Offer only the file formats the selected game accepts.
 - Translate the Mods tab, mod installation, the GTA IV patch and The Witcher 3 startup fix into Polish.
+- Translate the errors, warnings and requirements of mods into Polish, also for mods that are already installed, and word them more plainly.
 - Fix the tabs of a game page, such as Compatibility, Activity and Files, not reacting to clicks. The hidden part of the header artwork covered them; the same is fixed for covers, the gallery and Discovery.
 - Fix the game page being almost unusable while a GOG game was checked. Every update of the page searched the whole game executable on the main thread; the page now uses results prepared in the background, and the check only redraws the parts that show it.
 - Check GOG games faster: requests of one page share a session instead of starting the sign-in helper for each of them.

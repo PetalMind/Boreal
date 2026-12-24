@@ -407,10 +407,10 @@ nonisolated enum FomodInstallerError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .invalidXML(let detail): "Boreal couldn’t read this FOMOD XML: \(detail)"
-        case .invalidPath(let path): "The FOMOD installer contains an unsafe path: \(path)"
-        case .missingSource(let path): "The FOMOD installer references a file that is not in the archive: \(path)"
-        case .unsupported(let issues): "Boreal can’t safely apply this FOMOD: \(issues.joined(separator: "; "))"
+        case .invalidXML(let detail): String(localized: .Mods.fomodInvalidXML(detail))
+        case .invalidPath(let path): String(localized: .Mods.fomodUnsafePath(path))
+        case .missingSource(let path): String(localized: .Mods.fomodMissingSource(path))
+        case .unsupported(let issues): String(localized: .Mods.fomodUnsupported(issues.joined(separator: " ")))
         case .invalidSelection(let issue): issue
         }
     }
@@ -456,7 +456,7 @@ nonisolated enum FomodInstaller {
         parser?.delegate = delegate
         parser?.shouldResolveExternalEntities = false
         guard parser?.parse() == true, let root = delegate.root, root.name == "config" else {
-            throw FomodInstallerError.invalidXML(parser?.parserError?.localizedDescription ?? "The config root element is missing.")
+            throw FomodInstallerError.invalidXML(parser?.parserError?.localizedDescription ?? String(localized: .Mods.fomodNoRoot))
         }
         let moduleDependencies = root.child("moduleDependencies").map {
             parseDependencyContainer($0, unsupported: &delegate.unsupportedFeatures)
@@ -551,12 +551,12 @@ nonisolated enum FomodInstaller {
         var entries: [FomodFileEntry] = []
         for child in node.children where child.name == "file" || child.name == "folder" {
             guard let source = child.attribute("source"), !source.isEmpty else {
-                unsupported.append("A FOMOD file entry has no source path.")
+                unsupported.append(String(localized: .Mods.fomodEntryNoSource))
                 continue
             }
             let destination = child.attribute("destination")
             guard FomodPath.isSafe(source), destination.map(FomodPath.isSafe) ?? true else {
-                unsupported.append("Unsafe source or destination path: \(source)")
+                unsupported.append(String(localized: .Mods.fomodEntryUnsafe(source)))
                 continue
             }
             let normalizedSource = FomodPath.normalized(source)
@@ -585,27 +585,27 @@ nonisolated enum FomodInstaller {
         case "dependencies": return parseDependencyContainer(node, unsupported: &unsupported)
         case "filedependency":
             guard let path = node.attribute("file") else {
-                unsupported.append("A file dependency has no file path.")
+                unsupported.append(String(localized: .Mods.fomodFileNoPath))
                 return .unsupported("file dependency without a path")
             }
             return .file(path: FomodPath.normalized(path), state: node.attribute("state") ?? "Active")
         case "flagdependency":
             guard let name = node.attribute("flag"), let value = node.attribute("value") else {
-                unsupported.append("A flag dependency is incomplete.")
+                unsupported.append(String(localized: .Mods.fomodFlagIncomplete))
                 return .unsupported("incomplete flag dependency")
             }
             return .flag(name: name, value: value)
         case "gamedependency":
             guard let version = node.attribute("version") else {
-                unsupported.append("A game-version dependency has no version.")
+                unsupported.append(String(localized: .Mods.fomodVersionMissing))
                 return .unsupported("game version dependency without a version")
             }
             return .gameVersion(version, operatorName: node.attribute("operator") ?? "GreaterThanOrEqual")
         case "fommdependency", "fosedependency", "foseversiondependency", "scriptdependency":
-            unsupported.append("The \(node.name) condition is not supported.")
+            unsupported.append(String(localized: .Mods.fomodCondition(node.name)))
             return .unsupported(node.name)
         default:
-            unsupported.append("The \(node.name) condition is not supported.")
+            unsupported.append(String(localized: .Mods.fomodCondition(node.name)))
             return .unsupported(node.name)
         }
     }
@@ -641,15 +641,23 @@ private nonisolated extension FomodDependency {
         }
     }
 
+    private func fileRequirement(_ path: String, state: String) -> String {
+        switch state.lowercased() {
+        case "missing": String(localized: .Mods.fomodFileMustBeMissing(path))
+        case "inactive": String(localized: .Mods.fomodFileMustBeInactive(path))
+        default: String(localized: .Mods.fomodFileMustBeActive(path))
+        }
+    }
+
     func unsatisfiedDescriptions(environment: FomodEnvironment, flags: [String: String]) -> [String] {
         guard !isSatisfied(environment: environment, flags: flags) else { return [] }
         return switch self {
         case .all(let dependencies): dependencies.flatMap { $0.unsatisfiedDescriptions(environment: environment, flags: flags) }
-        case .any: ["One of the installer requirements is not present."]
-        case .file(let path, let state): ["Required file \(path) must be \(state.lowercased())."]
-        case .flag(let name, let value): ["Installer condition \(name)=\(value) is not satisfied."]
-        case .gameVersion(let expected, _): ["This installer requires Skyrim version \(expected)."]
-        case .unsupported(let name): ["Unsupported installer condition: \(name)."]
+        case .any: [String(localized: .Mods.fomodAnyMissing)]
+        case .file(let path, let state): [fileRequirement(path, state: state)]
+        case .flag(let name, let value): [String(localized: .Mods.fomodFlagUnmet(name, value))]
+        case .gameVersion(let expected, _): [String(localized: .Mods.fomodNeedsVersion(expected))]
+        case .unsupported(let name): [String(localized: .Mods.fomodCondition(name))]
         }
     }
 }

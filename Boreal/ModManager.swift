@@ -27,7 +27,7 @@ nonisolated struct ModManager: Sendable {
             let archiveFiles = try contentFiles(in: extracted)
             let fomod = try FomodInstaller.findConfig(in: extracted)
             if fomod.script != nil {
-                throw FomodInstallerError.unsupported(["C# FOMOD scripts are not supported. Use an XML-based installer."])
+                throw FomodInstallerError.unsupported([String(localized: .Mods.fomodScript)])
             }
 
             let current = try load(gameID: gameID, gameRoot: gameRoot, pluginsFile: pluginsFile, profileID: nil)
@@ -118,7 +118,7 @@ nonisolated struct ModManager: Sendable {
                 if !rootPayloads.isEmpty {
                     let examples = rootPayloads.prefix(4).joined(separator: ", ")
                     throw ModManagerError.skyrimManualInstallationRequired([
-                        "Boreal could not find a Skyrim Data folder and cannot install these files at the game root: \(examples)."
+                        String(localized: .Mods.errorSkyrimNoData(examples))
                     ])
                 }
                 throw error
@@ -136,8 +136,8 @@ nonisolated struct ModManager: Sendable {
             }.sorted()
             if !unhandledPaths.isEmpty {
                 let examples = unhandledPaths.prefix(4).joined(separator: ", ")
-                let remainder = unhandledPaths.count > 4 ? " and \(unhandledPaths.count - 4) more" : ""
-                warnings.append("Files outside Skyrim’s Data folder would be skipped: \(examples)\(remainder).")
+                let more = unhandledPaths.count > 4 ? " " + String(localized: .Mods.moreFiles(unhandledPaths.count - 4)) : ""
+                warnings.append(String(localized: .Mods.skyrimOutsideData(examples + more)))
             }
             return ModInstallPreview(
                 gameID: gameID,
@@ -260,7 +260,7 @@ nonisolated struct ModManager: Sendable {
                   ),
                   inspection.canInstallAutomatically else {
                 throw ModManagerError.skyrimManualInstallationRequired([
-                    "The SKSE archive no longer matches the installed Skyrim version or is missing required files."
+                    String(localized: .Mods.skseChanged)
                 ])
             }
             sourceFiles = inspection.files.map {
@@ -452,7 +452,7 @@ nonisolated struct ModManager: Sendable {
                 }
                 let values = try destination.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
                 guard values.isSymbolicLink != true, values.isRegularFile == true else {
-                    throw ModManagerError.deploymentFailed("The destination is not a regular file: \(target.displayPath)")
+                    throw ModManagerError.deploymentFailed(String(localized: .Mods.errorNotRegularFile(target.displayPath)))
                 }
                 let backup = append(key, to: transactionURL)
                 try fileManager.createDirectory(at: backup.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -677,7 +677,7 @@ nonisolated struct ModManager: Sendable {
             for entry in state.deployment.files.values {
                 let target = DeploymentTarget(path: entry.path, root: entry.destinationRoot)
                 guard isSafeRelativePath(target.path) else {
-                    externalChanges.append("Invalid managed path")
+                    externalChanges.append(String(localized: .Mods.placeInvalid))
                     continue
                 }
                 let destination = target.url(gameRoot: gameRoot, dataRoot: dataRoot)
@@ -1266,7 +1266,7 @@ nonisolated struct ModManager: Sendable {
             if FileManager.default.fileExists(atPath: destination.path) {
                 let values = try destination.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
                 guard values.isSymbolicLink != true, values.isRegularFile == true else {
-                    throw ModManagerError.deploymentFailed("The managed destination is unsafe: \(target.displayPath)")
+                    throw ModManagerError.deploymentFailed(String(localized: .Mods.errorUnsafeDestination(target.displayPath)))
                 }
             }
         }

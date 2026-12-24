@@ -352,23 +352,23 @@ nonisolated enum GTAIVXLiveLessError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .gameFolderUnavailable:
-            "The installed GTA IV game folder could not be identified."
+            String(localized: .Mods.xliveErrorFolder)
         case .gameActive:
-            "Close GTA IV before installing or removing XLiveLess."
+            String(localized: .Mods.xliveErrorActive)
         case .downloadRejected:
-            "The XLiveLess download was not accepted as a secure archive."
+            String(localized: .Mods.xliveErrorDownload)
         case .payloadNotFound:
-            "The archive did not contain exactly one xlive.dll file."
+            String(localized: .Mods.xliveErrorPayload)
         case .payloadInvalid:
-            "The downloaded xlive.dll is not a valid Windows PE library."
+            String(localized: .Mods.xliveErrorInvalid)
         case .unsafeTarget:
-            "The existing xlive.dll is not a regular file. Boreal left it untouched."
+            String(localized: .Mods.xliveErrorTarget)
         case .installedFileMissing:
-            "The installed xlive.dll is missing."
+            String(localized: .Mods.xliveErrorMissing)
         case .managedFileChanged:
-            "xlive.dll changed outside Boreal after installation. Boreal left it untouched."
+            String(localized: .Mods.xliveErrorChanged)
         case .originalBackupUnavailable:
-            "The original xlive.dll backup is missing or changed, so Boreal cannot safely continue."
+            String(localized: .Mods.xliveErrorBackup)
         }
     }
 }

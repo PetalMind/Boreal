@@ -115,25 +115,23 @@ nonisolated enum SkyrimScriptExtenderArchive {
 
         var warnings: [String] = []
         if candidate.runtimeLibraries.isEmpty {
-            warnings.append("The archive is missing the version-specific SKSE library needed by Skyrim.")
+            warnings.append(String(localized: .Mods.skseNoLibrary))
         } else if let expectedVersion {
             if matchingLibraries.isEmpty {
                 let available = candidate.runtimeLibraries.map(\.version).sorted().joined(separator: ", ")
                 warnings.append(
-                    "This SKSE archive is for Skyrim \(available), but the installed game is \(expectedVersion). "
-                        + "Choose the matching SKSE download."
+                    String(localized: .Mods.skseWrongVersion(available, expectedVersion))
                 )
             } else if matchingLibraries.count > 1 {
                 warnings.append(
-                    "The archive contains more than one SKSE library for Skyrim \(expectedVersion), "
-                        + "so Boreal can’t choose one safely."
+                    String(localized: .Mods.skseAmbiguous(expectedVersion))
                 )
             }
         } else {
-            warnings.append("Boreal couldn’t read the installed Skyrim version, so it can’t verify this SKSE package.")
+            warnings.append(String(localized: .Mods.skseUnknownVersion))
         }
         if candidate.scripts.isEmpty {
-            warnings.append("The archive is missing SKSE’s Papyrus scripts under Data/Scripts.")
+            warnings.append(String(localized: .Mods.skseNoScripts))
         }
 
         let payload = [candidate.loader] + selectedLibraries + candidate.dataFiles
@@ -161,7 +159,7 @@ nonisolated enum SkyrimScriptExtenderArchive {
         }
 
         return SkyrimScriptExtenderInspection(
-            detectedRoot: "Game folder + Data/Scripts",
+            detectedRoot: String(localized: .Mods.placeSkse),
             files: files,
             warnings: warnings,
             canInstallAutomatically: warnings.isEmpty

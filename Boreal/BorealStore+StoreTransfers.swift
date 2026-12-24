@@ -304,7 +304,7 @@ extension BorealStore {
         presentedIssue = BorealIssue(
             title: title,
             stage: stage,
-            recovery: "Try again. If the problem continues, open Details for technical information.",
+            recovery: String(localized: .Errors.tryAgainRecovery),
             technicalDetails: SecretRedactor.redact(diagnostics?.technicalDetails(for: error) ?? error.localizedDescription),
             retryApplicationID: retryApplicationID
         )

@@ -856,71 +856,71 @@ nonisolated enum ModManagerError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .unsupportedArchive(let url):
-            "Boreal supports ZIP, RAR, 7z, Witcher 2 DZIP and Dragon Age DAZIP mod archives. This file is not a supported archive: \(url.lastPathComponent)."
+            String(localized: .Mods.errorUnsupportedArchive(url.lastPathComponent))
         case .archiveToolUnavailable(let format):
             if format == .loosePak {
-                "A standalone Unreal PAK file is copied directly and does not use an archive extraction tool."
+                String(localized: .Mods.errorPakNotExtracted)
             } else if format == .dzip {
-                "A standalone Witcher 2 DZIP file is copied directly and does not use an archive extraction tool."
+                String(localized: .Mods.errorDzipNotExtracted)
             } else if format == .zip {
-                "The system ZIP extraction tool is unavailable."
+                String(localized: .Mods.errorNoZipTool)
             } else {
-                "A 7-Zip-compatible command is required to extract \(format.rawValue.uppercased()) archives. Install 7-Zip and try again."
+                String(localized: .Mods.errorNeedsSevenZip(format.rawValue.uppercased()))
             }
         case .archiveToolFailed(let detail):
-            "Boreal couldn’t read the mod archive: \(detail)"
+            String(localized: .Mods.errorArchiveUnreadable(detail))
         case .unsafeArchivePath(let path):
-            "The mod archive contains an unsafe path: \(path)"
+            String(localized: .Mods.errorArchiveUnsafePath(path))
         case .extractedArchiveEmpty:
-            "The mod archive did not contain any files."
-        case .dataRootNotFound(let url):
-            "Boreal couldn’t find a Skyrim Data root in the extracted archive: \(url.lastPathComponent)."
+            String(localized: .Mods.errorArchiveEmpty)
+        case .dataRootNotFound:
+            String(localized: .Mods.errorNoDataFolder)
         case .symbolicLinkNotAllowed(let url):
-            "Symbolic links are not allowed in a mod archive: \(url.lastPathComponent)."
+            String(localized: .Mods.errorSymbolicLink(url.lastPathComponent))
         case .unsupportedGame(let name):
-            "Boreal’s mod manager does not support \(name) yet."
+            String(localized: .Mods.errorUnsupportedGame(name))
         case .gameRootUnavailable:
-            "The installed game folder is unavailable. Connect the game volume before managing mods."
+            String(localized: .Mods.errorGameFolderUnavailable)
         case .dragonAgeDocumentsUnavailable:
-            "Boreal couldn’t locate Dragon Age: Origins’ Wine Documents folder. The game must be installed in a managed Wine environment with a writable drive_c/users folder."
+            String(localized: .Mods.errorDragonAgeDocuments)
         case .dragonAgeManifestUnavailable:
-            "This Dragon Age: Origins DAZIP does not contain a readable Manifest.xml and cannot be registered safely."
+            String(localized: .Mods.errorDragonAgeManifest)
         case .dragonAgeArchiveInvalid(let detail):
-            "Boreal couldn’t interpret this Dragon Age: Origins mod archive: \(detail)"
+            String(localized: .Mods.errorDragonAgeArchive(detail))
         case .witcher2DocumentsUnavailable:
-            "Boreal couldn’t locate The Witcher 2 user-content directory inside the managed Wine prefix."
+            String(localized: .Mods.errorWitcher2Documents)
         case .witcher2ArchiveInvalid(let detail):
-            "Boreal couldn’t interpret this The Witcher 2 mod archive: \(detail)"
+            String(localized: .Mods.errorWitcher2Archive(detail))
         case .witcher3DocumentsUnavailable:
-            "Boreal couldn’t locate The Witcher 3 Documents folder inside the linked Wine prefix. It is needed to store mod enablement and load order."
+            String(localized: .Mods.errorWitcher3DocumentsFolder)
         case .witcher3ArchiveInvalid(let detail):
-            "Boreal couldn’t interpret this The Witcher 3 mod archive: \(detail)"
+            String(localized: .Mods.errorWitcher3Archive(detail))
         case .invalidRelativePath(let path):
-            "The mod contains an invalid relative path: \(path)"
+            String(localized: .Mods.errorInvalidPath(path))
         case .duplicatePath(let path):
-            "The mod contains duplicate files that differ only by letter case: \(path)"
+            String(localized: .Mods.errorDuplicatePath(path))
         case .stagedFileChanged(let path):
-            "A staged mod file changed outside Boreal, so deployment was stopped: \(path)"
+            String(localized: .Mods.errorStagedFileChanged(path))
         case .deployedFileMismatch(let path):
-            "Boreal deployed a mod file but its SHA-256 does not match the staged archive: \(path)"
+            String(localized: .Mods.errorDeployedFileMismatch(path))
         case .externalFileChanged(let path):
-            "A file managed by Boreal changed outside the mod manager, so deployment was stopped: \(path)"
+            String(localized: .Mods.errorExternalFileChanged(path))
         case .missingPluginMasters(let missing):
-            "Deployment is blocked because enabled plugins have missing or disabled masters: \(missing.map { "\($0.plugin) requires \($0.master)" }.joined(separator: "; "))"
+            String(localized: .Mods.errorMissingMasters(missing.map { String(localized: .Mods.masterRequired($0.plugin, $0.master)) }.joined(separator: "; ")))
         case .invalidPluginHeaders(let plugins):
-            "Deployment is blocked because Boreal could not parse these plugin headers: \(plugins.joined(separator: ", "))"
+            String(localized: .Mods.errorPluginHeaders(plugins.joined(separator: ", ")))
         case .pluginLimitExceeded(let full, let light):
-            "Deployment is blocked because Skyrim's plugin limit would be exceeded: Full \(full)/\(ModValidationReport.fullPluginLimit), Light \(light)/\(ModValidationReport.lightPluginLimit)."
+            String(localized: .Mods.errorPluginLimit("\(full)/\(ModValidationReport.fullPluginLimit)", "\(light)/\(ModValidationReport.lightPluginLimit)"))
         case .invalidProfileName:
-            "Choose a profile name containing at least one letter or number."
+            String(localized: .Mods.errorProfileName)
         case .profileAlreadyExists(let name):
-            "A mod profile named \(name) already exists."
+            String(localized: .Mods.errorProfileExists(name))
         case .deploymentFailed(let detail):
-            "Boreal couldn’t deploy the selected mods: \(detail)"
+            String(localized: .Mods.errorDeployment(detail))
         case .pluginsFileUnavailable:
-            "Boreal couldn’t locate Skyrim’s plugins.txt inside the selected Wine environment."
+            String(localized: .Mods.errorPluginsFile)
         case .skyrimManualInstallationRequired(let details):
-            "Boreal can’t install this Skyrim archive automatically. \(details.isEmpty ? "This archive needs an interactive or game-root installer." : details.joined(separator: " "))"
+            String(localized: .Mods.errorSkyrimManual(details.isEmpty ? String(localized: .Mods.errorSkyrimNeedsInstaller) : details.joined(separator: " ")))
         }
     }
 }
