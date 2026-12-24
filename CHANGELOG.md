@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Make every sidebar row a single library scope (All Games, Installed, Favorites, each store, Hidden) with its own count, and remember the last one. Move Settings to its own window.
+- Show in the library filter bar how many games each filter would leave. Offer sorting, reverse order, grouping, grid or list and cover sizes from the toolbar in every scope, and add sorting by size.
+- Rebuild the library list as a native table with selection, sortable columns, favorites and row menus.
+- Add Hidden Games, where a game removed from the library can be restored, and explain an empty scope, an empty search and empty filters separately.
+- Add Refresh Library (⌘R) and Find (⌘F), remove the duplicate View menu, and repair the "Manage runtimes…" and console "Controller Settings" buttons.
+- Rebuild the sections of the game page as one column with a strip of key figures, and remove the side rail that repeated the same information on every tab. Keep tabs in one row with a More menu, and merge Files and Audio into Installation.
+- Show screenshots and trailers as a mosaic, and open them in a full-window viewer with a filmstrip, keyboard control, save, copy and retry.
+- Order Compatibility by verdict, what to do before playing, and launch plan. Group activity over 90 days or more by week, and refresh it every second only while the game runs.
+- State that removing downloads affects all games, ask before clearing any storage, and offer Resume for a paused installation.
+- Use the same layout for apps added by hand, and add missing Polish translations in the library, downloads, accounts, console mode, installation and game details.
 - Rebuild the Mods tab in the style of the game page. It fits narrow windows, and key figures, filters with counts and details of the selected mod replace the fixed three-column layout. Several selected mods can be switched together, and the row menu holds the actions for one mod.
 - List every problem with deployed mod files by name, block Skyrim deployment in the Mods tab until its plugin problems are solved, and work out conflicts once per profile change instead of once per row.
 - Say correctly when mod files reach the game: a new order, updates, and Skyrim and GTA SA:DE imports are deployed right away. Offer only the file formats the selected game accepts.
@@ -33,8 +43,8 @@
 - Resize library covers with a pinch or from the View menu (⌘+ and ⌘−), and animate covers when the filter, sort order or number of columns changes.
 - Tint console mode with the artwork of the focused game, and slide gallery pictures in the direction of travel.
 - Decode covers at the size they are shown, and keep a loaded cover when it scrolls back into view.
-- Redesign the library: a native sidebar with game counts, artwork covers with the title and status underneath, adjustable cover size, one filter bar with removable filters, and a Continue playing section.
-- Redesign the game page: artwork from edge to edge, one prominent action, key figures above the tabs, and flat sections instead of nested cards.
+- Redesign the library: artwork covers with the title and status underneath, adjustable cover size, and a Continue playing section.
+- Redesign the header of the game page around one prominent action.
 - Give Discovery, Downloads, Accounts, app details, installation sheets and settings the same spacing, neutral surfaces and status colours in light and dark appearance.
 - Never read a rebuilt or missing save folder as deleted saves during Cloud Save sync. Losing most files on one side now asks before anything is deleted, and being offline no longer blocks a launch.
 - Back up save data before rebuilding or removing an environment, stop when the backup fails, and carry saves into the rebuilt environment. Backups can be restored after a rebuild or a reinstallation.

@@ -172,7 +172,7 @@ struct AccountsView: View {
     }
 
     private var steamCard: some View {
-        accountCard(provider: .steam, logo: "SteamLogo", title: "Steam",
+        accountCard(provider: .steam, title: "Steam",
                     subtitle: "Import your Steam library. Install and play through Steam.") {
             if store.usesSteamOnM1Wine {
                 Label("Steam on M1 Wine", systemImage: "checkmark.circle.fill")
@@ -190,7 +190,7 @@ struct AccountsView: View {
     }
 
     private var epicCard: some View {
-        accountCard(provider: .epic, logo: "EpicGamesLogo", title: "Epic Games Store",
+        accountCard(provider: .epic, title: "Epic Games Store",
                     subtitle: "Sync your Epic library, including free games.") {
             switch store.epicConnectionState {
             case .checking: statusRow("Checking account…")
@@ -223,7 +223,7 @@ struct AccountsView: View {
     }
 
     private var gogCard: some View {
-        accountCard(provider: .gog, logo: "GOGLogo", title: "GOG.com",
+        accountCard(provider: .gog, title: "GOG.com",
                     subtitle: "Import your DRM-free games from GOG.") {
             switch store.gogConnectionState {
             case .checking: statusRow("Checking account…")
@@ -269,12 +269,12 @@ struct AccountsView: View {
     }
 
     private func accountCard<Status: View, Actions: View>(
-        provider: GameLibraryProvider, logo: String, title: String, subtitle: String,
+        provider: GameLibraryProvider, title: String, subtitle: String,
         @ViewBuilder status: () -> Status, @ViewBuilder actions: () -> Actions
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 18) {
-                BorealStoreMark(assetName: logo, size: 30)
+                BorealStoreMark(source: LibrarySourceFilter(provider), size: 36)
                     .frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(title).font(.title3.weight(.semibold))

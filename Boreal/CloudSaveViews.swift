@@ -40,7 +40,7 @@ struct CloudSaveCard: View {
             cloudSaveContent
         }
         .padding(18)
-        .borealSurface(cornerRadius: 16)
+        .borealSurface()
         .animation(motion.stateChange, value: status.state)
         .task(id: game.storeReference) {
             await loadConfiguration()

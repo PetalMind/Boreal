@@ -6,7 +6,11 @@ actor BorealArtworkImagePipeline {
     static let shared = BorealArtworkImagePipeline()
 
     // NSCache is safe to use from any thread.
-    nonisolated(unsafe) private let cache = NSCache<NSString, NSImage>()
+    nonisolated(unsafe) private let cache: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.totalCostLimit = 256 * 1_024 * 1_024
+        return cache
+    }()
     private var inFlight: [NSString: Task<NSImage?, Never>] = [:]
 
     func image(for url: URL, maxPixelSize: Int) async -> NSImage? {

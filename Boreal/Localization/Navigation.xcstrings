@@ -37,6 +37,42 @@
       },
       "extractionState": "manual"
     },
+    "allGamesTitle": {
+      "comment": "Sidebar destination that shows the whole library.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Games"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie gry"
+          }
+        }
+      }
+    },
+    "controllerSettingsTitle": {
+      "comment": "Sidebar destination for controller settings.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller Settings"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ustawienia kontrolera"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "discoverySectionTitle": {
       "comment": "Sidebar section containing game discovery.",
       "localizations": {
@@ -127,6 +163,24 @@
       },
       "extractionState": "manual"
     },
+    "hiddenTitle": {
+      "comment": "Sidebar destination for games removed from the library.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryte"
+          }
+        }
+      }
+    },
     "installedTitle": {
       "comment": "Sidebar destination for installed games.",
       "localizations": {
@@ -140,6 +194,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zainstalowane"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "servicesSectionTitle": {
+      "comment": "Sidebar section containing account and utility destinations.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Services"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usługi"
           }
         }
       },
@@ -176,6 +248,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Źródła"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "librarySectionTitle": {
+      "comment": "Sidebar section containing library destinations.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biblioteka"
           }
         }
       },
@@ -414,42 +504,6 @@
         }
       },
       "extractionState": "manual"
-    },
-    "controllersTitle": {
-      "comment": "Sidebar destination and page title for controllers.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Controllers"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kontrolery"
-          }
-        }
-      }
-    },
-    "manageSectionTitle": {
-      "comment": "Sidebar section for downloads, accounts, controllers and settings.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Manage"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zarządzanie"
-          }
-        }
-      }
     }
   },
   "version": "1.0"

@@ -6485,16 +6485,6 @@
         }
       }
     },
-    "Volume unavailable": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dysk jest niedostępny"
-          }
-        }
-      }
-    },
     "Wine couldn’t apply the compatibility profile (exit code %@).": {
       "localizations": {
         "pl": {

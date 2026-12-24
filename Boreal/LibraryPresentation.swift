@@ -1,7 +1,7 @@
 import Foundation
 
 nonisolated enum LibrarySort: String, CaseIterable, Sendable {
-    case nameAscending, nameDescending, lastUsed, playtime, rating, compatibility, installedFirst
+    case nameAscending, nameDescending, lastUsed, playtime, rating, size, compatibility, installedFirst
 
     var title: LocalizedStringResource {
         switch self {
@@ -10,6 +10,7 @@ nonisolated enum LibrarySort: String, CaseIterable, Sendable {
         case .lastUsed: .Library.sortLastUsed
         case .playtime: .Library.playtime
         case .rating: .Library.sortRating
+        case .size: .Library.sortSize
         case .compatibility: .Library.compatibilityTitle
         case .installedFirst: .Library.sortInstalledFirst
         }
@@ -22,6 +23,7 @@ nonisolated enum LibrarySort: String, CaseIterable, Sendable {
         case .lastUsed: "clock"
         case .playtime: "hourglass"
         case .rating: "star"
+        case .size: "internaldrive"
         case .compatibility: "checkmark.seal"
         case .installedFirst: "arrow.down.circle"
         }
@@ -373,35 +375,106 @@ nonisolated enum LibraryProjector {
     static func project(
         _ items: [LibraryItem], searchText: String, sources: Set<LibrarySourceFilter>,
         availability: Set<LibraryAvailabilityFilter>, compatibility: Set<LibraryCompatibilityFilter>,
-        sort: LibrarySort, producer: String = "", favorites: Set<String> = [], favoritesOnly: Bool = false
+        sort: LibrarySort, producer: String = ""
     ) -> [LibraryItem] {
-        let terms = normalized(searchText).split(separator: " ").map(String.init)
-        let recentCutoff = Calendar.current.date(byAdding: .day, value: -30, to: .now) ?? .distantPast
+        project(
+            items,
+            request: LibraryProjectionRequest(
+                searchText: searchText,
+                refinements: LibraryRefinements(
+                    sources: sources, availability: availability, compatibility: compatibility, producer: producer
+                ),
+                sort: sort
+            )
+        )
+    }
+
+    static func project(_ items: [LibraryItem], request: LibraryProjectionRequest, now: Date = .now) -> [LibraryItem] {
+        let matcher = Matcher(request: request, now: now)
         return items.filter { item in
-            if !terms.isEmpty {
-                let haystack = normalized(item.searchText)
-                guard terms.allSatisfy(haystack.contains) else { return false }
-            }
-            guard producer.isEmpty || matchesProducer(producer, item: item) else { return false }
-            guard !favoritesOnly || favorites.contains(item.favoriteKey) else { return false }
-            guard sources.isEmpty || sources.contains(item.source) else { return false }
-            if !availability.isEmpty {
-                let matches = availability.contains { filter in
-                    switch filter {
-                    case .installed: item.installed
-                    case .notInstalled: !item.installed
-                    case .readyToPlay: item.readyToPlay
-                    case .recent: item.lastUsed.map { $0 >= recentCutoff } ?? false
-                    case .neverUsed: item.lastUsed == nil
-                    case .needsAttention: item.needsAttention
-                    }
-                }
-                guard matches else { return false }
-            }
-            guard compatibility.isEmpty || compatibility.contains(compatibilityFilter(item)) else { return false }
-            return true
+            matcher.matchesSearch(item) && matcher.matchesSource(item)
+                && matcher.matchesAvailability(item) && matcher.matchesCompatibility(item)
         }
-        .sorted { ordered($0, before: $1, by: sort) }
+        .sorted { ordered($0, before: $1, by: request.sort, reversed: request.reversed) }
+    }
+
+    /// Counts each filter against the other active filters, so a count always
+    /// equals the number of games shown after choosing that filter.
+    static func facets(_ items: [LibraryItem], request: LibraryProjectionRequest, now: Date = .now) -> LibraryFacets {
+        let matcher = Matcher(request: request, now: now)
+        var facets = LibraryFacets()
+        for item in items where request.scope.contains(item, favorites: request.favorites) {
+            facets.scopeTotal += 1
+            guard matcher.matchesSearch(item) else { continue }
+            let source = matcher.matchesSource(item)
+            let availability = matcher.matchesAvailability(item)
+            let compatibility = matcher.matchesCompatibility(item)
+            if availability, compatibility { facets.sources[item.source, default: 0] += 1 }
+            if source, availability { facets.compatibility[compatibilityFilter(item), default: 0] += 1 }
+            if source, compatibility {
+                facets.anyAvailability += 1
+                for filter in LibraryAvailabilityFilter.allCases where matcher.matches(item, filter) {
+                    facets.availability[filter, default: 0] += 1
+                }
+            }
+        }
+        return facets
+    }
+
+    static func counts(_ items: [LibraryItem], hidden: Int, favorites: Set<String>) -> LibraryCounts {
+        var counts = LibraryCounts()
+        counts.all = items.count
+        counts.hidden = hidden
+        for item in items {
+            counts.sources[item.source, default: 0] += 1
+            if item.installed { counts.installed += 1 }
+            if favorites.contains(item.favoriteKey) { counts.favorites += 1 }
+        }
+        return counts
+    }
+
+    private struct Matcher {
+        let request: LibraryProjectionRequest
+        let terms: [String]
+        let recentCutoff: Date
+
+        init(request: LibraryProjectionRequest, now: Date) {
+            self.request = request
+            terms = normalized(request.searchText).split(separator: " ").map(String.init)
+            recentCutoff = Calendar.current.date(byAdding: .day, value: -30, to: now) ?? .distantPast
+        }
+
+        func matchesSearch(_ item: LibraryItem) -> Bool {
+            guard request.scope.contains(item, favorites: request.favorites) else { return false }
+            let producer = request.refinements.producer
+            guard producer.isEmpty || matchesProducer(producer, item: item) else { return false }
+            guard !terms.isEmpty else { return true }
+            let haystack = normalized(item.searchText)
+            return terms.allSatisfy(haystack.contains)
+        }
+
+        func matchesSource(_ item: LibraryItem) -> Bool {
+            request.refinements.sources.isEmpty || request.refinements.sources.contains(item.source)
+        }
+
+        func matchesAvailability(_ item: LibraryItem) -> Bool {
+            request.refinements.availability.isEmpty || request.refinements.availability.contains { matches(item, $0) }
+        }
+
+        func matchesCompatibility(_ item: LibraryItem) -> Bool {
+            request.refinements.compatibility.isEmpty || request.refinements.compatibility.contains(compatibilityFilter(item))
+        }
+
+        func matches(_ item: LibraryItem, _ filter: LibraryAvailabilityFilter) -> Bool {
+            switch filter {
+            case .installed: item.installed
+            case .notInstalled: !item.installed
+            case .readyToPlay: item.readyToPlay
+            case .recent: item.lastUsed.map { $0 >= recentCutoff } ?? false
+            case .neverUsed: item.lastUsed == nil
+            case .needsAttention: item.needsAttention
+            }
+        }
     }
 
     static func compatibilityFilter(_ rating: CompatibilityRating) -> LibraryCompatibilityFilter {
@@ -437,7 +510,6 @@ nonisolated enum LibraryProjector {
         String(value.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: .current)
             .flatMap { baseLetters[$0] ?? String($0) })
             .lowercased()
-            .replacingOccurrences(of: "ł", with: "l")
             .split(whereSeparator: \.isWhitespace)
             .joined(separator: " ")
     }
@@ -451,23 +523,41 @@ nonisolated enum LibraryProjector {
                 .contains { normalized(String($0)) == wanted }
     }
 
-    private static func ordered(_ lhs: LibraryItem, before rhs: LibraryItem, by sort: LibrarySort) -> Bool {
+    static func ordered(_ lhs: LibraryItem, before rhs: LibraryItem, by sort: LibrarySort, reversed: Bool) -> Bool {
         let nameOrder = lhs.name.localizedStandardCompare(rhs.name)
+        let result: Bool?
         switch sort {
-        case .nameAscending: return nameOrder == .orderedAscending
-        case .nameDescending: return nameOrder == .orderedDescending
-        case .lastUsed:
-            if lhs.lastUsed != rhs.lastUsed { return (lhs.lastUsed ?? .distantPast) > (rhs.lastUsed ?? .distantPast) }
-        case .playtime:
-            if lhs.playtimeMinutes != rhs.playtimeMinutes { return (lhs.playtimeMinutes ?? -1) > (rhs.playtimeMinutes ?? -1) }
-        case .rating:
-            if lhs.ratingScore != rhs.ratingScore { return (lhs.ratingScore ?? -1) > (rhs.ratingScore ?? -1) }
-        case .compatibility:
-            if rank(lhs.compatibility) != rank(rhs.compatibility) { return rank(lhs.compatibility) > rank(rhs.compatibility) }
-        case .installedFirst:
-            if lhs.installed != rhs.installed { return lhs.installed }
+        case .nameAscending: return nameOrder == (reversed ? .orderedDescending : .orderedAscending)
+        case .nameDescending: return nameOrder == (reversed ? .orderedAscending : .orderedDescending)
+        case .lastUsed: result = descending(lhs.lastUsed, rhs.lastUsed, reversed: reversed)
+        case .playtime: result = descending(played(lhs), played(rhs), reversed: reversed)
+        case .rating: result = descending(lhs.ratingScore, rhs.ratingScore, reversed: reversed)
+        case .size: result = descending(lhs.storageBytes, rhs.storageBytes, reversed: reversed)
+        case .compatibility: result = descending(rank(lhs), rank(rhs), reversed: reversed)
+        case .installedFirst: result = descending(lhs.installed ? 1 : 0, rhs.installed ? 1 : 0, reversed: reversed)
         }
-        return nameOrder == .orderedAscending
+        return result ?? (nameOrder == .orderedAscending)
+    }
+
+    /// Largest first unless reversed. Missing values stay last in both directions; equal values return `nil`.
+    private static func descending<Value: Comparable>(_ lhs: Value?, _ rhs: Value?, reversed: Bool) -> Bool? {
+        switch (lhs, rhs) {
+        case (nil, nil): return nil
+        case (_?, nil): return true
+        case (nil, _?): return false
+        case (let lhs?, let rhs?):
+            if lhs == rhs { return nil }
+            return reversed ? lhs < rhs : lhs > rhs
+        }
+    }
+
+    /// Stores report zero minutes when they have no playtime, so zero counts as missing.
+    private static func played(_ item: LibraryItem) -> Int? {
+        item.playtimeMinutes.flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    private static func rank(_ item: LibraryItem) -> Int {
+        item.supportsNativeMacOS ? 5 : rank(item.compatibility)
     }
 
     private static func rank(_ rating: CompatibilityRating) -> Int {

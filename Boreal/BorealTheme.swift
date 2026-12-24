@@ -4,7 +4,6 @@ import SwiftUI
 // status colours appear only next to text that says the same thing.
 
 enum BorealSpacing {
-    static let tight: CGFloat = 8
     static let item: CGFloat = 12
     static let group: CGFloat = 20
     static let section: CGFloat = 32
@@ -246,7 +245,7 @@ struct BorealTabStrip<Tab: Hashable>: View {
     }
 }
 
-private struct BorealTabButton: View {
+struct BorealTabButton: View {
     let title: LocalizedStringResource
     let isSelected: Bool
     let underline: Namespace.ID

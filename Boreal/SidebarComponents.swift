@@ -1,75 +1,40 @@
 import SwiftUI
 
-/// Every row of the main sidebar. Library rows are saved filter combinations,
-/// the remaining rows open their own screen.
-enum SidebarItem: Hashable {
-    case discovery
-    case library
-    case installed
-    case favorites
-    case source(LibrarySourceFilter)
-    case downloads
-    case accounts
-    case controllers
-    case environments
-    case settings
-}
-
-struct SidebarCounts {
-    let total: Int
-    let installed: Int
-    let favorites: Int
-    let sources: [LibrarySourceFilter: Int]
-
-    init(items: [LibraryItem], favoriteKeys: Set<String>) {
-        total = items.count
-        installed = items.lazy.filter(\.installed).count
-        favorites = items.lazy.filter { favoriteKeys.contains($0.favoriteKey) }.count
-        sources = items.reduce(into: [:]) { $0[$1.source, default: 0] += 1 }
-    }
-}
-
-struct BorealSidebarRow: View {
-    let title: LocalizedStringResource
-    let symbol: String
-    var assetName: String?
-    var count: Int?
-    /// The symbol answers when the number changes, for example a new download.
-    var bouncesOnChange = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var badgeText: Text? {
-        guard let count, count > 0 else { return nil }
-        return Text(count.formatted()).monospacedDigit()
-    }
+struct BorealStoreSidebarRow: View {
+    let source: LibrarySourceFilter
 
     var body: some View {
         Label {
-            Text(title)
+            Text(source.title)
         } icon: {
-            if let assetName {
-                BorealStoreMark(assetName: assetName)
-            } else {
-                Image(systemName: symbol)
-                    .symbolEffect(.bounce, value: bouncesOnChange && !reduceMotion ? count ?? 0 : 0)
-            }
+            BorealStoreMark(source: source)
         }
-        .badge(badgeText)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
 }
 
-/// Store logos are single-colour templates, so they follow the text colour.
 struct BorealStoreMark: View {
-    let assetName: String
-    var size: CGFloat = 16
+    let source: LibrarySourceFilter
+    var size: CGFloat = 20
 
     var body: some View {
-        Image(assetName)
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
+        ZStack {
+            RoundedRectangle(cornerRadius: size / 4, style: .continuous)
+                .fill(source.brandGradient)
+            if let assetName = source.brandAssetName {
+                Image(assetName)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(size * (source == .epic ? 0.15 : 0.2))
+            } else {
+                Image(systemName: "square.grid.2x2.fill")
+                    .font(.system(size: size * 0.45, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
@@ -80,6 +45,23 @@ extension LibrarySourceFilter {
         case .steam: "SteamLogo"
         case .epic: "EpicGamesLogo"
         case .gog: "GOGLogo"
+        }
+    }
+
+    var brandGradient: LinearGradient {
+        switch self {
+        case .boreal:
+            LinearGradient(colors: [.cyan, .blue], startPoint: .topLeading, endPoint: .bottomTrailing)
+        case .steam:
+            LinearGradient(
+                colors: [Color(red: 0.10, green: 0.18, blue: 0.29), Color(red: 0.10, green: 0.55, blue: 0.78)], startPoint: .topLeading,
+                endPoint: .bottomTrailing)
+        case .epic:
+            LinearGradient(colors: [Color(red: 0.18, green: 0.18, blue: 0.20), .black], startPoint: .topLeading, endPoint: .bottomTrailing)
+        case .gog:
+            LinearGradient(
+                colors: [Color(red: 0.39, green: 0.18, blue: 0.56), Color(red: 0.74, green: 0.32, blue: 0.77)], startPoint: .topLeading,
+                endPoint: .bottomTrailing)
         }
     }
 }

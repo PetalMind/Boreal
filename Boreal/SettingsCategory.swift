@@ -3,6 +3,9 @@ import SwiftUI
 enum SettingsCategory: String, CaseIterable, Identifiable {
     case general, downloads, storage, runtime, controllers, fullscreen, overlay, integrations, advanced
 
+    /// Set before opening the Settings window to show a specific category.
+    static let selectionKey = "settingsCategory"
+
     var id: Self { self }
 
     var title: LocalizedStringResource {

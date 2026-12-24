@@ -127,15 +127,27 @@ struct BorealApp: App {
         .defaultSize(width: 1040, height: 680)
         .commands {
             CommandGroup(after: .newItem) {
-                Button("Install Windows App…") {
+                Button(.Library.installWindowsApp) {
                     NotificationCenter.default.post(name: .installWindowsApp, object: nil)
                 }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
+                Button(.Library.refreshLibrary) {
+                    NotificationCenter.default.post(name: .refreshLibrary, object: nil)
+                }
+                .keyboardShortcut("r", modifiers: .command)
             }
-            CommandMenu("View") {
-                Button("Grid") { NotificationCenter.default.post(name: .showLibraryGrid, object: nil) }
+            CommandGroup(after: .textEditing) {
+                Button(.Library.findInLibrary) {
+                    NotificationCenter.default.post(name: .findInLibrary, object: nil)
+                }
+                .keyboardShortcut("f", modifiers: .command)
+            }
+            SidebarCommands()
+            // Extends the system View menu instead of adding a second one.
+            CommandGroup(before: .toolbar) {
+                Button(.Library.showAsGrid) { NotificationCenter.default.post(name: .showLibraryGrid, object: nil) }
                     .keyboardShortcut("1", modifiers: .command)
-                Button("List") { NotificationCenter.default.post(name: .showLibraryList, object: nil) }
+                Button(.Library.showAsList) { NotificationCenter.default.post(name: .showLibraryList, object: nil) }
                     .keyboardShortcut("2", modifiers: .command)
                 Divider()
                 Button("Larger Covers") { coverSize = LibraryCoverSize.clamped(coverSize + LibraryCoverSize.step) }
@@ -157,6 +169,7 @@ struct BorealApp: App {
                     Button("Diagnostic") { GameOverlayController.shared.setDetailLevel(.diagnostic) }
                         .keyboardShortcut("3", modifiers: [.command, .option])
                 }
+                Divider()
             }
         }
 
@@ -172,10 +185,11 @@ extension Notification.Name {
     static let installWindowsApp = Notification.Name("Boreal.installWindowsApp")
     static let showLibraryGrid = Notification.Name("Boreal.showLibraryGrid")
     static let showLibraryList = Notification.Name("Boreal.showLibraryList")
+    static let refreshLibrary = Notification.Name("Boreal.refreshLibrary")
+    static let findInLibrary = Notification.Name("Boreal.findInLibrary")
     static let borealControllerConnected = Notification.Name("Boreal.controllerConnected")
     static let borealControllerInputPressed = Notification.Name("Boreal.controllerInputPressed")
     static let borealControllerQuickMenu = Notification.Name("Boreal.controllerQuickMenu")
-    static let borealOpenRuntimeSettings = Notification.Name("Boreal.openRuntimeSettings")
     static let borealRuntimeImportCompleted = Notification.Name("Boreal.runtimeImportCompleted")
 }
 

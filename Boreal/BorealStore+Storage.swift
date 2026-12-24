@@ -403,6 +403,4 @@ extension BorealStore {
             }
         }
     }
-
-    func rebuildShaderCache(for game: StoreLibraryGame) { clearGameDiskStorage(.shaders, for: game) }
 }

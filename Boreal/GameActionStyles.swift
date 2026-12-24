@@ -10,7 +10,7 @@ enum GamePrimaryActionState: Equatable {
 }
 
 struct GamePrimaryActionButton: View {
-    let title: String
+    let title: Text
     let symbol: String
     let state: GamePrimaryActionState
     let action: () -> Void
@@ -30,7 +30,7 @@ struct GamePrimaryActionButton: View {
 
     var body: some View {
         Button(action: action) {
-            Label(title, systemImage: symbol)
+            Label { title } icon: { Image(systemName: symbol) }
                 .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
                 .symbolEffect(.pulse, isActive: isWorking && !reduceMotion)
                 .frame(minWidth: 112)
@@ -92,29 +92,6 @@ struct BorealCircleActionLabel: View {
             .scaleEffect(reduceMotion || !isHovered ? 1 : 1.06)
             .onHover { isHovered = $0 }
             .animation(motion.lift, value: isHovered)
-    }
-}
-
-struct BorealRailActionButtonStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var isHovered = false
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.callout)
-            .foregroundStyle(configuration.role == .destructive ? Color.red : Color.primary)
-            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-            .padding(.horizontal, 8)
-            .background(
-                Color.primary.opacity(isHovered && isEnabled ? 0.07 : 0),
-                in: RoundedRectangle(cornerRadius: BorealRadius.control)
-            )
-            .padding(.horizontal, -8)
-            .onHover { isHovered = $0 }
-            .contentShape(Rectangle())
-            .opacity(isEnabled ? (configuration.isPressed ? 0.65 : 1) : 0.4)
-            .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).hover, value: isHovered)
-            .animation(BorealMotionEnvironment(reduceMotion: reduceMotion).instant, value: configuration.isPressed)
     }
 }
 

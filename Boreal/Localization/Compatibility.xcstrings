@@ -33,14 +33,6 @@
       },
       "extractionState": "manual"
     },
-    "macViaWine": {
-      "comment": "Compatibility badge prefix for Windows games running through Wine.",
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Mac via Wine" } },
-        "pl": { "stringUnit": { "state": "translated", "value": "Mac przez Wine" } }
-      },
-      "extractionState": "manual"
-    },
     "menuOnlyTitle": {
       "comment": "AppleGamingWiki rating for a game that reaches only its menu.",
       "localizations": {
@@ -200,22 +192,6 @@
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Parallels" } },
         "pl": { "stringUnit": { "state": "translated", "value": "Parallels" } }
-      },
-      "extractionState": "manual"
-    },
-    "methods": {
-      "comment": "Label for the number of compatibility methods reported by the community.",
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "methods" } },
-        "pl": { "stringUnit": { "state": "translated", "value": "metod" } }
-      },
-      "extractionState": "manual"
-    },
-    "reports": {
-      "comment": "Label for the number of community compatibility reports.",
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "reports" } },
-        "pl": { "stringUnit": { "state": "translated", "value": "raportów" } }
       },
       "extractionState": "manual"
     },

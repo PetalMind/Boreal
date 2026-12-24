@@ -7,6 +7,7 @@ import SwiftUI
 struct ConsoleModeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(BorealStore.self) private var store
+    @Environment(\.openSettings) private var openSettings
     @State private var section = ConsoleSection.home
     @State private var projectedLibrary = LibraryProjectionCache()
     @State private var focusedID: LibraryItem.ID?
@@ -686,7 +687,8 @@ struct ConsoleModeView: View {
                 store.toggleFavorite(key: item.favoriteKey)
             }
             Button("Controller Settings") {
-                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                UserDefaults.standard.set(SettingsCategory.controllers.rawValue, forKey: SettingsCategory.selectionKey)
+                openSettings()
             }
         }
         Button("Cancel", role: .cancel) {}

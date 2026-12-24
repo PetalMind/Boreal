@@ -852,17 +852,16 @@ struct DiscoveryGameTile: View {
 
 struct SavedDiscoveryGamesView: View {
     @Environment(BorealStore.self) private var store
-    var searchText: String
     @AppStorage("savedDiscoveryGamesByDeal") private var sortsByDeal = false
     @AppStorage(ITADPriceService.countryCodeDefaultsKey) private var itadCountryCode = ""
     @State private var itadCredentials = ITADCredentials.shared
     @State private var selectedGame: AppleGamingWikiGame?
 
     private var games: [AppleGamingWikiGame] {
-        let matching = store.savedDiscoveryGames.filter { searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText) }
-        guard sortsByDeal else { return matching }
+        let saved = store.savedDiscoveryGames
+        guard sortsByDeal else { return saved }
         // Equal discounts keep the order in which the games were saved.
-        return matching.enumerated().sorted { lhs, rhs in
+        return saved.enumerated().sorted { lhs, rhs in
             let (left, right) = (dealRank(lhs.element), dealRank(rhs.element))
             return left == right ? lhs.offset < rhs.offset : left > right
         }.map(\.element)

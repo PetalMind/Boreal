@@ -11,22 +11,25 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @Environment(BorealStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var selection: SidebarDestination? = .library
+    @State private var selection: SidebarDestination
     @State private var libraryPath: [LibraryRoute] = []
     /// The game page above the library. Only opening and removing it redraws
     /// this view; the animation in between belongs to the presentation.
     @State private var gamePage: GamePagePresentation?
     @State private var coverLocator = LibraryCoverLocator()
-    @State private var sidebarProjection = LibraryProjectionCache()
     @State private var searchText = ""
     @State private var discoverySearchText = ""
     @AppStorage("libraryStyle") private var libraryStyle = LibraryStyle.grid
     @AppStorage("librarySort") private var librarySort = LibrarySort.nameAscending
+    @AppStorage("librarySortReversed") private var librarySortReversed = false
     @AppStorage("libraryGrouping") private var libraryGrouping = LibraryGrouping.source
-    @AppStorage("librarySourceFilters") private var librarySourceFilters = ""
-    @AppStorage("libraryAvailabilityFilters") private var libraryAvailabilityFilters = ""
-    @AppStorage("libraryCompatibilityFilters") private var libraryCompatibilityFilters = ""
+    @AppStorage(LibraryCoverSize.storageKey) private var libraryCoverSize = LibraryCoverSize.standard
+    @AppStorage("librarySourceFilters") private var librarySourceFilters = LibraryFilterPreference<LibrarySourceFilter>()
+    @AppStorage("libraryAvailabilityFilters") private var libraryAvailabilityFilters = LibraryFilterPreference<LibraryAvailabilityFilter>()
+    @AppStorage("libraryCompatibilityFilters") private var libraryCompatibilityFilters = LibraryFilterPreference<LibraryCompatibilityFilter>()
     @AppStorage("libraryProducerFilter") private var libraryProducerFilter = ""
+    @State private var libraryProjection = LibraryProjectionCache()
+    @FocusState private var isSearchFocused: Bool
     @State private var showsImporter = false
     @State private var showsGameDiscovery = false
     @State private var installCandidate: InstallCandidate?
@@ -46,6 +49,13 @@ struct ContentView: View {
     }
 
     enum LibraryStyle: String, CaseIterable { case grid, list }
+
+    private static let savedScopeKey = "libraryScope"
+
+    init() {
+        let saved = UserDefaults.standard.string(forKey: Self.savedScopeKey).flatMap(LibraryScope.init(rawValue:)) ?? .all
+        _selection = State(initialValue: .library(saved == .hidden ? .all : saved))
+    }
 
     var body: some View {
         Group {
@@ -97,48 +107,9 @@ struct ContentView: View {
     private var desktopBody: some View {
         NavigationSplitView {
             sidebar
-                .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 280)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 224, max: 300)
         } detail: {
-            NavigationStack(path: $libraryPath) {
-                ZStack {
-                    BorealGlassBackdrop()
-                    destinationView
-                        .allowsHitTesting(gamePage == nil)
-                        .accessibilityHidden(gamePage != nil)
-
-                    if let gamePage, let game = transitionGame {
-                        StoreGameDetailView(
-                            game: game,
-                            onSelectProducer: showProducer,
-                            presentation: gamePage
-                        )
-                        .id(gamePage.gameID)
-                        .onAppear {
-                            // Lets the page reach the screen first. Building
-                            // it would otherwise swallow the first frames.
-                            DispatchQueue.main.async { gamePage.open(with: motion) }
-                        }
-                        .zIndex(100)
-                        .transition(.identity)
-                    }
-                }
-                .onChange(of: transitionGame == nil) { _, isMissing in
-                    // A refresh can remove the game while its page is open.
-                    if isMissing { gamePage = nil }
-                }
-                .frame(minWidth: 640, minHeight: 500)
-                .navigationTitle(navigationTitle)
-                .navigationSubtitle(navigationSubtitle)
-                // The game page prints its own title over the artwork.
-                .toolbar(removing: isGameTransitionActive ? .title : nil)
-                .toolbar { toolbarContent }
-                .navigationDestination(for: LibraryRoute.self) { route in
-                    routeView(route)
-                }
-                .onExitCommand {
-                    if isGameTransitionActive { closeGameTransition() }
-                }
-            }
+            detailStack
         }
         .navigationSplitViewStyle(.balanced)
         .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.windowsExecutable, .windowsInstaller], allowsMultipleSelection: false) { result in
@@ -147,6 +118,8 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .installWindowsApp)) { _ in showsImporter = true }
         .onReceive(NotificationCenter.default.publisher(for: .showLibraryGrid)) { _ in showLibrary(style: .grid) }
         .onReceive(NotificationCenter.default.publisher(for: .showLibraryList)) { _ in showLibrary(style: .list) }
+        .onReceive(NotificationCenter.default.publisher(for: .refreshLibrary)) { _ in refreshLibrary() }
+        .onReceive(NotificationCenter.default.publisher(for: .findInLibrary)) { _ in focusSearch() }
         .onChange(of: runningOverlayGames, initial: true) { _, games in
             GameOverlayController.shared.synchronize(games: games)
         }
@@ -174,6 +147,49 @@ struct ContentView: View {
                 retry: issue.retryApplicationID.map { id in { store.retry(id) } },
                 dismiss: { store.presentedIssue = nil }
             )
+        }
+    }
+
+    /// Apart from the split view, because the compiler gives up on one expression this long.
+    private var detailStack: some View {
+        NavigationStack(path: $libraryPath) {
+            ZStack {
+                BorealGlassBackdrop()
+                destinationView
+                    .allowsHitTesting(gamePage == nil)
+                    .accessibilityHidden(gamePage != nil)
+
+                if let gamePage, let game = transitionGame {
+                    StoreGameDetailView(
+                        game: game,
+                        onSelectProducer: showProducer,
+                        presentation: gamePage
+                    )
+                    .id(gamePage.gameID)
+                    .onAppear {
+                        // Lets the page reach the screen first. Building
+                        // it would otherwise swallow the first frames.
+                        DispatchQueue.main.async { gamePage.open(with: motion) }
+                    }
+                    .zIndex(100)
+                    .transition(.identity)
+                }
+            }
+            .onChange(of: transitionGame == nil) { _, isMissing in
+                // A refresh can remove the game while its page is open.
+                if isMissing { gamePage = nil }
+            }
+            .frame(minWidth: 640, minHeight: 500)
+            .navigationTitle(isGameTransitionActive ? transitionTitle : Text(title))
+            // The game page prints its own title over the artwork.
+            .toolbar(removing: isGameTransitionActive ? .title : nil)
+            .toolbar { toolbarContent }
+            .navigationDestination(for: LibraryRoute.self) { route in
+                routeView(route)
+            }
+            .onExitCommand {
+                if isGameTransitionActive { closeGameTransition() }
+            }
         }
     }
 
@@ -244,129 +260,152 @@ struct ContentView: View {
     }
 
     private var sidebar: some View {
-        let counts = sidebarCounts
+        let counts = libraryCounts
         return List(selection: sidebarSelection) {
             Section {
-                sidebarRow(.discovery, title: .Navigation.discoveryTitle, symbol: "safari")
-                sidebarRow(.library, title: .Navigation.libraryTitle, symbol: "square.grid.2x2", count: counts.total)
-                sidebarRow(.installed, title: .Navigation.installedTitle, symbol: "internaldrive", count: counts.installed)
-                    .selectionDisabled(counts.installed == 0)
-                    .disabled(counts.installed == 0)
-                sidebarRow(.favorites, title: .Navigation.favoritesTitle, symbol: "heart", count: counts.favorites)
-            }
-
-            if !counts.sources.isEmpty {
-                Section {
-                    ForEach(LibrarySourceFilter.allCases.filter { counts.sources[$0] != nil }, id: \.self) { source in
-                        sidebarRow(
-                            .source(source),
-                            title: source.title,
-                            symbol: "shippingbox",
-                            assetName: source.brandAssetName,
-                            count: counts.sources[source]
-                        )
-                    }
-                } header: { Text(.Navigation.sourcesSectionTitle) }
+                sidebarRow(.discovery, title: .Navigation.discoveryTitle, symbol: "sparkles")
             }
 
             Section {
-                sidebarRow(.downloads, title: .Navigation.downloadsTitle, symbol: "arrow.down.circle", count: activeDownloadCount, bouncesOnChange: true)
+                sidebarRow(.library(.all), title: .Navigation.allGamesTitle, symbol: "square.grid.2x2", count: counts.all)
+                sidebarRow(.library(.installed), title: .Navigation.installedTitle, symbol: "internaldrive", count: counts.installed)
+                sidebarRow(.library(.favorites), title: .Navigation.favoritesTitle, symbol: "heart", count: counts.favorites)
+                if counts.hidden > 0 || selection == .library(.hidden) {
+                    sidebarRow(.library(.hidden), title: .Navigation.hiddenTitle, symbol: "eye.slash", count: counts.hidden)
+                }
+            } header: {
+                Text(.Navigation.librarySectionTitle)
+            }
+
+            Section {
+                ForEach([LibrarySourceFilter.steam, .epic, .gog, .boreal], id: \.self) { source in
+                    let destination = SidebarDestination.library(.source(source))
+                    Button { activate(destination) } label: { BorealStoreSidebarRow(source: source) }
+                        .buttonStyle(.plain)
+                        .badge(counts[.source(source)])
+                        .tag(destination)
+                }
+            } header: {
+                Text(.Navigation.sourcesSectionTitle)
+            }
+
+            Section {
+                sidebarRow(.downloads, title: .Navigation.downloadsTitle, symbol: "arrow.down.circle", count: store.activeStoreGameOperations.count, bouncesOnChange: true)
                 sidebarRow(.accounts, title: .Navigation.accountsTitle, symbol: "person.crop.circle")
-                sidebarRow(.controllers, title: .Navigation.controllersTitle, symbol: "gamecontroller")
+                sidebarRow(.controllers, title: .Navigation.controllerSettingsTitle, symbol: "gamecontroller")
                 if developerMode {
                     sidebarRow(.environments, title: .Navigation.environmentsTitle, symbol: "externaldrive")
                 }
-                sidebarRow(.settings, title: .Navigation.settingsTitle, symbol: "gearshape")
-            } header: { Text(.Navigation.manageSectionTitle) }
+            } header: {
+                Text(.Navigation.servicesSectionTitle)
+            }
         }
         .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom) { runtimeStatusButton }
+        .safeAreaInset(edge: .top) {
+            HStack(spacing: 11) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(.cyan.gradient)
+                    Image(systemName: "sparkles.rectangle.stack.fill")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+                .frame(width: 36, height: 36)
+                .shadow(color: .cyan.opacity(0.24), radius: 7, y: 3)
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("BOREAL")
+                        .font(.system(.headline, design: .rounded, weight: .bold))
+                        .tracking(1.1)
+                    Text("One library. Every world.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 12)
+            .padding(.bottom, 10)
+        }
+        .safeAreaInset(edge: .bottom) {
+            HStack(spacing: 10) {
+                runtimeStatusButton
+                SettingsLink {
+                    Label(.Navigation.settingsTitle, systemImage: "gearshape").labelStyle(.iconOnly)
+                }
+                .buttonStyle(.borderless)
+                .help(Text(.Navigation.settingsTitle))
+            }
+            .padding()
+        }
     }
 
+    /// Rows are buttons so that clicking the selected section again also closes game details.
     private func sidebarRow(
-        _ item: SidebarItem,
+        _ destination: SidebarDestination,
         title: LocalizedStringResource,
         symbol: String,
-        assetName: String? = nil,
-        count: Int? = nil,
+        count: Int = 0,
         bouncesOnChange: Bool = false
     ) -> some View {
-        BorealSidebarRow(title: title, symbol: symbol, assetName: assetName, count: count, bouncesOnChange: bouncesOnChange)
-            .tag(item)
-            // List does not report a click on the row that is already selected.
-            // Such a click still has to leave game details and reset the list.
-            .simultaneousGesture(TapGesture().onEnded {
-                activate(item)
-            })
+        Button { activate(destination) } label: {
+            Label(title, systemImage: symbol)
+                .symbolEffect(.bounce, value: bouncesOnChange && !reduceMotion ? count : 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .badge(count)
+        .tag(destination)
     }
 
     private var runtimeStatusButton: some View {
         Button {
             selectDestination(.downloads)
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 7) {
                 if store.runtimeOperationDetail != nil {
                     ProgressView().controlSize(.mini)
                 } else {
-                    BorealStatusDot(tone: runtimeFooter.tone)
+                    Image(systemName: runtimeFooter.symbol)
+                        .foregroundStyle(runtimeFooter.tint)
                 }
-                Text(runtimeFooter.title)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 4)
+                Text(runtimeFooter.title).lineLimit(1)
                 Image(systemName: controllerManager.detectionState.symbol)
-                    .foregroundStyle(controllerTone.color)
+                    .foregroundStyle(controllerTint)
                     .help(controllerHelp)
-                    .accessibilityLabel(controllerHelp)
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .font(.callout)
+        .font(.caption)
         .foregroundStyle(.secondary)
         .help(Text(runtimeFooter.help))
-        .padding(.horizontal, 18)
-        .padding(.bottom, 12)
-    }
-
-    private var sidebarCounts: SidebarCounts {
-        SidebarCounts(
-            items: sidebarProjection.items(
-                applications: store.applications,
-                storeGames: store.storeGames,
-                installations: store.installations,
-                hiddenKeys: store.hiddenLibraryKeys
-            ),
-            favoriteKeys: store.favoriteKeys
-        )
-    }
-
-    private var activeDownloadCount: Int {
-        store.storeGameOperations.values.lazy.filter(\.isCancellable).count
     }
 
     @ViewBuilder private var destinationView: some View {
-        switch selection ?? .library {
+        switch selection {
         case .discovery:
-                DiscoveryView(searchText: $discoverySearchText) {
-                    libraryPath.append(.discoveryGame($0))
-                }
-                .borealEntrance()
-                .searchable(text: $discoverySearchText, placement: .toolbar, prompt: Text(.Navigation.searchDiscovery))
-        case .library, .favorites:
+            DiscoveryView(searchText: $discoverySearchText) {
+                libraryPath.append(.discoveryGame($0))
+            }
+            .borealEntrance()
+            .searchable(text: $discoverySearchText, placement: .toolbar, prompt: Text(.Navigation.searchDiscovery))
+            .searchFocused($isSearchFocused)
+        case .library(let scope):
             LibraryView(
-                searchText: $searchText,
+                scope: scope,
+                projection: libraryProjection,
                 style: libraryStyle,
+                grouping: libraryGrouping,
+                searchText: $searchText,
                 sort: $librarySort,
-                grouping: $libraryGrouping,
-                sourceFilters: $librarySourceFilters,
-                availabilityFilters: $libraryAvailabilityFilters,
-                compatibilityFilters: $libraryCompatibilityFilters,
-                producerFilter: $libraryProducerFilter,
-                favoritesOnly: selection == .favorites,
+                reversed: $librarySortReversed,
+                refinements: libraryRefinements,
                 installAction: { showsImporter = true },
-                syncSteamAction: { store.syncSteamLibrary() },
+                openAccountsAction: { selectDestination(.accounts) },
                 importAction: { installCandidate = InstallCandidate(url: $0) },
                 selectAction: { libraryPath.append(.application($0)) },
                 selectStoreGameAction: openGameTransition,
@@ -375,7 +414,7 @@ struct ContentView: View {
                 selectDiscoveryGameAction: { libraryPath.append(.discoveryGame($0)) }
             )
             .safeAreaInset(edge: .top, spacing: 0) {
-                if selection == .library, !store.gameDiscoveryCandidates.isEmpty {
+                if scope == .all, !store.gameDiscoveryCandidates.isEmpty {
                     GameDiscoveryBanner(candidateCount: store.gameDiscoveryCandidates.count) {
                         showsGameDiscovery = true
                     }
@@ -385,11 +424,11 @@ struct ContentView: View {
             .animation(motion.panel, value: store.gameDiscoveryCandidates.isEmpty)
             .borealEntrance(y: 0)
             .searchable(text: $searchText, placement: .toolbar, prompt: Text(.Navigation.searchLibrary))
+            .searchFocused($isSearchFocused)
         case .accounts: AccountsView()
         case .environments: EnvironmentsView { showsNewEnvironment = true }.borealEntrance()
         case .downloads: DownloadsView()
         case .controllers: ControllerSettingsView().borealEntrance()
-        case .settings: BorealSettingsView().borealEntrance(y: 0)
         }
     }
 
@@ -435,13 +474,19 @@ struct ContentView: View {
     }
 
     private func showProducer(_ producer: String) {
+        selectDestination(.library(.all))
+        clearRefinements()
         libraryProducerFilter = producer
-        selectDestination(.library)
     }
 
     private var transitionGame: StoreLibraryGame? {
         guard let id = gamePage?.gameID else { return nil }
         return store.storeGame(id: id)
+    }
+
+    private var transitionTitle: Text {
+        guard let game = transitionGame else { return Text(title) }
+        return Text(verbatim: store.linkedApplication(for: game)?.name ?? game.name)
     }
 
     private var isGameTransitionActive: Bool { gamePage != nil }
@@ -466,111 +511,102 @@ struct ContentView: View {
         if isGameTransitionActive {
             ToolbarItem(placement: .navigation) {
                 Button(action: closeGameTransition) {
-                    Label { Text(.Navigation.libraryTitle) } icon: { Image(systemName: "chevron.left") }
+                    Label(.Navigation.libraryTitle, systemImage: "chevron.left")
                 }
-                .labelStyle(.iconOnly)
+                .keyboardShortcut("[", modifiers: .command)
                 .help(Text(.Navigation.libraryTitle))
             }
         }
 
-        ToolbarItem(placement: .primaryAction) {
-            Button {
-                consoleModeEnabled.toggle()
-            } label: {
-                Image(systemName: consoleModeEnabled ? "gamecontroller.fill" : "gamecontroller")
-            }
-            .help(consoleModeEnabled ? "Turn off console mode" : "Turn on console mode")
-            .accessibilityLabel(consoleModeEnabled ? "Turn off console mode" : "Turn on console mode")
-        }
-        if isLibraryVisible {
+        if showsLibraryToolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 LibraryToolbarControls(
                     style: $libraryStyle,
-                    sourceFilters: $librarySourceFilters,
-                    availabilityFilters: $libraryAvailabilityFilters,
-                    compatibilityFilters: $libraryCompatibilityFilters
+                    sort: $librarySort,
+                    reversed: $librarySortReversed,
+                    grouping: $libraryGrouping,
+                    coverSize: $libraryCoverSize
                 )
             }
-        }
-        if isLibraryVisible || (developerMode && selection == .environments) {
             ToolbarItem(placement: .primaryAction) {
-            Menu {
-                Button("Install Windows App…", systemImage: "shippingbox") { showsImporter = true }.keyboardShortcut("o", modifiers: [.command, .shift])
-                Button("Find Installed Games…", systemImage: "magnifyingglass") { showsGameDiscovery = true }
-                Button("Import Steam Library", systemImage: "arrow.triangle.2.circlepath") { store.syncSteamLibrary() }
-                    .disabled(store.isLibrarySyncing(.steam))
-                if developerMode {
-                    Divider()
-                    Button("Create Empty Environment…", systemImage: "externaldrive.badge.plus") { showsNewEnvironment = true }
+                if isRefreshingLibrary {
+                    ProgressView().controlSize(.small).help(Text(.Library.refreshLibrary))
+                } else {
+                    Button(action: refreshLibrary) {
+                        Label(.Library.refreshLibrary, systemImage: "arrow.clockwise")
+                    }
+                    .disabled(refreshableProviders.isEmpty)
+                    .help(Text(.Library.refreshLibrary))
                 }
-            } label: { Label("Add", systemImage: "plus") }
-            .menuIndicator(.hidden)
-            .help(developerMode ? "Install an app or create an environment" : "Install a Windows app")
             }
         }
+        if showsLibraryToolbar || (developerMode && selection == .environments) {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button(.Library.installWindowsApp, systemImage: "shippingbox") { showsImporter = true }
+                    Button(.Library.findInstalledGames, systemImage: "magnifyingglass") { showsGameDiscovery = true }
+                    Button(.Library.importSteamLibrary, systemImage: "arrow.triangle.2.circlepath") { store.syncSteamLibrary() }
+                        .disabled(store.isLibrarySyncing(.steam))
+                    if developerMode {
+                        Divider()
+                        Button("Create Empty Environment…", systemImage: "externaldrive.badge.plus") { showsNewEnvironment = true }
+                    }
+                } label: {
+                    Label(.Navigation.addTitle, systemImage: "plus")
+                }
+                .menuIndicator(.hidden)
+                .help(Text(.Library.addGamesHelp))
+            }
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button { consoleModeEnabled = true } label: {
+                Label(.Library.openConsoleMode, systemImage: "gamecontroller")
+            }
+            .help(Text(.Library.openConsoleMode))
+        }
     }
 
-    private var isLibraryVisible: Bool {
-        (selection == .library || selection == .favorites) && libraryPath.isEmpty && !isGameTransitionActive
-    }
-
-    private var navigationTitle: Text {
-        if isGameTransitionActive, let transitionGame { return Text(transitionGame.name) }
-        return Text(title)
-    }
-
-    private var navigationSubtitle: Text {
-        guard selection == .library, !isGameTransitionActive, libraryPath.isEmpty else { return Text(verbatim: "") }
-        let counts = sidebarCounts
-        guard counts.total > 0 else { return Text(verbatim: "") }
-        let games = String(localized: .Library.gameCount(counts.total))
-        let installed = String(localized: .Library.installedGameCount(counts.installed))
-        return Text(verbatim: "\(games), \(installed)")
+    private var showsLibraryToolbar: Bool {
+        guard case .library = selection else { return false }
+        return libraryPath.isEmpty && !isGameTransitionActive
     }
 
     private var title: LocalizedStringResource {
-        switch selection ?? .library {
-        case .library:
-            switch selectedLibraryItem {
-            case .installed: .Navigation.installedTitle
-            case .source(let source): source.title
-            default: .Navigation.libraryTitle
-            }
+        switch selection {
+        case .library(let scope): scope.title
         case .discovery: .Navigation.discoveryTitle
-        case .favorites: .Navigation.favoritesTitle
         case .accounts: .Navigation.accountsTitle
         case .environments: .Navigation.environmentsTitle
         case .downloads: .Navigation.downloadsTitle
-        case .controllers: .Navigation.controllersTitle
-        case .settings: .Navigation.settingsTitle
+        case .controllers: .Navigation.controllerSettingsTitle
         }
     }
 
-    private var runtimeFooter: (title: LocalizedStringResource, tone: BorealStatusTone, help: LocalizedStringResource) {
+    private var runtimeFooter: (title: LocalizedStringResource, symbol: String, tint: Color, help: LocalizedStringResource) {
         if store.runtimeOperationDetail != nil {
-            return (.Navigation.runtimePreparingTitle, .neutral, .Navigation.runtimePreparingHelp)
+            return (.Navigation.runtimePreparingTitle, "shippingbox", .accentColor, .Navigation.runtimePreparingHelp)
         }
         if store.runtimeStatuses.contains(where: { $0.source == .installed && $0.isVerified }) {
-            return (.Navigation.runtimeReadyTitle, .positive, .Navigation.runtimeReadyHelp)
+            return (.Navigation.runtimeReadyTitle, "checkmark.circle.fill", .green, .Navigation.runtimeReadyHelp)
         }
         if !store.localRuntimeCandidates.isEmpty {
-            return (.Navigation.wineDetectedTitle, .neutral, .Navigation.wineDetectedHelp)
+            return (.Navigation.wineDetectedTitle, "shippingbox.and.arrow.backward.fill", .cyan, .Navigation.wineDetectedHelp)
         }
         if store.runtimeStatuses.contains(where: { $0.state == .available }) {
-            return (.Navigation.runtimeAvailableTitle, .neutral, .Navigation.runtimeAvailableHelp)
+            return (.Navigation.runtimeAvailableTitle, "arrow.down.circle.fill", .accentColor, .Navigation.runtimeAvailableHelp)
         }
-        return (.Navigation.runtimeSetupNeededTitle, .attention, .Navigation.runtimeSetupNeededHelp)
+        return (.Navigation.runtimeSetupNeededTitle, "shippingbox", .orange, .Navigation.runtimeSetupNeededHelp)
     }
 
-    private var controllerTone: BorealStatusTone {
+    private var controllerTint: Color {
         switch controllerManager.detectionState {
-        case .ready: .positive
-        case .unsupported: .critical
-        case .unavailable: .neutral
+        case .ready: .green
+        case .unsupported: .red
+        case .unavailable: .gray
         }
     }
 
-    private var controllerHelp: String {
+    private var controllerHelp: LocalizedStringKey {
         switch controllerManager.detectionState {
         case .ready: "Controller detected and ready for Wine"
         case .unsupported: "Controller detected, but it does not expose the extended gamepad profile"
@@ -578,81 +614,114 @@ struct ContentView: View {
         }
     }
 
-    private var sidebarSelection: Binding<SidebarItem?> {
+    private var sidebarSelection: Binding<SidebarDestination?> {
         Binding(
-            get: { selectedSidebarItem },
-            set: { if let item = $0 { activate(item) } }
+            get: { selection },
+            set: { destination in
+                // Clearing the selection must not leave the detail column empty.
+                if let destination { selectDestination(destination) }
+            }
         )
     }
 
-    /// `nil` when the library shows a filter combination without its own row.
-    private var selectedSidebarItem: SidebarItem? {
-        switch selection ?? .library {
-        case .discovery: .discovery
-        case .favorites: .favorites
-        case .accounts: .accounts
-        case .environments: .environments
-        case .downloads: .downloads
-        case .controllers: .controllers
-        case .settings: .settings
-        case .library: selectedLibraryItem
+    /// Clicking the current library scope again closes details, then resets its filters.
+    private func activate(_ destination: SidebarDestination) {
+        if destination == selection, case .library = destination, libraryPath.isEmpty, !isGameTransitionActive {
+            clearRefinements()
+        } else {
+            selectDestination(destination)
         }
     }
 
-    private var selectedLibraryItem: SidebarItem? {
-        guard libraryCompatibilityFilters.isEmpty, libraryProducerFilter.isEmpty else { return nil }
-        if libraryAvailabilityFilters == LibraryAvailabilityFilter.installed.rawValue {
-            return librarySourceFilters.isEmpty ? .installed : nil
-        }
-        guard libraryAvailabilityFilters.isEmpty else { return nil }
-        if librarySourceFilters.isEmpty { return .library }
-        return LibrarySourceFilter(rawValue: librarySourceFilters).map(SidebarItem.source)
-    }
-
-    private func activate(_ item: SidebarItem) {
-        switch item {
-        case .discovery:
-            selectDestination(.discovery)
-            discoverySearchText = ""
-        case .library: showLibrary(source: nil)
-        case .installed: showLibrary(source: nil, availability: .installed)
-        case .favorites: showLibrary(source: nil, favorites: true)
-        case .source(let source): showLibrary(source: source)
-        case .downloads: selectDestination(.downloads)
-        case .accounts: selectDestination(.accounts)
-        case .controllers: selectDestination(.controllers)
-        case .environments: selectDestination(.environments)
-        case .settings: selectDestination(.settings)
-        }
-    }
-
-    private func selectDestination(_ destination: SidebarDestination?, route: LibraryRoute? = nil) {
+    private func selectDestination(_ destination: SidebarDestination, route: LibraryRoute? = nil) {
         // Leaving game details removes their overlay immediately.
         var transaction = Transaction()
         transaction.disablesAnimations = isGameTransitionActive
         withTransaction(transaction) {
             gamePage = nil
             libraryPath = route.map { [$0] } ?? []
+            guard destination != selection else { return }
             selection = destination
+            switch destination {
+            case .library(let scope):
+                clearRefinements()
+                UserDefaults.standard.set(scope.rawValue, forKey: Self.savedScopeKey)
+            case .discovery:
+                discoverySearchText = ""
+            case .accounts, .environments, .downloads, .controllers:
+                break
+            }
         }
     }
 
     private func showLibrary(style: LibraryStyle? = nil, route: LibraryRoute? = nil) {
         if let style { libraryStyle = style }
-        selectDestination(.library, route: route)
+        if case .library = selection {
+            selectDestination(selection, route: route)
+        } else {
+            selectDestination(.library(.all), route: route)
+        }
     }
 
-    private func showLibrary(
-        source: LibrarySourceFilter?,
-        availability: LibraryAvailabilityFilter? = nil,
-        favorites: Bool = false
-    ) {
-        selectDestination(favorites ? .favorites : .library)
+    private func clearRefinements() {
         searchText = ""
-        librarySourceFilters = source?.rawValue ?? ""
-        libraryAvailabilityFilters = availability?.rawValue ?? ""
-        libraryCompatibilityFilters = ""
-        libraryProducerFilter = ""
+        libraryRefinements.wrappedValue = LibraryRefinements()
+    }
+
+    private var libraryRefinements: Binding<LibraryRefinements> {
+        Binding(
+            get: {
+                LibraryRefinements(
+                    sources: librarySourceFilters.values,
+                    availability: libraryAvailabilityFilters.values,
+                    compatibility: libraryCompatibilityFilters.values,
+                    producer: libraryProducerFilter
+                )
+            },
+            set: { value in
+                librarySourceFilters = LibraryFilterPreference(value.sources)
+                libraryAvailabilityFilters = LibraryFilterPreference(value.availability)
+                libraryCompatibilityFilters = LibraryFilterPreference(value.compatibility)
+                libraryProducerFilter = value.producer
+            }
+        )
+    }
+
+    private var libraryCounts: LibraryCounts {
+        libraryProjection.counts(
+            applications: store.applications, storeGames: store.storeGames,
+            installations: store.installations, hiddenKeys: store.hiddenLibraryKeys,
+            favorites: store.favoriteKeys
+        )
+    }
+
+    private func focusSearch() {
+        switch selection {
+        case .library, .discovery:
+            // Details have no search field, so return to the list first.
+            selectDestination(selection)
+        case .accounts, .environments, .downloads, .controllers:
+            selectDestination(.library(.all))
+        }
+        DispatchQueue.main.async { isSearchFocused = true }
+    }
+
+    /// Stores that can refresh without asking the user to sign in first.
+    private var refreshableProviders: [GameLibraryProvider] {
+        var providers: [GameLibraryProvider] = []
+        if store.storeGames.contains(where: { $0.provider == .steam }) { providers.append(.steam) }
+        if case .connected = store.epicConnectionState { providers.append(.epic) }
+        if case .connected = store.gogConnectionState { providers.append(.gog) }
+        guard case .library(.source(let source)) = selection else { return providers }
+        return providers.filter { $0 == source.provider }
+    }
+
+    private var isRefreshingLibrary: Bool {
+        refreshableProviders.contains { store.isLibrarySyncing($0) }
+    }
+
+    private func refreshLibrary() {
+        refreshableProviders.forEach { store.syncLibrary($0) }
     }
 }
 

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
-import UniformTypeIdentifiers
 
+/// Page of an app added by hand, without details from a store.
 struct AppDetailView: View {
     @Environment(BorealStore.self) private var store
     let app: WindowsApplication
@@ -19,56 +19,51 @@ struct AppDetailView: View {
     var body: some View {
         GeometryReader { geometry in
             let inset = BorealSpacing.pageInset(for: geometry.size.width)
-            let width = max(0, geometry.size.width - inset * 2)
+            let width = min(max(0, geometry.size.width - inset * 2), 980)
             ScrollView {
-                VStack(alignment: .leading, spacing: BorealSpacing.section) {
-                    header(isCompact: width < 560)
-                    if app.status == .needsAttention { attentionCard }
-                    if !app.isInstallerOnly,
-                       store.compatibilityProfile(for: app).temporalUpscaling.optiScaler.frameGenerationEnabled {
+                VStack(alignment: .leading, spacing: 16) {
+                    header.borealEntrance()
+                    if store.showsLaunchProblem(for: app) {
+                        GameLaunchProblemView(application: app) { showsEnvironmentInspector = true }
+                    }
+                    GameDetailStatStrip(stats: stats, width: width).borealEntrance(step: 1)
+                    launchCard.borealEntrance(step: 2)
+                    if isGame, store.compatibilityProfile(for: app).temporalUpscaling.optiScaler.frameGenerationEnabled {
                         FrameGenerationStatusView(applicationID: app.id)
                     }
-                    stats(columns: width >= 700 ? 4 : (width >= 340 ? 2 : 1))
-                    if width >= 900 {
-                        HStack(alignment: .top, spacing: 44) {
-                            configurationSection
-                            VStack(alignment: .leading, spacing: BorealSpacing.section) {
-                                activitySection
-                                environmentSection
-                            }
-                        }
-                    } else {
-                        configurationSection
-                        activitySection
-                        environmentSection
-                    }
+                    if let environment { environmentCard(environment).borealEntrance(step: 3) }
+                    if developerMode { diagnosticsCard }
                 }
-                .padding(.horizontal, inset)
-                .padding(.vertical, BorealSpacing.section)
-                .frame(maxWidth: 1200, alignment: .leading)
+                .frame(width: width, alignment: .leading)
+                .padding(.vertical, 24)
                 .frame(maxWidth: .infinity)
             }
         }
-        .confirmationDialog("Remove \(app.name)?", isPresented: $showsRemoveConfirmation) {
-            Button("Remove App and Environment", role: .destructive) { store.removeApplication(app.id); didRemove() }
-            Button("Cancel", role: .cancel) { }
-        } message: { Text("This removes the app from Boreal. The original setup file is not deleted.") }
-        .confirmationDialog("Remove GTA SA DLSS Unlocker?", isPresented: $showsDLSSUnlockerUninstallConfirmation) {
-            Button("Remove Unlocker", role: .destructive) { store.uninstallDLSSUnlocker(for: app.id) }
-            Button("Cancel", role: .cancel) { }
+        .confirmationDialog(Text(.Library.removeApplication(app.name)), isPresented: $showsRemoveConfirmation) {
+            Button(.Library.removeAppAndEnvironment, role: .destructive) {
+                store.removeApplication(app.id)
+                didRemove()
+            }
+            Button(.Library.cancel, role: .cancel) {}
         } message: {
-            Text("Boreal will disable the signature override and restore the original DLLs saved before installation.")
+            Text(.Library.removeAppMessage)
         }
-        .alert("Rename Game", isPresented: $showsRenameDialog) {
-            TextField("Game name", text: $renameValue)
-            Button("Cancel", role: .cancel) { renameValue = "" }
-            Button("Rename") {
+        .confirmationDialog(Text(.Library.removeUnlockerTitle), isPresented: $showsDLSSUnlockerUninstallConfirmation) {
+            Button(.Library.removeUnlocker, role: .destructive) { store.uninstallDLSSUnlocker(for: app.id) }
+            Button(.Library.cancel, role: .cancel) {}
+        } message: {
+            Text(.Library.removeUnlockerMessage)
+        }
+        .alert(Text(.Library.renameGameTitle), isPresented: $showsRenameDialog) {
+            TextField(text: $renameValue) { Text(.Library.gameName) }
+            Button(.Library.cancel, role: .cancel) { renameValue = "" }
+            Button(.Library.rename) {
                 store.renameCustomApplication(app.id, to: renameValue)
                 renameValue = ""
             }
             .disabled(renameValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         } message: {
-            Text("Boreal will search Steam, Epic Games and GOG for artwork, description and other game details.")
+            Text(.Library.renameGameMessage)
         }
         .sheet(isPresented: $showsCompatibilityConfigurator) {
             WineCompatibilityConfigurator(application: store.application(id: app.id) ?? app)
@@ -84,104 +79,124 @@ struct AppDetailView: View {
         }
     }
 
-    private func header(isCompact: Bool) -> some View {
-        HStack(alignment: .center, spacing: isCompact ? 16 : 24) {
-            AppIconView(symbol: app.iconSymbol, size: isCompact ? 72 : 112)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(app.name)
-                    .font(.system(size: isCompact ? 24 : 34, weight: .bold))
+    private var environment: WindowsEnvironment? { store.environment(id: app.environmentID) }
+
+    /// Neither a setup file nor the hidden host of the Windows Steam client.
+    private var isGame: Bool { !app.isInstallerOnly && !app.isSteamRuntimeHost }
+
+    private var isBusy: Bool { app.status == .running || app.status.isBusy }
+
+    private var isCustomInstalled: Bool {
+        !app.isSteamRuntimeHost && (app.storeProvider == nil || app.usesStoreMetadataOnly)
+    }
+
+    /// The one GOG game known to need the Game Porting Toolkit instead of Wine.
+    private var canRecreateWithGPTK: Bool {
+        app.storeProvider == .gog
+            && app.storeExternalID == "2022341186"
+            && store.runtimeEngine(for: app) != .gamePortingToolkit
+            && !isBusy
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 22) {
+            AppIconView(symbol: app.iconSymbol, size: 104)
+            VStack(alignment: .leading, spacing: 7) {
+                Text(verbatim: app.name)
+                    .font(.largeTitle.bold())
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text(app.publisher).foregroundStyle(.secondary)
-                HStack(spacing: 14) {
+                if !app.publisher.isEmpty { Text(verbatim: app.publisher).foregroundStyle(.secondary) }
+                if app.isInstallerOnly {
+                    Label(.Library.installerOnly, systemImage: "shippingbox.fill")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                } else {
                     ApplicationStatusLabel(status: app.status)
-                    if app.isInstallerOnly {
-                        Label("Installer only", systemImage: "shippingbox")
-                            .font(.callout)
-                            .foregroundStyle(.orange)
-                    }
                 }
                 HStack(spacing: 10) {
-                    primaryAction.buttonStyle(BorealPrimaryActionButtonStyle())
-                    moreMenu
+                    primaryAction
+                        .buttonStyle(BorealPrimaryActionButtonStyle())
+                    moreActionsMenu
                 }
-                .padding(.top, 10)
+                .padding(.top, 6)
             }
             Spacer(minLength: 0)
         }
     }
 
-    private var moreMenu: some View {
+    @ViewBuilder private var primaryAction: some View {
+        switch app.status {
+        case .running:
+            Button(.Library.stop, systemImage: "stop.fill") { store.toggleRunning(app.id) }
+        case .preparing, .installing:
+            Button(.Library.preparing, systemImage: "hourglass") {}.disabled(true)
+        case .starting:
+            Button(.Library.starting, systemImage: "hourglass") {}.disabled(true)
+        case .needsAttention:
+            Button(.Library.retry, systemImage: "arrow.clockwise") { store.retry(app.id) }
+                .keyboardShortcut(.defaultAction)
+        case .unavailable:
+            Button(.Library.unavailable, systemImage: "xmark.circle") {}.disabled(true)
+        case .ready:
+            Button(app.isInstallerOnly ? .Library.runInstaller : .Library.play, systemImage: "play.fill") { store.toggleRunning(app.id) }
+                .keyboardShortcut(.defaultAction)
+        }
+    }
+
+    private var moreActionsMenu: some View {
         Menu {
-                Button("Compatibility Settings…", systemImage: "slider.horizontal.3") { showsCompatibilityConfigurator = true }
-                if !app.isInstallerOnly, !app.isSteamRuntimeHost {
-                    Button("Change Main Executable…", systemImage: "doc.badge.gearshape") {
-                        selectMainExecutable()
-                    }
-                    .disabled(app.status == .running || app.status.isBusy)
-                }
+            Section {
+                Button(.Library.compatibilitySettings, systemImage: "slider.horizontal.3") { showsCompatibilityConfigurator = true }
                 if !app.isInstallerOnly {
-                    Button("Saves…", systemImage: "externaldrive.badge.timemachine") { showsSaves = true }
-                    Button("Per-game Overrides…", systemImage: "gearshape.2") { showsAdvancedGameConfiguration = true }
+                    Button(.Library.savesAction, systemImage: "externaldrive.badge.timemachine") { showsSaves = true }
+                    Button(.Library.perGameOverrides, systemImage: "gearshape.2") { showsAdvancedGameConfiguration = true }
                 }
-                if !app.isInstallerOnly, !app.isSteamRuntimeHost {
-                    Button("Install Patch or DLC…", systemImage: "shippingbox.and.arrow.backward") {
-                        selectWindowsInstaller()
+                if isGame {
+                    Button(.Library.changeMainExecutable, systemImage: "doc.badge.gearshape") {
+                        GameFilePanels.selectMainExecutable(for: app, store: store)
                     }
-                    .disabled(app.status == .running || app.status.isBusy)
+                    .disabled(isBusy)
+                    Button(.Library.installPatchOrDLC, systemImage: "shippingbox.and.arrow.backward") {
+                        GameFilePanels.selectWindowsInstaller(for: app, store: store)
+                    }
+                    .disabled(isBusy)
                 }
                 if GameLaunchCompatibility.supportsDLSSUnlocker(for: app) {
-                    Divider()
                     if store.dlssUnlockerInstalled(for: app) {
-                        Button("Remove GTA SA DLSS Unlocker", systemImage: "arrow.uturn.backward", role: .destructive) {
+                        Button(.Library.removeUnlockerAction, systemImage: "arrow.uturn.backward", role: .destructive) {
                             showsDLSSUnlockerUninstallConfirmation = true
                         }
-                        .disabled(app.status == .running || app.status.isBusy)
+                        .disabled(isBusy)
                     } else {
-                        Button("Install GTA SA DLSS Unlocker…", systemImage: "arrow.down.app") {
-                            selectDLSSUnlockerArchive()
+                        Button(.Library.installUnlockerAction, systemImage: "arrow.down.app") {
+                            GameFilePanels.selectDLSSUnlockerArchive(for: app, store: store)
                         }
-                        .disabled(app.status == .running || app.status.isBusy)
+                        .disabled(isBusy)
                     }
                 }
-                let gameActions = store.auxiliaryExecutables(for: app)
-                if !gameActions.isEmpty {
-                    Divider()
-                    Section("Game Actions") {
-                        ForEach(gameActions) { action in
-                            Menu {
-                                Button("Run", systemImage: "play.fill") {
-                                    store.runAuxiliaryExecutable(action, for: app.id)
-                                }
-                                Button("Use as Main Executable", systemImage: "star") {
-                                    store.setPrimaryExecutable(URL(fileURLWithPath: action.executablePath), for: app.id)
-                                }
-                            } label: {
-                                Label(action.displayName, systemImage: action.role.symbol)
-                            }
-                            .disabled(app.status == .running || app.status.isBusy)
-                        }
-                    }
-                }
-                Divider()
-                Button("Show in Finder", systemImage: "folder") { revealExecutable() }
+            }
+            GameAuxiliaryExecutablesSection(application: app, isDisabled: isBusy)
+            Section {
+                Button(.Library.showInFinder, systemImage: "folder", action: revealExecutable)
                 if isCustomInstalled {
-                    Button("Rename Game…", systemImage: "pencil") {
+                    Button(.Library.renameGame, systemImage: "pencil") {
                         renameValue = app.name
                         showsRenameDialog = true
                     }
                 }
+                if developerMode, environment != nil {
+                    Button(.Library.environmentInspector, systemImage: "stethoscope") { showsEnvironmentInspector = true }
+                }
+            }
+            Section {
                 if app.status == .running {
-                    Button("Force Quit", systemImage: "xmark.octagon", role: .destructive) { store.forceQuit(app.id) }
+                    Button(.Library.forceQuit, systemImage: "xmark.octagon", role: .destructive) { store.forceQuit(app.id) }
                 }
-                if developerMode, let environment = store.environment(id: app.environmentID) {
-                    Divider()
-                    Button("Environment Inspector…", systemImage: "stethoscope") { showsEnvironmentInspector = true }
-                    Button("Open C: Drive", systemImage: "externaldrive") { openCDrive(environment) }
-                    Button("View Logs", systemImage: "doc.text.magnifyingglass") { openLogs(environment) }
-                }
-                Divider()
-                Button("Remove App…", systemImage: "trash", role: .destructive) { showsRemoveConfirmation = true }
+                Button(.Library.removeApp, systemImage: "trash", role: .destructive) { showsRemoveConfirmation = true }
+            }
         } label: {
             BorealCircleActionLabel(symbol: "ellipsis")
         }
@@ -193,249 +208,106 @@ struct AppDetailView: View {
         .accessibilityLabel(Text(.Library.moreActions))
     }
 
-    private func stats(columns: Int) -> some View {
-        let isAvailable = store.environment(id: app.environmentID) != nil
-        return BorealStatRow(columns: columns) {
-            BorealStat(
-                title: "Compatibility",
+    // MARK: Content
+
+    private var stats: [GameDetailStat] {
+        [
+            GameDetailStat(
+                id: "compatibility",
+                title: .Library.compatibilityTitle,
                 value: String(localized: app.compatibility.localizedTitle),
-                detail: compatibilityDetail,
-                tone: app.compatibility.tone,
-                symbol: app.compatibility.symbol
-            )
-            BorealStat(
-                title: "Environment",
-                value: app.windowsVersion,
-                detail: isAvailable ? String(localized: "Ready") : String(localized: "Unavailable"),
-                tone: isAvailable ? .neutral : .critical,
-                symbol: isAvailable ? nil : "xmark.circle.fill"
-            )
-            BorealStat(title: "Graphics", value: app.graphics, detail: graphicsSummary)
-            BorealStat(
-                title: "Storage",
+                caption: app.communityCompatibility.map { String(localized: $0.tier.localizedTitle) },
+                symbol: app.compatibility.symbol,
+                tint: app.compatibility.tint
+            ),
+            GameDetailStat(
+                id: "opened",
+                title: .Library.lastPlayed,
+                value: app.lastOpened?.formatted(date: .abbreviated, time: .omitted) ?? String(localized: .Library.never),
+                caption: app.lastOpened?.formatted(date: .omitted, time: .shortened),
+                symbol: "clock"
+            ),
+            GameDetailStat(
+                id: "storage",
+                title: .Library.onDisk,
                 value: store.formattedBytes(app.storageBytes),
-                detail: String(localized: "Application and environment data")
+                symbol: "internaldrive"
+            ),
+        ]
+    }
+
+    private var launchCard: some View {
+        let profile = store.compatibilityProfile(for: app)
+        let api = profile.graphicsAPI ?? GameGraphicsProfiles.profile(for: app)?.defaultAPI ?? .automatic
+        return GameDetailCard(
+            .Library.launchPlanTitle,
+            symbol: "slider.horizontal.3",
+            actionTitle: isBusy ? nil : .Library.changeSettings,
+            action: { showsCompatibilityConfigurator = true }
+        ) {
+            GameDetailFact(
+                app.isInstallerOnly ? .Library.installerFile : .Library.executable,
+                value: URL(fileURLWithPath: app.executablePath).lastPathComponent,
+                symbol: app.isInstallerOnly ? "shippingbox" : "doc"
+            )
+            GameDetailFact(.Library.runtime, value: environment?.runtime ?? String(localized: .Library.unavailable), symbol: "gearshape.2")
+            GameDetailFact(.Library.windowsVersion, value: app.windowsVersion, symbol: "window.ceiling")
+            GameDetailFact(.Library.graphics, value: "\(app.graphics) · \(profile.graphicsBackend.displayName)", symbol: "display")
+            GameDetailFact(
+                .Library.gameAPI,
+                value: api == .automatic ? String(localized: .Library.automatic) : api.displayName,
+                symbol: "square.3.layers.3d"
             )
         }
     }
 
-    private var compatibilityDetail: String {
-        if let profile = app.communityCompatibility { return "Wine · \(profile.tier.title)" }
-        return app.compatibility == .unknown
-            ? String(localized: "No unambiguous compatibility result found.")
-            : String(localized: "Configuration verified by Boreal.")
-    }
-
-    private var configurationSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            BorealSectionHeader("Configuration") {
-                Button("Configure Wine…") { showsCompatibilityConfigurator = true }
-                    .disabled(app.status == .running || app.status.isBusy)
-            }
-            VStack(spacing: 0) {
-                DetailRow(title: "Windows version", value: app.windowsVersion, symbol: "rectangle.on.rectangle")
-                DetailRow(title: "Graphics", value: app.graphics, symbol: "display")
-                DetailRow(title: "Environment", value: store.environment(id: app.environmentID)?.name ?? "Unavailable", symbol: "externaldrive")
-                DetailRow(title: app.isInstallerOnly ? "Installer" : String(localized: "Main executable"), value: URL(fileURLWithPath: app.executablePath).lastPathComponent, symbol: app.isInstallerOnly ? "shippingbox" : "doc.badge.gearshape")
-                ForEach(store.auxiliaryExecutables(for: app)) { action in
-                    DetailRow(
-                        title: action.role.displayName,
-                        value: URL(fileURLWithPath: action.executablePath).lastPathComponent,
-                        symbol: action.role.symbol
-                    )
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var isCustomInstalled: Bool {
-        !app.isSteamRuntimeHost && (app.storeProvider == nil || app.usesStoreMetadataOnly)
-    }
-
-    private func selectWindowsInstaller() {
-        let panel = NSOpenPanel()
-        panel.title = "Install Patch or DLC for \(app.name)"
-        panel.message = "Choose a Windows installer to run inside \(app.name)’s existing environment."
-        panel.prompt = "Run Installer"
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = [
-            UTType(filenameExtension: "exe") ?? .data,
-            UTType(filenameExtension: "msi") ?? .data,
-        ]
-        guard panel.runModal() == .OK, let installer = panel.url else { return }
-        store.runWindowsInstaller(installer, for: app.id)
-    }
-
-    private func selectMainExecutable() {
-        let panel = NSOpenPanel()
-        panel.title = String(localized: "Change Main Executable")
-        panel.message = String(localized: "Choose the Windows executable Boreal should start with the main Play action.")
-        panel.prompt = String(localized: "Use as Main")
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = [UTType(filenameExtension: "exe") ?? .data]
-        panel.directoryURL = URL(fileURLWithPath: app.executablePath).deletingLastPathComponent()
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        let hasSecurityScope = url.startAccessingSecurityScopedResource()
-        defer { if hasSecurityScope { url.stopAccessingSecurityScopedResource() } }
-        store.setPrimaryExecutable(url, for: app.id)
-    }
-
-    private func selectDLSSUnlockerArchive() {
-        let panel = NSOpenPanel()
-        panel.title = "Install GTA SA DLSS Unlocker"
-        panel.message = "Choose the ZIP downloaded from the linked mod page. Boreal will validate and install only the unlocker files."
-        panel.prompt = "Install Unlocker"
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = [.zip]
-        guard panel.runModal() == .OK, let archive = panel.url else { return }
-        store.installDLSSUnlocker(archive, for: app.id)
-    }
-
-    @ViewBuilder private var primaryAction: some View {
-        switch app.status {
-        case .running:
-            Button("Stop", systemImage: "stop.fill") { store.toggleRunning(app.id) }
-                .keyboardShortcut(.space, modifiers: [.command])
-        case .preparing, .starting, .installing:
-            Button(app.status == .starting ? "Starting…" : "Preparing…", systemImage: "hourglass") { }
-                .disabled(true)
-        case .needsAttention:
-            Button("Try Again", systemImage: "arrow.clockwise") { store.retry(app.id) }
-                .keyboardShortcut(.defaultAction)
-        case .unavailable:
-            Button("Unavailable", systemImage: "xmark.circle") { }.disabled(true)
-        case .ready:
-            Button(app.isInstallerOnly ? "Run Installer" : "Open", systemImage: "play.fill") { store.toggleRunning(app.id) }
-                .keyboardShortcut(.defaultAction)
-        }
-    }
-
-    private var attentionCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label {
-                Text("\(app.name) couldn’t open")
-            } icon: {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            }
-            .font(.headline)
-            Text("Boreal prepared the Windows environment, but the application exited unexpectedly.")
-            HStack {
-                Button("Try Again", systemImage: "arrow.clockwise") { store.retry(app.id) }
-                    .buttonStyle(.borderedProminent)
+    private func environmentCard(_ environment: WindowsEnvironment) -> some View {
+        GameDetailCard(.Library.windowsEnvironment, symbol: "shippingbox") {
+            GameDetailFact(.Library.environmentName, value: environment.name, symbol: "tag")
+            GameDetailFact(.Library.onDisk, value: store.formattedBytes(environment.storageBytes), symbol: "internaldrive")
+            GameDetailFact(.Library.created, value: environment.createdAt.formatted(date: .abbreviated, time: .omitted), symbol: "calendar")
+            HStack(spacing: 10) {
+                Button(.Library.openCDrive, systemImage: "externaldrive") { openCDrive(environment) }
                 if canRecreateWithGPTK {
-                    Button("Recreate Environment with GPTK", systemImage: "arrow.triangle.2.circlepath") {
+                    Button(.Library.recreateWithGPTK, systemImage: "arrow.triangle.2.circlepath") {
                         store.recreateEnvironment(app.id, with: .gamePortingToolkit)
                     }
                 }
-                if let detail = app.lastErrorDetail {
-                    DisclosureGroup("Details") {
-                        Text(detail).font(.system(.caption, design: .monospaced)).textSelection(.enabled).padding(.top, 6)
+                if developerMode {
+                    Button(.Library.showInFinder, systemImage: "folder") {
+                        if let root = environment.rootPath {
+                            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: root)])
+                        }
                     }
+                    Button(.Library.viewLogs, systemImage: "doc.text.magnifyingglass") { openLogs(environment) }
                 }
             }
-            if let diagnosis = store.lastLaunchDiagnoses[app.id] {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Likely cause: \(diagnosis.summary)")
-                        .font(.subheadline.weight(.medium))
-                    Text(diagnosis.category.playerAdvice)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    if let evidence = diagnosis.evidence.first {
-                        Text("Evidence: \(evidence.detail)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+        }
+    }
+
+    private var diagnosticsCard: some View {
+        GameDetailCard(.Library.diagnostics, symbol: "stethoscope") {
+            GameDetailFact(.Library.lastResult, value: app.lastResult ?? "—", symbol: "flag.checkered")
+            if let code = app.lastExitCode {
+                GameDetailFact(.Library.exitCode, value: String(code), symbol: "terminal")
+            }
+            if let launchPlan = store.launchPlanDiagnostics(for: app.id) {
+                DisclosureGroup {
+                    ScrollView([.horizontal, .vertical]) {
+                        Text(verbatim: launchPlan)
+                            .font(.caption.monospaced())
                             .textSelection(.enabled)
+                            .padding(.top, 6)
                     }
-                }
-                .padding(.top, 4)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .borealSurface()
-    }
-
-    private var activitySection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            BorealSectionHeader("Activity")
-            VStack(spacing: 0) {
-                DetailRow(title: "Last opened", value: app.lastOpened?.formatted(date: .abbreviated, time: .shortened) ?? "Never", symbol: "clock")
-                DetailRow(title: "Last result", value: app.lastResult ?? "No activity yet", symbol: "checkmark.circle")
-                DetailRow(title: "Runtime", value: store.environment(id: app.environmentID)?.runtime ?? "Unavailable", symbol: "gearshape.2")
-                if let code = app.lastExitCode, developerMode {
-                    DetailRow(title: "Exit code", value: String(code), symbol: "terminal")
-                }
-            }
-            if developerMode, let launchPlan = store.launchPlanDiagnostics(for: app.id) {
-                DisclosureGroup("Last LaunchPlan") {
-                    ScrollView(.horizontal) {
-                        Text(launchPlan)
-                            .font(.system(.caption2, design: .monospaced))
-                            .textSelection(.enabled)
-                            .padding(.top, 5)
-                    }
-                    .frame(maxHeight: 180)
+                    .frame(maxHeight: 220)
+                } label: {
+                    Text(.Library.lastLaunchPlan)
                 }
             }
         }
     }
 
-    @ViewBuilder private var environmentSection: some View {
-        if let environment = store.environment(id: app.environmentID) { environmentDetails(environment) }
-    }
-
-    private func environmentDetails(_ environment: WindowsEnvironment) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            BorealSectionHeader("Environment")
-            VStack(spacing: 0) {
-                DetailRow(title: "Windows", value: environment.windowsVersion, symbol: "rectangle.on.rectangle")
-                DetailRow(title: "Status", value: "Ready", symbol: "checkmark.circle")
-                DetailRow(title: "Created", value: environment.createdAt.formatted(date: .abbreviated, time: .omitted), symbol: "calendar")
-                DetailRow(title: "Storage", value: store.formattedBytes(environment.storageBytes), symbol: "internaldrive")
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack { environmentActions(environment) }
-                VStack(alignment: .leading) { environmentActions(environment) }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder private func environmentActions(_ environment: WindowsEnvironment) -> some View {
-        Button("Open C: Drive", systemImage: "folder") { openCDrive(environment) }
-        if canRecreateWithGPTK {
-            Button("Recreate Environment with GPTK", systemImage: "arrow.triangle.2.circlepath") {
-                store.recreateEnvironment(app.id, with: .gamePortingToolkit)
-            }
-        }
-        if developerMode {
-            Button("Reveal Environment in Finder", systemImage: "finder") {
-                if let root = environment.rootPath { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: root)]) }
-            }
-            Button("View Logs", systemImage: "doc.text.magnifyingglass") { openLogs(environment) }
-        }
-    }
-
-    private var canRecreateWithGPTK: Bool {
-        app.storeProvider == .gog
-            && app.storeExternalID == "2022341186"
-            && store.runtimeEngine(for: app) != .gamePortingToolkit
-            && app.status != .running
-            && !app.status.isBusy
-    }
-
-    private var graphicsSummary: String {
-        let profile = store.compatibilityProfile(for: app)
-        let api = profile.graphicsAPI ?? GameGraphicsProfiles.profile(for: app)?.defaultAPI ?? .automatic
-        return "\(api.displayName) · \(profile.graphicsBackend.displayName) translation"
-    }
+    // MARK: Files
 
     private func revealExecutable() {
         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: app.executablePath)])

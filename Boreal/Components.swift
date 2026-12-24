@@ -428,32 +428,6 @@ struct GameArtworkView: View {
     }
 }
 
-struct StorePlatformBadge: View {
-    let game: StoreLibraryGame
-
-    var body: some View {
-        if game.supportsNativeMacOS == true {
-            NativeMacOSBadge()
-        } else if game.supportsWindows == true {
-            Label("Windows via Boreal", systemImage: "wineglass")
-                .foregroundStyle(game.compatibility?.tier.rating == .unsupported ? Color.red : Color.primary)
-                .accessibilityLabel("Windows version can run through Boreal compatibility")
-        } else {
-            Label("Platform unknown", systemImage: "questionmark.circle")
-                .foregroundStyle(.secondary)
-        }
-    }
-}
-
-struct NativeMacOSBadge: View {
-    var compact = false
-
-    var body: some View {
-        Label { Text(.Compatibility.nativeTitle) } icon: { Image(systemName: "apple.logo") }
-            .font(compact ? .caption.weight(.medium) : .callout.weight(.medium))
-    }
-}
-
 struct StoreRatingBadge: View {
     let rating: StoreRating?
 
@@ -474,51 +448,13 @@ struct StoreRatingBadge: View {
     }
 }
 
-struct MacCompatibilityBadge: View {
-    let rating: CompatibilityRating
-    var compact = false
-
-    var body: some View {
-        Label {
-            if compact {
-                Text(rating.localizedTitle)
-            } else {
-                HStack(spacing: 4) {
-                    Text(.Compatibility.macViaWine)
-                    Text(rating.localizedTitle)
-                }
-            }
-        } icon: {
-            Image(systemName: rating.symbol)
-        }
-            .font(compact ? .caption2.weight(.semibold) : .callout.weight(.semibold))
-            .foregroundStyle(color)
-            .padding(.horizontal, compact ? 7 : 9)
-            .padding(.vertical, compact ? 4 : 5)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay { Capsule().stroke(color.opacity(0.45), lineWidth: 1) }
-            .shadow(color: .black.opacity(compact ? 0.25 : 0), radius: 5, y: 2)
-            .accessibilityLabel(Text("\(String(localized: .Compatibility.macViaWine)): \(String(localized: rating.localizedTitle))"))
-    }
-
-    private var color: Color {
-        switch rating {
-        case .excellent: .green
-        case .good: .teal
-        case .limited: .orange
-        case .unknown: .secondary
-        case .unsupported: .red
-        }
-    }
-}
-
 struct ApplicationStatusLabel: View {
     let status: ApplicationStatus
     var subtle = false
 
     var body: some View {
         Label {
-            Text(status.rawValue)
+            Text(title)
         } icon: {
             if status.isBusy {
                 ProgressView().controlSize(.mini)
@@ -529,7 +465,12 @@ struct ApplicationStatusLabel: View {
         }
         .font(subtle ? .caption : .callout)
         .foregroundStyle(color)
-        .accessibilityLabel("Status: \(status.rawValue)")
+        .accessibilityLabel(Text(.Library.status))
+        .accessibilityValue(Text(title))
+    }
+
+    private var title: LocalizedStringResource {
+        LibraryStatus.application(status, installerOnly: false).title
     }
 
     private var symbol: String {
@@ -621,21 +562,21 @@ struct DetailRow: View {
 struct BorealEmptyState: View {
     let action: () -> Void
     let steamAction: () -> Void
+    let accountsAction: () -> Void
     var body: some View {
         ContentUnavailableView {
-            Label("Boreal", systemImage: "sparkles.rectangle.stack")
+            Label(.Library.emptyTitle, systemImage: "sparkles.rectangle.stack")
         } description: {
-            VStack(spacing: 6) {
-                Text("Windows apps. At home on your Mac.")
-                Text("Import your Steam Library or install a Windows app.")
-            }
+            Text(.Library.emptyDescription)
         } actions: {
             HStack {
-                Button("Import Steam Library", systemImage: "arrow.triangle.2.circlepath", action: steamAction)
-                    .buttonStyle(.borderedProminent).controlSize(.large)
-                Button("Install App", systemImage: "plus", action: action).controlSize(.large)
+                Button(.Library.importSteamLibrary, systemImage: "arrow.triangle.2.circlepath", action: steamAction)
+                    .buttonStyle(.borderedProminent)
+                Button(.Library.openAccounts, systemImage: "person.crop.circle", action: accountsAction)
+                Button(.Library.installWindowsApp, systemImage: "shippingbox", action: action)
             }
-            Text("You can also drop an .exe or .msi file here").font(.caption).foregroundStyle(.secondary)
+            .controlSize(.large)
+            Text(.Library.dropInstallerHint).font(.caption).foregroundStyle(.secondary)
         }
     }
 }
