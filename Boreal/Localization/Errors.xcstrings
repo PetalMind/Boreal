@@ -1,6 +1,2484 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ could not be installed (exit code %@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ could not be installed (exit code %2$@)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zainstalować: %1$@ (kod wyjścia %2$@)."
+          }
+        }
+      }
+    },
+    "%@ could not be launched.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się uruchomić: %@."
+          }
+        }
+      }
+    },
+    "%@ couldn’t be added": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się dodać: %@"
+          }
+        }
+      }
+    },
+    "%@ couldn’t be cleared": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się usunąć: %@"
+          }
+        }
+      }
+    },
+    "%@ couldn’t be configured": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się skonfigurować: %@"
+          }
+        }
+      }
+    },
+    "%@ couldn’t be imported": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zaimportować: %@"
+          }
+        }
+      }
+    },
+    "%@ couldn’t be installed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zainstalować: %@"
+          }
+        }
+      }
+    },
+    "%@ couldn’t be prepared": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przygotować: %@"
+          }
+        }
+      }
+    },
+    "%@ couldn’t be uninstalled": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odinstalować: %@"
+          }
+        }
+      }
+    },
+    "%@ couldn’t be updated": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zaktualizować: %@"
+          }
+        }
+      }
+    },
+    "%@ couldn’t be verified": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zweryfikować plików: %@"
+          }
+        }
+      }
+    },
+    "%@ couldn’t open": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się otworzyć: %@"
+          }
+        }
+      }
+    },
+    "%@ couldn’t stop": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zatrzymać: %@"
+          }
+        }
+      }
+    },
+    "%@ couldn’t switch runtime": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zmienić środowiska uruchomieniowego: %@"
+          }
+        }
+      }
+    },
+    "%@ did not start": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proces %@ nie uruchomił się"
+          }
+        }
+      }
+    },
+    "%@ does not support %@ through Boreal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ does not support %2$@ through Boreal."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie obsługuje tej funkcji dla %1$@: %2$@."
+          }
+        }
+      }
+    },
+    "%@ Exit code: %@.\n%@\nLogs: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ Exit code: %2$@.\n%3$@\nLogs: %4$@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Kod wyjścia: %2$@.\n%3$@\nDzienniki: %4$@"
+          }
+        }
+      }
+    },
+    "%@ installation couldn’t be found": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie znaleziono instalacji gry %@"
+          }
+        }
+      }
+    },
+    "%@ is not ready to play": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gra nie jest gotowa do uruchomienia: %@"
+          }
+        }
+      }
+    },
+    "%@ is unavailable": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikacja jest niedostępna: %@"
+          }
+        }
+      }
+    },
+    "%@ needs preparation": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gra wymaga przygotowania: %@"
+          }
+        }
+      }
+    },
+    "%@ requires an installed Wine runtime.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wymaga zainstalowanego środowiska Wine."
+          }
+        }
+      }
+    },
+    "%@ requires an installed, verified D3DMetal runtime.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wymaga zainstalowanego i sprawdzonego środowiska z D3DMetal."
+          }
+        }
+      }
+    },
+    "%@ requires the shader library %@, which is missing or unreadable at %@. Select DirectX 9 for this installation.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ requires the shader library %2$@, which is missing or unreadable at %3$@. Select DirectX 9 for this installation."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ wymaga biblioteki shaderów %2$@, której brakuje lub nie da się odczytać: %3$@. Wybierz DirectX 9 dla tej instalacji."
+          }
+        }
+      }
+    },
+    "%@ The process list is unavailable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Lista procesów jest niedostępna."
+          }
+        }
+      }
+    },
+    "%@ wasn’t added to your Library.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie dodano do biblioteki: %@."
+          }
+        }
+      }
+    },
+    "A %@ component with version %@ is already installed with a different payload.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "A %1$@ component with version %2$@ is already installed with a different payload."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponent %1$@ w wersji %2$@ jest już zainstalowany z inną zawartością."
+          }
+        }
+      }
+    },
+    "A Boreal-managed wrapper file was modified outside Boreal at %@. It was left untouched.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plik nakładki graficznej Boreal został zmieniony poza aplikacją: %@. Boreal go nie zmienił."
+          }
+        }
+      }
+    },
+    "A different compatibility library is present at %@. It was preserved.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pod ścieżką %@ jest inna biblioteka zgodności. Została zachowana."
+          }
+        }
+      }
+    },
+    "A game is installed inside this environment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W tym środowisku jest zainstalowana gra."
+          }
+        }
+      }
+    },
+    "A native DLSS interface was not detected in the game files": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W plikach gry nie wykryto obsługi DLSS"
+          }
+        }
+      }
+    },
+    "A previous Heroes 3 DirectDraw compatibility repair needs recovery at %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poprzednia poprawka DirectDraw dla Heroes 3 wymaga odzyskania: %@."
+          }
+        }
+      }
+    },
+    "A Windows dependency could not be loaded.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się wczytać składnika Windows."
+          }
+        }
+      }
+    },
+    "An immutable %@ component with version %@ is already installed with a different digest.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "An immutable %1$@ component with version %2$@ is already installed with a different digest."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponent %1$@ w wersji %2$@ jest już zainstalowany z inną sumą kontrolną."
+          }
+        }
+      }
+    },
+    "An immutable VKD3D-Proton component with version %@ is already installed with a different digest.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponent VKD3D-Proton w wersji %@ jest już zainstalowany z inną sumą kontrolną."
+          }
+        }
+      }
+    },
+    "An incomplete Boreal DLSS Unlocker backup was found at %@. The installation was left untouched for safety.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znaleziono niekompletną kopię DLSS Unlocker: %@. Dla bezpieczeństwa instalacja nie została zmieniona."
+          }
+        }
+      }
+    },
+    "An incomplete managed component exists at %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pod ścieżką %@ jest niekompletny komponent."
+          }
+        }
+      }
+    },
+    "AppleGamingWiki changed the format of its public game list.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppleGamingWiki zmieniło format publicznej listy gier."
+          }
+        }
+      }
+    },
+    "AppleGamingWiki returned an invalid response.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppleGamingWiki zwróciło nieprawidłową odpowiedź."
+          }
+        }
+      }
+    },
+    "AppleGamingWiki returned no game records.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppleGamingWiki nie zwróciło żadnych gier."
+          }
+        }
+      }
+    },
+    "Applying architecture and renderer settings": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stosowanie ustawień architektury i renderera"
+          }
+        }
+      }
+    },
+    "Applying the Wine compatibility profile": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stosowanie profilu zgodności Wine"
+          }
+        }
+      }
+    },
+    "Backing up game files and applying the declared DLL transaction": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tworzenie kopii plików gry i dodawanie bibliotek"
+          }
+        }
+      }
+    },
+    "Backing up game files and applying the managed DLL transaction": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tworzenie kopii plików gry i dodawanie bibliotek"
+          }
+        }
+      }
+    },
+    "Backing up the original DLL and applying the validated managed runtime": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tworzenie kopii oryginalnej biblioteki i zakładanie sprawdzonej wersji"
+          }
+        }
+      }
+    },
+    "Boreal can add a GOG language only when this installation has a managed GOG manifest.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal może dodać język GOG tylko wtedy, gdy zarządza plikami tej instalacji."
+          }
+        }
+      }
+    },
+    "Boreal cannot restore the original Heroes 3 DirectDraw library at %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie może przywrócić oryginalnej biblioteki DirectDraw Heroes 3: %@."
+          }
+        }
+      }
+    },
+    "Boreal closed during this download. Resume it when you are ready.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal został zamknięty podczas tego pobierania. Wznów je, kiedy zechcesz."
+          }
+        }
+      }
+    },
+    "Boreal could not authorize GOG Cloud Saves. Reconnect the GOG account in Boreal.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie uzyskał dostępu do zapisów w chmurze GOG. Połącz ponownie konto GOG w Boreal."
+          }
+        }
+      }
+    },
+    "Boreal could not confirm the installed game files. Reconnect the volume or repair the installation first.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie potwierdził plików zainstalowanej gry. Najpierw podłącz dysk albo napraw instalację."
+          }
+        }
+      }
+    },
+    "Boreal could not determine the launch failure cause.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie ustalił, dlaczego gra się nie uruchomiła."
+          }
+        }
+      }
+    },
+    "Boreal could not download its dependency installer from the official source.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie pobrał instalatora składników z oficjalnego źródła."
+          }
+        }
+      }
+    },
+    "Boreal could not find the installed %@ game files.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie znalazł zainstalowanych plików gry z %@."
+          }
+        }
+      }
+    },
+    "Boreal could not identify a game executable under %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie znalazł pliku wykonywalnego gry w folderze %@."
+          }
+        }
+      }
+    },
+    "Boreal could not reconcile the local and GOG cloud saves automatically. Choose which copy to use.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie może sam pogodzić zapisów lokalnych z zapisami w GOG. Wybierz, której kopii użyć."
+          }
+        }
+      }
+    },
+    "Boreal could not save the refreshed GOG credentials. Reconnect your GOG account and try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie zapisał odnowionych danych logowania GOG. Połącz ponownie konto GOG i spróbuj jeszcze raz."
+          }
+        }
+      }
+    },
+    "Boreal could not verify that the installer stopped using its Windows environment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie potwierdził, że instalator przestał używać swojego środowiska Windows."
+          }
+        }
+      }
+    },
+    "Boreal couldn’t back up the save data, so nothing was removed. %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie utworzył kopii zapisów gry, więc niczego nie usunął. %@"
+          }
+        }
+      }
+    },
+    "Boreal couldn’t complete the GTA San Andreas DLSS Unlocker operation: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie dokończył operacji GTA San Andreas DLSS Unlocker: %@"
+          }
+        }
+      }
+    },
+    "Boreal couldn’t confirm that the Windows environment is idle.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie potwierdził, że środowisko Windows jest bezczynne."
+          }
+        }
+      }
+    },
+    "Boreal couldn’t determine whether the Windows environment is active.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie ustalił, czy środowisko Windows jest aktywne."
+          }
+        }
+      }
+    },
+    "Boreal couldn’t download the verified Epic support component.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie pobrał sprawdzonego składnika obsługi Epic."
+          }
+        }
+      }
+    },
+    "Boreal couldn’t download the verified GOG support component.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie pobrał sprawdzonego składnika obsługi GOG."
+          }
+        }
+      }
+    },
+    "Boreal couldn’t download Valve’s official Steam for Windows installer.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie pobrał od Valve oficjalnego instalatora Steam dla Windows."
+          }
+        }
+      }
+    },
+    "Boreal couldn’t find a writable San Andreas executable next to %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie znalazł pliku wykonywalnego San Andreas z możliwością zapisu obok %@."
+          }
+        }
+      }
+    },
+    "Boreal couldn’t find the configured application executable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie znalazł pliku wykonywalnego aplikacji."
+          }
+        }
+      }
+    },
+    "Boreal couldn’t find the configured installer.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie znalazł wybranego instalatora."
+          }
+        }
+      }
+    },
+    "Boreal couldn’t locate Wine inside the runtime package.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie znalazł Wine w pakiecie środowiska."
+          }
+        }
+      }
+    },
+    "Boreal couldn’t prepare Grim Dawn’s display settings at %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Boreal couldn’t prepare Grim Dawn’s display settings at %1$@: %2$@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie przygotował ustawień obrazu Grim Dawn (%1$@): %2$@"
+          }
+        }
+      }
+    },
+    "Boreal couldn’t prepare Sacred Gold’s display settings at %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Boreal couldn’t prepare Sacred Gold’s display settings at %1$@: %2$@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie przygotował ustawień obrazu Sacred Gold (%1$@): %2$@"
+          }
+        }
+      }
+    },
+    "Boreal couldn’t prepare Tainted Grail’s Unity runtime compatibility file at %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Boreal couldn’t prepare Tainted Grail’s Unity runtime compatibility file at %1$@: %2$@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie przygotował pliku zgodności Unity dla Tainted Grail (%1$@): %2$@"
+          }
+        }
+      }
+    },
+    "Boreal couldn’t prepare Torchlight II for direct launch. The file %@ could not be written: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Boreal couldn’t prepare Torchlight II for direct launch. The file %1$@ could not be written: %2$@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie przygotował Torchlight II do bezpośredniego uruchomienia. Nie udało się zapisać pliku %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Boreal couldn’t reconstruct the environment runtime after restart.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po ponownym uruchomieniu Boreal nie odtworzył środowiska uruchomieniowego."
+          }
+        }
+      }
+    },
+    "Boreal couldn’t recover the Windows environment session after restart.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po ponownym uruchomieniu Boreal nie odzyskał sesji środowiska Windows."
+          }
+        }
+      }
+    },
+    "Boreal couldn’t save the custom cover": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zapisać własnej okładki"
+          }
+        }
+      }
+    },
+    "Boreal couldn’t save your Library": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie zapisał biblioteki"
+          }
+        }
+      }
+    },
+    "Boreal couldn’t set the custom cover": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się ustawić własnej okładki"
+          }
+        }
+      }
+    },
+    "Boreal couldn’t set the damaged file aside, so changes made now won’t be saved. Check the free space and permissions of the Boreal folder, then reopen Boreal.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie odłożył uszkodzonego pliku, więc zmiany wprowadzone teraz nie zostaną zapisane. Sprawdź wolne miejsce i uprawnienia folderu Boreal, a potem otwórz aplikację ponownie."
+          }
+        }
+      }
+    },
+    "Boreal has no automatic repair for this problem: %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie umie sam naprawić tego problemu: %@."
+          }
+        }
+      }
+    },
+    "Boreal kept a copy of the original file and loaded everything it could read. Installed games were not touched.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal zachował kopię oryginalnego pliku i wczytał wszystko, co dało się odczytać. Zainstalowane gry pozostały bez zmian."
+          }
+        }
+      }
+    },
+    "Boreal restored the library from its last launch and kept a copy of the damaged file. Installed games were not touched.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal przywrócił bibliotekę z ostatniego uruchomienia i zachował kopię uszkodzonego pliku. Zainstalowane gry pozostały bez zmian."
+          }
+        }
+      }
+    },
+    "Boreal Runtime couldn’t be installed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zainstalować środowiska Boreal"
+          }
+        }
+      }
+    },
+    "Boreal was preparing or starting the application.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal przygotowywał lub uruchamiał aplikację."
+          }
+        }
+      }
+    },
+    "Boreal will not replace a symbolic-link game file: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie zastąpi pliku gry, który jest dowiązaniem symbolicznym: %@"
+          }
+        }
+      }
+    },
+    "Boreal's Steam startup compatibility library is missing from the app bundle.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W pakiecie aplikacji brakuje biblioteki zgodności, której Boreal używa do uruchamiania Steam."
+          }
+        }
+      }
+    },
+    "Checking active game sessions": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie uruchomionych gier"
+          }
+        }
+      }
+    },
+    "Checking and installing the independent compatibility component update": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie i instalowanie aktualizacji komponentu zgodności"
+          }
+        }
+      }
+    },
+    "Checking for updates…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie aktualizacji…"
+          }
+        }
+      }
+    },
+    "Checking runtime dependencies": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie, co używa środowiska uruchomieniowego"
+          }
+        }
+      }
+    },
+    "Checking the canonical game installation.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie instalacji gry."
+          }
+        }
+      }
+    },
+    "Checking the game’s compatibility environment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie środowiska zgodności gry."
+          }
+        }
+      }
+    },
+    "Choose a compatible runtime or repair the environment before launching.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przed uruchomieniem wybierz zgodne środowisko uruchomieniowe lub napraw środowisko gry."
+          }
+        }
+      }
+    },
+    "Choose a valid Windows save location before synchronizing cloud saves.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przed synchronizacją wybierz prawidłowy folder zapisów Windows."
+          }
+        }
+      }
+    },
+    "Choose a Windows installer in .exe or .msi format.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz instalator Windows w formacie .exe lub .msi."
+          }
+        }
+      }
+    },
+    "Choose an extracted %@ package folder or a ZIP archive.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz folder rozpakowanego pakietu %@ albo archiwum ZIP."
+          }
+        }
+      }
+    },
+    "Choose an extracted package folder or a ZIP archive.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz folder rozpakowanego pakietu albo archiwum ZIP."
+          }
+        }
+      }
+    },
+    "Choose the game’s main .exe file, not an installer, updater, helper, or uninstaller.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz główny plik .exe gry, a nie instalator, aktualizator, program pomocniczy lub deinstalator."
+          }
+        }
+      }
+    },
+    "Choose the installed game’s .app bundle.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz pakiet .app zainstalowanej gry."
+          }
+        }
+      }
+    },
+    "Choose the installer again if you want to create a new installer environment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aby utworzyć nowe środowisko instalatora, wybierz instalator ponownie."
+          }
+        }
+      }
+    },
+    "Cleaning up after the successful runtime migration": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Porządkowanie po zmianie środowiska uruchomieniowego"
+          }
+        }
+      }
+    },
+    "Close the affected games and wait for their downloads or updates to finish, then try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamknij te gry i poczekaj na zakończenie ich pobierania lub aktualizacji, a potem spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "Cloud save transfer failed: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przesłać zapisów w chmurze: %@"
+          }
+        }
+      }
+    },
+    "Compatibility preferences saved; the selected graphics configuration is unavailable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisano ustawienia zgodności, ale wybrana konfiguracja grafiki jest niedostępna."
+          }
+        }
+      }
+    },
+    "Compatibility preparation failed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przygotować zgodności"
+          }
+        }
+      }
+    },
+    "Compatibility profile couldn’t be applied": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zastosować profilu zgodności"
+          }
+        }
+      }
+    },
+    "component id does not match %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "identyfikator komponentu nie pasuje do %@"
+          }
+        }
+      }
+    },
+    "configuration error: %@; rollback error: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "configuration error: %1$@; rollback error: %2$@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "błąd konfiguracji: %1$@; błąd przywracania: %2$@"
+          }
+        }
+      }
+    },
+    "Connect the selected disk or choose another game installation location in Settings → Storage.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podłącz wybrany dysk albo wybierz inne miejsce instalacji gier w Ustawienia → Pamięć."
+          }
+        }
+      }
+    },
+    "Connect the selected disk or choose another location.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podłącz wybrany dysk albo wybierz inne miejsce."
+          }
+        }
+      }
+    },
+    "Connect the volume containing this installation, then try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podłącz dysk z tą instalacją, a potem spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "Connect your Epic Games account, then refresh the Library.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połącz konto Epic Games, a potem odśwież bibliotekę."
+          }
+        }
+      }
+    },
+    "Connect your GOG account, then refresh the Library.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połącz konto GOG, a potem odśwież bibliotekę."
+          }
+        }
+      }
+    },
+    "Copying, validating, and smoke-testing the local runtime": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiowanie, sprawdzanie i testowe uruchamianie lokalnego środowiska"
+          }
+        }
+      }
+    },
+    "Could not connect to the official Drakensang sign-in service. Check the connection and try Play again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się połączyć z oficjalną usługą logowania Drakensang. Sprawdź połączenie i ponownie wybierz Graj."
+          }
+        }
+      }
+    },
+    "Couldn’t open": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się otworzyć"
+          }
+        }
+      }
+    },
+    "Couldn’t read saved Discovery games": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odczytać zapisanych gier z Odkrywaj"
+          }
+        }
+      }
+    },
+    "Couldn’t save Discovery games": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zapisać gier z Odkrywaj"
+          }
+        }
+      }
+    },
+    "Counter-Strike 1.6 needs a compatible Wine host": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counter-Strike 1.6 wymaga zgodnej wersji Wine"
+          }
+        }
+      }
+    },
+    "Creating and validating a new %@ environment": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tworzenie i sprawdzanie nowego środowiska %@"
+          }
+        }
+      }
+    },
+    "Creating its isolated Windows environment": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tworzenie odizolowanego środowiska Windows"
+          }
+        }
+      }
+    },
+    "D3DMetal could not be inspected (code-signing status %@). Download a fresh Game Porting Toolkit evaluation environment from Apple.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się sprawdzić D3DMetal (stan podpisu kodu %@). Pobierz ponownie środowisko testowe Game Porting Toolkit od Apple."
+          }
+        }
+      }
+    },
+    "D3DMetal currently supports only 64-bit Windows games. Choose Win64 or another renderer.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D3DMetal obsługuje teraz tylko 64-bitowe gry Windows. Wybierz Win64 lub inny renderer."
+          }
+        }
+      }
+    },
+    "D3DMetal failed Apple code-signing validation (status %@). Download and extract a fresh Game Porting Toolkit evaluation environment, then import that folder again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D3DMetal nie przeszedł kontroli podpisu Apple (stan %@). Pobierz i rozpakuj ponownie środowisko testowe Game Porting Toolkit, a potem zaimportuj ten folder jeszcze raz."
+          }
+        }
+      }
+    },
+    "D3DMetal is available only for Win64. Use DXMT for the Win32 D3D11 path.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D3DMetal działa tylko z Win64. Dla D3D11 w Win32 użyj DXMT."
+          }
+        }
+      }
+    },
+    "D3DMetal requires a GPTK-capable Wine host with Apple's exception-unwind integration.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D3DMetal wymaga przystosowanego do GPTK Wine z obsługą wyjątków Apple."
+          }
+        }
+      }
+    },
+    "Dd7to9 must provide 32-bit ddraw.dll and dxwrapper.dll for this 32-bit DirectDraw game.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dla tej 32-bitowej gry DirectDraw pakiet Dd7to9 musi zawierać 32-bitowe ddraw.dll i dxwrapper.dll."
+          }
+        }
+      }
+    },
+    "Deleting Legendary account credentials": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuwanie danych logowania Legendary"
+          }
+        }
+      }
+    },
+    "Deleting local GOG credentials": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuwanie lokalnych danych logowania GOG"
+          }
+        }
+      }
+    },
+    "Dependencies couldn’t be installed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zainstalować składników"
+          }
+        }
+      }
+    },
+    "Detected Wine version does not match the imported app.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wykryta wersja Wine nie zgadza się z importowaną aplikacją."
+          }
+        }
+      }
+    },
+    "dgVoodoo2 does not support the requested settings: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dgVoodoo2 nie obsługuje wybranych ustawień: %@"
+          }
+        }
+      }
+    },
+    "dgVoodoo2 requested an unsupported OutputAPI: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dgVoodoo2 używa nieobsługiwanej wartości OutputAPI: %@"
+          }
+        }
+      }
+    },
+    "direct installation": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "instalacja bezpośrednia"
+          }
+        }
+      }
+    },
+    "direct launch plans": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bezpośrednie uruchamianie"
+          }
+        }
+      }
+    },
+    "DirectX 12 initialization is not supported by the selected renderer.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany renderer nie obsługuje DirectX 12."
+          }
+        }
+      }
+    },
+    "Disabled legacy graphics wrappers cannot be downloaded.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie można pobrać wyłączonych komponentów starszej grafiki."
+          }
+        }
+      }
+    },
+    "Disabled legacy graphics wrappers cannot be imported.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie można zaimportować wyłączonych komponentów starszej grafiki."
+          }
+        }
+      }
+    },
+    "Disabled legacy graphics wrappers cannot be installed.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie można zainstalować wyłączonych komponentów starszej grafiki."
+          }
+        }
+      }
+    },
+    "Discovery games by this developer could not be loaded.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się wczytać gier tego dewelopera w Odkrywaj."
+          }
+        }
+      }
+    },
+    "DLSS runtime couldn’t be installed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zainstalować biblioteki DLSS"
+          }
+        }
+      }
+    },
+    "DLSSTweaks couldn’t be injected": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się dodać DLSSTweaks do gry"
+          }
+        }
+      }
+    },
+    "DLSSTweaks injection.json is missing or does not declare a safe subset of required files.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W DLSSTweaks brakuje injection.json albo plik ten nie podaje bezpiecznej listy wymaganych plików."
+          }
+        }
+      }
+    },
+    "Downloading and verifying heroic-gogdl": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobieranie i sprawdzanie heroic-gogdl"
+          }
+        }
+      }
+    },
+    "Downloading and verifying Legendary": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobieranie i sprawdzanie Legendary"
+          }
+        }
+      }
+    },
+    "Downloading the native macOS build from %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobieranie wersji dla macOS z %@"
+          }
+        }
+      }
+    },
+    "Downloading the Windows build from %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobieranie wersji dla Windows z %@"
+          }
+        }
+      }
+    },
+    "Downloading, verifying, or preparing the runtime": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobieranie, sprawdzanie lub przygotowywanie środowiska uruchomieniowego"
+          }
+        }
+      }
+    },
+    "Downloads": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobrane pliki"
+          }
+        }
+      }
+    },
+    "Drakensang did not return its game launch information.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drakensang nie zwrócił danych potrzebnych do uruchomienia gry."
+          }
+        }
+      }
+    },
+    "Drakensang requires the installed Game Porting Toolkit 3.0-2 runtime for its sound and DirectX 9 compatibility.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drakensang wymaga zainstalowanego środowiska Game Porting Toolkit 3.0-2 ze względu na dźwięk i DirectX 9."
+          }
+        }
+      }
+    },
+    "Drakensang returned incomplete game launch information.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drakensang zwrócił niepełne dane uruchamiania gry."
+          }
+        }
+      }
+    },
+    "Drakensang returned invalid game arguments.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drakensang zwrócił nieprawidłowe argumenty gry."
+          }
+        }
+      }
+    },
+    "Drakensang returned unfinished game arguments.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drakensang zwrócił niedokończone argumenty gry."
+          }
+        }
+      }
+    },
+    "Drakensang's compatibility components are missing from Boreal. Reinstall Boreal and try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W Boreal brakuje składników zgodności dla Drakensang. Zainstaluj Boreal ponownie i spróbuj jeszcze raz."
+          }
+        }
+      }
+    },
+    "Drakensang's game controller could not start.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się uruchomić programu sterującego Drakensang."
+          }
+        }
+      }
+    },
+    "Drakensang's launch information is unavailable. Open the game account once in the official launcher, then try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dane uruchamiania Drakensang są niedostępne. Otwórz konto gry raz w oficjalnym launcherze, a potem spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "DXMT and DXVK packages require a Wine runtime. D3DMetal is supplied by Game Porting Toolkit.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakiety DXMT i DXVK wymagają środowiska Wine. D3DMetal pochodzi z Game Porting Toolkit."
+          }
+        }
+      }
+    },
+    "DXMT currently requires an Apple silicon Mac.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DXMT wymaga teraz Maca z układem Apple."
+          }
+        }
+      }
+    },
+    "DXMT is installed but its D3D11 device/swapchain self-test has not passed. Run the D3D11 self-test in Developer Mode.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DXMT jest zainstalowany, ale nie przeszedł testu D3D11. Uruchom test D3D11 w trybie deweloperskim."
+          }
+        }
+      }
+    },
+    "DXMT is installed, but no runtime has passed the D3D11 device/swapchain self-test. Run the D3D11 self-test in Developer Mode.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DXMT jest zainstalowany, ale żadne środowisko nie przeszło testu D3D11. Uruchom test D3D11 w trybie deweloperskim."
+          }
+        }
+      }
+    },
+    "DXMT requires macOS 14 or later.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DXMT wymaga systemu macOS 14 lub nowszego."
+          }
+        }
+      }
+    },
+    "dxwrapper.ini does not contain the Dd7to9 compatibility option.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W dxwrapper.ini brakuje opcji zgodności Dd7to9."
+          }
+        }
+      }
+    },
+    "dxwrapper.ini does not expose the Dd7to9 option": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "w dxwrapper.ini brakuje opcji Dd7to9"
+          }
+        }
+      }
+    },
+    "dxwrapper.ini does not expose the requested options: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "w dxwrapper.ini brakuje wymaganych opcji: %@"
+          }
+        }
+      }
+    },
+    "dxwrapper.ini is not a UTF-8 text file": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dxwrapper.ini nie jest plikiem tekstowym UTF-8"
+          }
+        }
+      }
+    },
+    "Environment couldn’t be created": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się utworzyć środowiska"
+          }
+        }
+      }
+    },
+    "Environment couldn’t be removed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się usunąć środowiska"
+          }
+        }
+      }
+    },
+    "Environment migration failed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przenieść gry do nowego środowiska"
+          }
+        }
+      }
+    },
+    "Environment rebuild failed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odbudować środowiska"
+          }
+        }
+      }
+    },
+    "Epic account couldn’t be connected": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się połączyć konta Epic"
+          }
+        }
+      }
+    },
+    "Epic account couldn’t be disconnected": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odłączyć konta Epic"
+          }
+        }
+      }
+    },
+    "Epic games are prepared through Boreal’s managed Windows environment. Choose the game’s main Windows .exe file.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal uruchamia gry z Epic w swoim środowisku Windows. Wybierz główny plik .exe gry dla Windows."
+          }
+        }
+      }
+    },
+    "Epic Library couldn’t be imported": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zaimportować biblioteki Epic"
+          }
+        }
+      }
+    },
+    "Epic returned an unsafe or incomplete launch plan: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Epic zwrócił niebezpieczny lub niepełny plan uruchamiania: %@"
+          }
+        }
+      }
+    },
+    "Epic returned Library data in an unsupported format.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Epic zwrócił dane biblioteki w nieobsługiwanym formacie."
+          }
+        }
+      }
+    },
+    "Epic support couldn’t be installed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zainstalować obsługi Epic"
+          }
+        }
+      }
+    },
+    "Epic support is not available for this Mac architecture.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obsługa Epic nie jest dostępna dla architektury tego Maca."
+          }
+        }
+      }
+    },
+    "Epic support returned an error: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obsługa Epic zwróciła błąd: %@"
+          }
+        }
+      }
+    },
+    "Every available graphics backend in the resolver's fallback plan failed initialization.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się uruchomić żadnego dostępnego renderera grafiki."
+          }
+        }
+      }
+    },
+    "Exchanging the one-time authorization code": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wymiana jednorazowego kodu logowania"
+          }
+        }
+      }
+    },
+    "Executable not found at %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie znaleziono pliku wykonywalnego: %@."
+          }
+        }
+      }
+    },
+    "Executable unavailable": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak pliku wykonywalnego"
+          }
+        }
+      }
+    },
+    "exit code %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kod wyjścia %@"
+          }
+        }
+      }
+    },
+    "Exit code: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kod wyjścia: %@"
+          }
+        }
+      }
+    },
+    "Exited unexpectedly": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieoczekiwane zakończenie"
+          }
+        }
+      }
+    },
+    "External DLL injection is disabled because anti-cheat or integrity protection may be active.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodawanie zewnętrznych bibliotek jest wyłączone, bo gra może używać anti-cheat lub kontroli integralności."
+          }
+        }
+      }
+    },
+    "External DLL injection requires explicit confirmation for this game.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodanie zewnętrznych bibliotek do tej gry wymaga wyraźnego potwierdzenia."
+          }
+        }
+      }
+    },
+    "file verification": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "weryfikacja plików"
+          }
+        }
+      }
+    },
+    "files contains an unsafe path": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lista plików zawiera niebezpieczną ścieżkę"
+          }
+        }
+      }
+    },
+    "Finding and installing the latest official graphics component": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukanie i instalowanie najnowszego oficjalnego komponentu graficznego"
+          }
+        }
+      }
+    },
+    "Finding and installing the official legacy graphics wrapper": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukanie i instalowanie oficjalnego komponentu starszej grafiki"
+          }
+        }
+      }
+    },
+    "Finding the selected executable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukanie wybranego programu."
+          }
+        }
+      }
+    },
+    "Game files": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pliki gry"
+          }
+        }
+      }
+    },
+    "Games are currently in use": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gry są teraz używane"
+          }
+        }
+      }
+    },
+    "Games couldn’t be moved": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przenieść gier"
+          }
+        }
+      }
+    },
+    "GOG account couldn’t be connected": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się połączyć konta GOG"
+          }
+        }
+      }
+    },
+    "GOG account couldn’t be disconnected": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odłączyć konta GOG"
+          }
+        }
+      }
+    },
+    "GOG cloud storage returned HTTP %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chmura GOG zwróciła błąd HTTP %@."
+          }
+        }
+      }
+    },
+    "GOG cloud storage returned HTTP %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "GOG cloud storage returned HTTP %1$@: %2$@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chmura GOG zwróciła błąd HTTP %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "GOG Content System builds": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kompilacje GOG Content System"
+          }
+        }
+      }
+    },
+    "GOG Content System manifests": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "manifesty GOG Content System"
+          }
+        }
+      }
+    },
+    "GOG could not download this additional content (HTTP %@).": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG nie pobrał tej dodatkowej zawartości (HTTP %@)."
+          }
+        }
+      }
+    },
+    "GOG could not load Cloud Saves build information (HTTP %@).": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG nie wczytał informacji o kompilacjach dla zapisów w chmurze (HTTP %@)."
+          }
+        }
+      }
+    },
+    "GOG could not load Cloud Saves metadata (HTTP %@).": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG nie wczytał metadanych zapisów w chmurze (HTTP %@)."
+          }
+        }
+      }
+    },
+    "GOG could not load Content System build information (HTTP %@).": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG nie wczytał informacji o kompilacjach Content System (HTTP %@)."
+          }
+        }
+      }
+    },
+    "GOG could not load the additional content list (HTTP %@).": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG nie wczytał listy dodatkowej zawartości (HTTP %@)."
+          }
+        }
+      }
+    },
+    "GOG could not read account playtime (HTTP %@). The unofficial endpoint may be unavailable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG nie odczytał czasu gry na koncie (HTTP %@). Nieoficjalna usługa może być niedostępna."
+          }
+        }
+      }
+    },
+    "GOG could not refresh Cloud Saves authorization (HTTP %@). Try again later.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG nie odnowił dostępu do zapisów w chmurze (HTTP %@). Spróbuj ponownie później."
+          }
+        }
+      }
+    },
+    "GOG does not offer the %@ language for this game build.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG nie oferuje języka %@ dla tej wersji gry."
+          }
+        }
+      }
+    },
+    "GOG does not provide a downloadable build for the selected platform.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG nie udostępnia wersji do pobrania dla wybranej platformy."
+          }
+        }
+      }
+    },
+    "GOG does not provide downloadable files for this item.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG nie udostępnia plików do pobrania dla tej pozycji."
+          }
+        }
+      }
+    },
+    "GOG finished without creating a valid %@ game installation.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG zakończył pracę, ale nie utworzył prawidłowej instalacji gry dla %@."
+          }
+        }
+      }
+    },
+    "GOG Library couldn’t be imported": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zaimportować biblioteki GOG"
+          }
+        }
+      }
+    },
+    "GOG rejected the Cloud Saves authorization. Reconnect your GOG account in Boreal.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG odmówił dostępu do zapisów w chmurze. Połącz ponownie konto GOG w Boreal."
+          }
+        }
+      }
+    },
+    "GOG returned account playtime in an unsupported format.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG zwrócił czas gry w nieobsługiwanym formacie."
+          }
+        }
+      }
+    },
+    "GOG returned an unsafe or unsupported additional content download link.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG zwrócił niebezpieczny lub nieobsługiwany link do dodatkowej zawartości."
+          }
+        }
+      }
+    },
+    "GOG returned an unsupported additional content list.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG zwrócił listę dodatkowej zawartości w nieobsługiwanym formacie."
+          }
+        }
+      }
+    },
+    "GOG returned an unsupported Cloud Saves authorization response.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG zwrócił nieobsługiwaną odpowiedź na prośbę o dostęp do zapisów w chmurze."
+          }
+        }
+      }
+    },
+    "GOG returned an unsupported Content System file manifest.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG zwrócił listę plików Content System w nieobsługiwanym formacie."
+          }
+        }
+      }
+    },
+    "GOG returned cloud save data in an unsupported format.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG zwrócił zapisy w nieobsługiwanym formacie."
+          }
+        }
+      }
+    },
+    "GOG returned Cloud Saves build information in an unsupported format.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG zwrócił informacje o kompilacjach dla zapisów w chmurze w nieobsługiwanym formacie."
+          }
+        }
+      }
+    },
+    "GOG returned Cloud Saves metadata in an unsupported format.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG zwrócił metadane zapisów w chmurze w nieobsługiwanym formacie."
+          }
+        }
+      }
+    },
+    "GOG returned data in an unsupported format.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG zwrócił dane w nieobsługiwanym formacie."
+          }
+        }
+      }
+    },
+    "GOG returned unsupported Content System build information.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOG zwrócił informacje o kompilacjach Content System w nieobsługiwanym formacie."
+          }
+        }
+      }
+    },
+    "GOG support couldn’t be installed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zainstalować obsługi GOG"
+          }
+        }
+      }
+    },
+    "GOG support is not available for this Mac architecture.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obsługa GOG nie jest dostępna dla architektury tego Maca."
+          }
+        }
+      }
+    },
+    "GOG support stopped with exit code %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obsługa GOG zakończyła się kodem %@."
+          }
+        }
+      }
+    },
+    "GOG’s Cloud Saves metadata did not include the game authorization credentials.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W metadanych zapisów w chmurze GOG brakuje danych dostępu do gry."
+          }
+        }
+      }
+    },
+    "GPTK 4 D3DMetal requires an x86_64 GPTK host or GPTK-capable Wine 11.17 or newer base runtime.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D3DMetal z GPTK 4 wymaga bazy GPTK x86_64 albo przystosowanego do GPTK Wine 11.17 lub nowszego."
+          }
+        }
+      }
+    },
+    "GPTK 4 requires a complete x86_64 Wine %@+ base runtime. Available Wine base: %@. Import Wine 11.17 or newer first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "GPTK 4 requires a complete x86_64 Wine %1$@+ base runtime. Available Wine base: %2$@. Import Wine 11.17 or newer first."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPTK 4 wymaga kompletnego środowiska Wine x86_64 w wersji %1$@ lub nowszej. Dostępne Wine: %2$@. Najpierw zaimportuj Wine 11.17 lub nowsze."
+          }
+        }
+      }
+    },
+    "GPTK 4 requires a GPTK-capable Wine host. This app's Wine build lacks Apple's exception-unwind integration needed by D3DMetal.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPTK 4 wymaga Wine przystosowanego do GPTK. Wine w tej aplikacji nie ma obsługi wyjątków Apple, której potrzebuje D3DMetal."
+          }
+        }
+      }
+    },
+    "GPTK 4 requires a GPTK-capable x86_64 Wine %@+ base. The available Wine build lacks Apple's GPTK exception-unwind integration; import a complete GPTK-capable Wine runtime or a full GPTK app.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPTK 4 wymaga przystosowanego do GPTK Wine x86_64 w wersji %@ lub nowszej. Dostępne Wine nie ma obsługi wyjątków Apple dla GPTK. Zaimportuj kompletne środowisko Wine przystosowane do GPTK albo pełną aplikację GPTK."
+          }
+        }
+      }
+    },
+    "GStreamer.framework is required by this development runtime.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko deweloperskie wymaga GStreamer.framework."
+          }
+        }
+      }
+    },
+    "GTA SA DLSS Unlocker couldn’t be installed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zainstalować GTA SA DLSS Unlocker"
+          }
+        }
+      }
+    },
+    "GTA SA DLSS Unlocker couldn’t be removed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się usunąć GTA SA DLSS Unlocker"
+          }
+        }
+      }
+    },
+    "Install Epic support before connecting your account.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zanim połączysz konto, zainstaluj obsługę Epic."
+          }
+        }
+      }
+    },
+    "Install GOG support before connecting your account.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zanim połączysz konto, zainstaluj obsługę GOG."
+          }
+        }
+      }
+    },
+    "Install or import a Game Porting Toolkit runtime to use D3DMetal.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aby użyć D3DMetal, zainstaluj lub zaimportuj środowisko Game Porting Toolkit."
+          }
+        }
+      }
+    },
+    "Install or import a Wine runtime that supplies %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zainstaluj lub zaimportuj środowisko Wine, które zawiera %@."
+          }
+        }
+      }
+    },
+    "Installation Failed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalacja nie powiodła się"
+          }
+        }
+      }
+    },
     "installationFailed": {
       "comment": "Generic installation failure title.",
       "localizations": {
@@ -18,6 +2496,186 @@
         }
       },
       "extractionState": "manual"
+    },
+    "Installed Wine couldn’t be imported": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zaimportować zainstalowanego Wine"
+          }
+        }
+      }
+    },
+    "Installer Couldn’t Start": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się uruchomić instalatora"
+          }
+        }
+      }
+    },
+    "Installing the dependency into the selected Windows environment": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalowanie składnika w wybranym środowisku Windows"
+          }
+        }
+      }
+    },
+    "Installing Valve’s Windows Steam client in Boreal": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalowanie w Boreal klienta Steam dla Windows"
+          }
+        }
+      }
+    },
+    "Installing Windows libraries into the selected environment": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalowanie bibliotek Windows w wybranym środowisku"
+          }
+        }
+      }
+    },
+    "invalid game ID": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nieprawidłowy identyfikator gry"
+          }
+        }
+      }
+    },
+    "Invalid Steam AppID.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieprawidłowy identyfikator gry Steam."
+          }
+        }
+      }
+    },
+    "It still contains applications.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadal zawiera aplikacje."
+          }
+        }
+      }
+    },
+    "Its generated identifier is unsafe.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wygenerowany identyfikator jest niebezpieczny."
+          }
+        }
+      }
+    },
+    "Its runtime layout is invalid.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Układ plików środowiska jest nieprawidłowy."
+          }
+        }
+      }
+    },
+    "JSON could not be decoded": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nie udało się odczytać danych JSON"
+          }
+        }
+      }
+    },
+    "Loading the GoldSrc engine": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wczytywanie silnika GoldSrc"
+          }
+        }
+      }
+    },
+    "manifest.json is missing": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brakuje pliku manifest.json"
+          }
+        }
+      }
+    },
+    "Missing or incomplete: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brakujące lub niekompletne: %@"
+          }
+        }
+      }
+    },
+    "Moving installed games to the new location": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przenoszenie zainstalowanych gier w nowe miejsce"
+          }
+        }
+      }
+    },
+    "MSync did not confirm startup in the isolated prefix.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MSync nie potwierdził uruchomienia w odizolowanym prefiksie."
+          }
+        }
+      }
+    },
+    "MSync started, but Wine failed to initialize the isolated prefix.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MSync się uruchomił, ale Wine nie przygotowało odizolowanego prefiksu."
+          }
+        }
+      }
+    },
+    "Native cloud save support is unavailable for this installation.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisy w chmurze są niedostępne dla tej instalacji."
+          }
+        }
+      }
     },
     "networkUnavailable": {
       "comment": "Network error title.",
@@ -37,6 +2695,822 @@
       },
       "extractionState": "manual"
     },
+    "NGX debug indicator couldn’t be changed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zmienić wskaźnika diagnostycznego NGX"
+          }
+        }
+      }
+    },
+    "NGX debug indicator couldn’t be restored": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przywrócić wskaźnika diagnostycznego NGX"
+          }
+        }
+      }
+    },
+    "NGX registry diagnostics are unavailable for this environment implementation.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostyka NGX w rejestrze jest niedostępna dla tego środowiska."
+          }
+        }
+      }
+    },
+    "No compatible binary artifact was found in the official %@ release.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W oficjalnym wydaniu %@ nie ma zgodnego pakietu."
+          }
+        }
+      }
+    },
+    "No compatible Boreal Runtime is available. Install a verified runtime first.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak zgodnego środowiska Boreal. Najpierw zainstaluj sprawdzone środowisko uruchomieniowe."
+          }
+        }
+      }
+    },
+    "No compatible graphics fallback remains": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie ma już innego zgodnego renderera do wypróbowania"
+          }
+        }
+      }
+    },
+    "No compatible graphics stack was found": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie znaleziono zgodnej konfiguracji grafiki"
+          }
+        }
+      }
+    },
+    "No compatible runtime is available. %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak zgodnego środowiska uruchomieniowego. %@"
+          }
+        }
+      }
+    },
+    "no executable play task": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brak zadania, które uruchamia grę"
+          }
+        }
+      }
+    },
+    "No existing save data was found at the selected locations.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W wybranych miejscach nie znaleziono zapisów gry."
+          }
+        }
+      }
+    },
+    "No installed runtime matches the selected renderer.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żadne zainstalowane środowisko nie pasuje do wybranego renderera."
+          }
+        }
+      }
+    },
+    "No installed Wine runtime contains the DXMT component package.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żadne zainstalowane środowisko Wine nie zawiera komponentu DXMT."
+          }
+        }
+      }
+    },
+    "No installed Wine runtime contains the DXVK component package.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żadne zainstalowane środowisko Wine nie zawiera komponentu DXVK."
+          }
+        }
+      }
+    },
+    "No installed Wine runtime contains the VKD3D-Proton component package.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żadne zainstalowane środowisko Wine nie zawiera komponentu VKD3D-Proton."
+          }
+        }
+      }
+    },
+    "No nvngx_dlss.dll or nvngx.dll was found in %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W folderze %@ nie ma nvngx_dlss.dll ani nvngx.dll."
+          }
+        }
+      }
+    },
+    "No recognized high-signal failure marker was found.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W dzienniku nie ma znanego komunikatu o błędzie."
+          }
+        }
+      }
+    },
+    "No safe OptiScaler proxy DLL name is available next to the actual game executable. Existing third-party DLLs were left untouched.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obok pliku wykonywalnego gry nie ma bezpiecznej nazwy dla biblioteki OptiScaler. Istniejące biblioteki innych programów nie zostały zmienione."
+          }
+        }
+      }
+    },
+    "No untried compatible graphics backend remains. Review graphics details or clear learned results.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie zgodne renderery zostały już wypróbowane. Sprawdź szczegóły grafiki albo wyczyść zapamiętane wyniki."
+          }
+        }
+      }
+    },
+    "No verified runtime supports all required executable architectures and graphics capabilities.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żadne sprawdzone środowisko uruchomieniowe nie obsługuje wszystkich wymaganych architektur i funkcji grafiki."
+          }
+        }
+      }
+    },
+    "none": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brak"
+          }
+        }
+      }
+    },
+    "Only DXMT and DXVK component packages can be imported.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Można importować tylko pakiety komponentów DXMT i DXVK."
+          }
+        }
+      }
+    },
+    "Only DXMT, DXVK and VKD3D-Proton can be installed as optional components.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jako komponenty opcjonalne można zainstalować tylko DXMT, DXVK i VKD3D-Proton."
+          }
+        }
+      }
+    },
+    "Only Wine apps installed directly in an Applications folder are supported.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obsługiwane są tylko aplikacje Wine zainstalowane bezpośrednio w folderze Aplikacje."
+          }
+        }
+      }
+    },
+    "Open Steam and sign in first, then import the Library again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najpierw otwórz Steam i zaloguj się, a potem ponownie zaimportuj bibliotekę."
+          }
+        }
+      }
+    },
+    "Opening the default Windows Steam client": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwieranie domyślnego klienta Steam dla Windows"
+          }
+        }
+      }
+    },
+    "OptiFG is not enabled for this game.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OptiFG nie jest włączone dla tej gry."
+          }
+        }
+      }
+    },
+    "OptiScaler couldn’t be injected": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się dodać OptiScaler do gry"
+          }
+        }
+      }
+    },
+    "OptiScaler couldn’t be removed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się usunąć OptiScaler"
+          }
+        }
+      }
+    },
+    "OptiScaler is disabled in the requested configuration.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OptiScaler jest wyłączony w wybranej konfiguracji."
+          }
+        }
+      }
+    },
+    "OptiScaler was injected, but its diagnostic log could not be read.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OptiScaler został dodany do gry, ale nie udało się odczytać jego dziennika."
+          }
+        }
+      }
+    },
+    "Original DLSS runtime couldn’t be restored": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przywrócić oryginalnej biblioteki DLSS"
+          }
+        }
+      }
+    },
+    "original error: %@; rollback error: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "original error: %1$@; rollback error: %2$@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pierwotny błąd: %1$@; błąd przywracania: %2$@"
+          }
+        }
+      }
+    },
+    "Part of your Library couldn’t be read": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odczytać części biblioteki"
+          }
+        }
+      }
+    },
+    "Paste the authorizationCode returned after signing in to Epic.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wklej kod authorizationCode, który pojawia się po zalogowaniu do Epic."
+          }
+        }
+      }
+    },
+    "Paste the code from GOG’s successful sign-in page.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wklej kod ze strony GOG, która pojawia się po zalogowaniu."
+          }
+        }
+      }
+    },
+    "Paused. Downloaded files were kept.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wstrzymano. Pobrane pliki zostały zachowane."
+          }
+        }
+      }
+    },
+    "pre-launch shell commands are not executed by Boreal": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie wykonuje poleceń powłoki przed uruchomieniem gry"
+          }
+        }
+      }
+    },
+    "Prefix": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prefiks"
+          }
+        }
+      }
+    },
+    "Prepare the game environment before launching it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przed uruchomieniem przygotuj środowisko gry."
+          }
+        }
+      }
+    },
+    "Preparing file verification…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przygotowywanie weryfikacji plików…"
+          }
+        }
+      }
+    },
+    "Preparing the existing Windows installation": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przygotowywanie istniejącej instalacji Windows"
+          }
+        }
+      }
+    },
+    "Preparing the GOG patch or DLC installer.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przygotowywanie instalatora łatki lub dodatku GOG."
+          }
+        }
+      }
+    },
+    "Preparing the installation destination.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przygotowywanie miejsca instalacji."
+          }
+        }
+      }
+    },
+    "Preparing the Windows environment": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przygotowywanie środowiska Windows"
+          }
+        }
+      }
+    },
+    "Preparing to move installed games.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przygotowywanie do przeniesienia zainstalowanych gier."
+          }
+        }
+      }
+    },
+    "Quit games using %@ before updating its compatibility components.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przed aktualizacją komponentów zamknij gry, które używają środowiska %@."
+          }
+        }
+      }
+    },
+    "Quit the game before restoring its save data.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zanim przywrócisz zapisy, zamknij grę."
+          }
+        }
+      }
+    },
+    "Reading custom artwork": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odczytywanie własnej grafiki"
+          }
+        }
+      }
+    },
+    "Reading the connected Epic account": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odczytywanie połączonego konta Epic"
+          }
+        }
+      }
+    },
+    "Reading the connected GOG account": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odczytywanie połączonego konta GOG"
+          }
+        }
+      }
+    },
+    "Reading the signed-in Steam library": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odczytywanie biblioteki zalogowanego konta Steam"
+          }
+        }
+      }
+    },
+    "Reading your library": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odczytywanie biblioteki"
+          }
+        }
+      }
+    },
+    "Reconnect %@ before installing this game. Existing local files were kept.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zanim zainstalujesz tę grę, połącz ponownie konto %@. Istniejące pliki lokalne zostały zachowane."
+          }
+        }
+      }
+    },
+    "Registering the GOG game location and starting the patch or DLC installer": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejestrowanie położenia gry z GOG i uruchamianie instalatora łatki lub dodatku"
+          }
+        }
+      }
+    },
+    "Reinstall the application to create a complete environment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zainstaluj aplikację ponownie, aby utworzyć kompletne środowisko."
+          }
+        }
+      }
+    },
+    "Reinstall the Steam on M1 Wine app so Boreal can identify Steam's Wine runtime.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zainstaluj ponownie aplikację Steam on M1 Wine, aby Boreal rozpoznał używane przez nią Wine."
+          }
+        }
+      }
+    },
+    "Remove that game first, then try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najpierw usuń tę grę, a potem spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "Remove the environment using it first.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najpierw usuń środowisko, które go używa."
+          }
+        }
+      }
+    },
+    "Remove the environments using it first.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najpierw usuń środowiska, które go używają."
+          }
+        }
+      }
+    },
+    "Remove those applications first, then try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najpierw usuń te aplikacje, a potem spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "Removing application and environment data": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuwanie danych aplikacji i środowiska"
+          }
+        }
+      }
+    },
+    "Removing environment data": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuwanie danych środowiska"
+          }
+        }
+      }
+    },
+    "Removing selected game storage": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuwanie wybranych danych gry"
+          }
+        }
+      }
+    },
+    "Removing the immutable runtime snapshot": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuwanie plików środowiska uruchomieniowego"
+          }
+        }
+      }
+    },
+    "Removing the installed game and its Boreal environment": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuwanie gry i jej środowiska Boreal"
+          }
+        }
+      }
+    },
+    "Renderer initialization failed; preparing the next compatible backend": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renderer nie uruchomił się. Boreal przygotowuje następny zgodny renderer."
+          }
+        }
+      }
+    },
+    "Renderer initialization failed; retrying with %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renderer nie uruchomił się. Boreal próbuje: %@"
+          }
+        }
+      }
+    },
+    "Reopen the game details so Boreal can scan the installation again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz ponownie szczegóły gry, aby Boreal jeszcze raz sprawdził jej pliki."
+          }
+        }
+      }
+    },
+    "Requesting a normal application exit": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wysyłanie prośby o zamknięcie aplikacji"
+          }
+        }
+      }
+    },
+    "Required system tool is missing: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brakuje wymaganego narzędzia systemowego: %@"
+          }
+        }
+      }
+    },
+    "Restoring the original GTA San Andreas DLLs and disabling the Wine signature override": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przywracanie oryginalnych bibliotek GTA San Andreas i ustawienia podpisu w Wine"
+          }
+        }
+      }
+    },
+    "Restoring the previous Wine prefix registry value": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przywracanie poprzedniej wartości w rejestrze prefiksu Wine"
+          }
+        }
+      }
+    },
+    "Restoring the protected original game files": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przywracanie zabezpieczonych oryginalnych plików gry"
+          }
+        }
+      }
+    },
+    "Rosetta 2 is required by this runtime.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko wymaga Rosetta 2."
+          }
+        }
+      }
+    },
+    "Rosetta is a platform requirement, not a bundled runtime dependency.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rosetta jest wymaganiem systemowym, a nie częścią środowiska."
+          }
+        }
+      }
+    },
+    "Runtime %@ is already installed.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Środowisko %@ jest już zainstalowane."
+          }
+        }
+      }
+    },
+    "Runtime couldn’t be removed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się usunąć środowiska uruchomieniowego"
+          }
+        }
+      }
+    },
+    "Runtime couldn’t be renamed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zmienić nazwy środowiska uruchomieniowego"
+          }
+        }
+      }
+    },
+    "Runtime download failed: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się pobrać środowiska: %@"
+          }
+        }
+      }
+    },
+    "Runtime verification failed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Środowisko nie przeszło kontroli"
+          }
+        }
+      }
+    },
+    "Runtime verification failed because its SHA-256 checksum does not match.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Środowisko nie przeszło kontroli, bo jego suma SHA-256 się nie zgadza."
+          }
+        }
+      }
+    },
     "runtimeNotFound": {
       "comment": "Runtime error title.",
       "localizations": {
@@ -55,6 +3529,2694 @@
       },
       "extractionState": "manual"
     },
+    "Sacred 2's Steam preparation failed (exit %@). See its private launch.log.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przygotowanie Steam dla Sacred 2 nie powiodło się (kod wyjścia %@). Szczegóły są w prywatnym pliku launch.log."
+          }
+        }
+      }
+    },
+    "Sacred 2's Steam preparation timed out. See its private launch.log.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przygotowanie Steam dla Sacred 2 trwało zbyt długo. Szczegóły są w prywatnym pliku launch.log."
+          }
+        }
+      }
+    },
+    "Saving application state": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisywanie stanu aplikacji"
+          }
+        }
+      }
+    },
+    "Saving layered application state": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisywanie stanu aplikacji"
+          }
+        }
+      }
+    },
+    "Saving your library": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisywanie biblioteki"
+          }
+        }
+      }
+    },
+    "Select Game Porting Toolkit 4 or newer. The selected D3DMetal payload version could not be verified.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz Game Porting Toolkit 4 lub nowszy. Nie udało się ustalić wersji wybranego D3DMetal."
+          }
+        }
+      }
+    },
+    "Shaders": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadery"
+          }
+        }
+      }
+    },
+    "Snapshots": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Migawki"
+          }
+        }
+      }
+    },
+    "Starting the installer in %@’s Windows environment": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uruchamianie instalatora w środowisku Windows: %@"
+          }
+        }
+      }
+    },
+    "Starting the tool in %@’s Windows environment": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uruchamianie narzędzia w środowisku Windows: %@"
+          }
+        }
+      }
+    },
+    "Steam AppID %@ is not installed in the Windows Steam bottle yet. Open Steam and finish the download first.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gra o identyfikatorze Steam %@ nie jest jeszcze zainstalowana w Steam dla Windows. Otwórz Steam i najpierw dokończ pobieranie."
+          }
+        }
+      }
+    },
+    "Steam catalog could not be loaded: %@. Try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się wczytać katalogu Steam: %@. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "Steam did not return a valid Drakensang sign-in ticket.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam nie zwrócił prawidłowego biletu logowania do Drakensang."
+          }
+        }
+      }
+    },
+    "Steam is not installed in this macOS account.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam nie jest zainstalowany na tym koncie macOS."
+          }
+        }
+      }
+    },
+    "Steam Library couldn’t be imported": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zaimportować biblioteki Steam"
+          }
+        }
+      }
+    },
+    "Steam on M1 Wine could not start (exit %@). Log: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Steam on M1 Wine could not start (exit %1$@). Log: %2$@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się uruchomić Steam on M1 Wine (kod wyjścia %1$@). Dziennik: %2$@"
+          }
+        }
+      }
+    },
+    "Steam on M1 Wine has an unsupported launcher. Reinstall its macOS app.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam on M1 Wine ma nieobsługiwany program uruchamiający. Zainstaluj ponownie jego aplikację dla macOS."
+          }
+        }
+      }
+    },
+    "Steam on M1 Wine is not installed.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam on M1 Wine nie jest zainstalowany."
+          }
+        }
+      }
+    },
+    "Steam on M1 Wine's compiled CEF wrapper is missing.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brakuje skompilowanego programu pomocniczego CEF w Steam on M1 Wine."
+          }
+        }
+      }
+    },
+    "Steam setup finished, but steam.exe was not found in the isolated environment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalacja Steam zakończyła się, ale w odizolowanym środowisku nie ma steam.exe."
+          }
+        }
+      }
+    },
+    "Steam sign-in was not accepted. Sign in to Steam and try Play again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logowanie przez Steam zostało odrzucone. Zaloguj się w Steam i ponownie wybierz Graj."
+          }
+        }
+      }
+    },
+    "Steam's Wine runtime is unavailable. Reconnect its volume and try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wine używane przez Steam jest niedostępne. Podłącz jego dysk i spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "Steam's Wine runtime path could not be identified safely.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie ustalił bezpiecznie ścieżki Wine używanego przez Steam."
+          }
+        }
+      }
+    },
+    "Steam’s local Library data could not be read.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odczytać lokalnych danych biblioteki Steam."
+          }
+        }
+      }
+    },
+    "Stop the running game before removing it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zanim je usuniesz, zatrzymaj uruchomioną grę."
+          }
+        }
+      }
+    },
+    "Stopping the Windows environment": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatrzymywanie środowiska Windows"
+          }
+        }
+      }
+    },
+    "Store account is disconnected": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto sklepu jest odłączone"
+          }
+        }
+      }
+    },
+    "The %@ component package does not contain supported Direct3D libraries.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakiet komponentu %@ nie zawiera obsługiwanych bibliotek Direct3D."
+          }
+        }
+      }
+    },
+    "The %@ package does not contain a supported API entry point.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakiet %@ nie zawiera obsługiwanej biblioteki graficznej."
+          }
+        }
+      }
+    },
+    "The %@ prefix is unavailable in the selected runtime (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The %1$@ prefix is unavailable in the selected runtime (%2$@)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prefiks %1$@ jest niedostępny w wybranym środowisku uruchomieniowym (%2$@)."
+          }
+        }
+      }
+    },
+    "The %@ provider is not available.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostawca %@ jest niedostępny."
+          }
+        }
+      }
+    },
+    "The %@ release version contains an unsafe path.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wersja %@ zawiera niebezpieczną ścieżkę."
+          }
+        }
+      }
+    },
+    "The %@ renderer does not support %@ in the selected graphics stack.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The %1$@ renderer does not support %2$@ in the selected graphics stack."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renderer %1$@ nie obsługuje %2$@ w wybranej konfiguracji grafiki."
+          }
+        }
+      }
+    },
+    "The %@ ZIP archive could not be extracted safely.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się bezpiecznie rozpakować archiwum ZIP %@."
+          }
+        }
+      }
+    },
+    "The 32-bit executable is paired with a legacy Win64 prefix.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "32-bitowy program ma przypisany klasyczny prefiks Win64."
+          }
+        }
+      }
+    },
+    "The 64-bit executable cannot run in a legacy Win32 prefix.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "64-bitowy program nie może działać w klasycznym prefiksie Win32."
+          }
+        }
+      }
+    },
+    "The active DLSS file was changed outside Boreal and was not overwritten: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Używany plik DLSS został zmieniony poza Boreal i nie został nadpisany: %@"
+          }
+        }
+      }
+    },
+    "The application couldn’t be force quit": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się wymusić zakończenia aplikacji"
+          }
+        }
+      }
+    },
+    "The application couldn’t be removed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się usunąć aplikacji"
+          }
+        }
+      }
+    },
+    "The application exited unexpectedly during its first launch (exit code %@).": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikacja nieoczekiwanie zakończyła się przy pierwszym uruchomieniu (kod wyjścia %@)."
+          }
+        }
+      }
+    },
+    "The application process exited with code %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proces aplikacji zakończył się kodem %@."
+          }
+        }
+      }
+    },
+    "The archive contains more than one %@ file.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archiwum zawiera więcej niż jeden plik %@."
+          }
+        }
+      }
+    },
+    "The artifact size does not match its manifest.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozmiar pliku nie zgadza się z manifestem."
+          }
+        }
+      }
+    },
+    "The backup of the original %@ is unavailable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopia oryginalnego pliku %@ jest niedostępna."
+          }
+        }
+      }
+    },
+    "The Boreal Legacy Graphics component is not bundled with this app build.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta wersja aplikacji nie zawiera komponentu Boreal Legacy Graphics."
+          }
+        }
+      }
+    },
+    "The bundled Boreal Legacy Graphics component does not use a remote release.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponent Boreal Legacy Graphics jest częścią aplikacji i nie pobiera się go osobno."
+          }
+        }
+      }
+    },
+    "The bundled Boreal Legacy Graphics component is missing its 32-bit ddraw.dll.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W komponencie Boreal Legacy Graphics brakuje 32-bitowej biblioteki ddraw.dll."
+          }
+        }
+      }
+    },
+    "The cloud save changed during synchronization: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podczas synchronizacji zmienił się zapis w chmurze: %@"
+          }
+        }
+      }
+    },
+    "The cloud save path is unsafe: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ścieżka zapisu w chmurze jest niebezpieczna: %@"
+          }
+        }
+      }
+    },
+    "The compatibility environment couldn’t be rebuilt": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odbudować środowiska zgodności"
+          }
+        }
+      }
+    },
+    "The compatibility report needs a resolved graphics stack.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raport zgodności wymaga ustalonej konfiguracji grafiki."
+          }
+        }
+      }
+    },
+    "The compatibility report needs an installed runtime fingerprint.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raport zgodności wymaga danych zainstalowanego środowiska uruchomieniowego."
+          }
+        }
+      }
+    },
+    "The compiled MSync runtime is incomplete. Build logs: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skompilowane środowisko MSync jest niekompletne. Dzienniki kompilacji: %@"
+          }
+        }
+      }
+    },
+    "The compiled server and client do not both contain MSync. Build logs: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skompilowany serwer lub klient nie zawiera MSync. Dzienniki kompilacji: %@"
+          }
+        }
+      }
+    },
+    "The component checksum does not match its managed receipt.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suma kontrolna komponentu nie zgadza się z zapisem Boreal."
+          }
+        }
+      }
+    },
+    "The component contains an unsafe path: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponent zawiera niebezpieczną ścieżkę: %@"
+          }
+        }
+      }
+    },
+    "The component contains no supported runtime/configuration files.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponent nie zawiera obsługiwanych bibliotek ani plików konfiguracji."
+          }
+        }
+      }
+    },
+    "The component contains no Windows DLL.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponent nie zawiera biblioteki DLL systemu Windows."
+          }
+        }
+      }
+    },
+    "The component directory cannot be enumerated.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odczytać zawartości folderu komponentu."
+          }
+        }
+      }
+    },
+    "The component directory is empty.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder komponentu jest pusty."
+          }
+        }
+      }
+    },
+    "The component does not contain nvngx_dlss.dll or nvngx.dll.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponent nie zawiera nvngx_dlss.dll ani nvngx.dll."
+          }
+        }
+      }
+    },
+    "The component is invalid: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponent jest nieprawidłowy: %@"
+          }
+        }
+      }
+    },
+    "The component release version contains an unsafe path.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wersja komponentu zawiera niebezpieczną ścieżkę."
+          }
+        }
+      }
+    },
+    "The component size does not match the provider metadata.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozmiar komponentu nie zgadza się z danymi dostawcy."
+          }
+        }
+      }
+    },
+    "The component source is unavailable: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Źródło komponentu jest niedostępne: %@"
+          }
+        }
+      }
+    },
+    "The component version is unsafe: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wersja komponentu jest niebezpieczna: %@"
+          }
+        }
+      }
+    },
+    "The configured executable no longer exists at %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany plik wykonywalny już nie istnieje: %@."
+          }
+        }
+      }
+    },
+    "The configured installer no longer exists at %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany instalator już nie istnieje: %@."
+          }
+        }
+      }
+    },
+    "The D3D11 self-test supports WineD3D, DXMT, and D3DMetal only.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test D3D11 obsługuje tylko WineD3D, DXMT i D3DMetal."
+          }
+        }
+      }
+    },
+    "The D3DMetal framework does not contain a readable version.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Framework D3DMetal nie zawiera czytelnej wersji."
+          }
+        }
+      }
+    },
+    "The Dd7to9 package could not be read.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odczytać pakietu Dd7to9."
+          }
+        }
+      }
+    },
+    "The Dd7to9 package is incomplete. Required files: %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakiet Dd7to9 jest niekompletny. Wymagane pliki: %@."
+          }
+        }
+      }
+    },
+    "The dgVoodoo2 package could not be read.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odczytać pakietu dgVoodoo2."
+          }
+        }
+      }
+    },
+    "The dgVoodoo2 package does not contain supported Windows DLLs.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakiet dgVoodoo2 nie zawiera obsługiwanych bibliotek Windows."
+          }
+        }
+      }
+    },
+    "The dgVoodoo2 package is incomplete. Expected 32-bit or 64-bit DDraw/D3D8/D3D9 DLLs under MS/x86 or MS/x64.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakiet dgVoodoo2 jest niekompletny. W folderach MS/x86 lub MS/x64 powinny być 32- lub 64-bitowe biblioteki DDraw, D3D8 albo D3D9."
+          }
+        }
+      }
+    },
+    "The DLL is not a valid x86 or x86_64 PE image: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plik DLL nie jest prawidłową biblioteką x86 ani x86_64: %@"
+          }
+        }
+      }
+    },
+    "The DLSS Unlocker archive contains an unsafe path: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archiwum DLSS Unlocker zawiera niebezpieczną ścieżkę: %@"
+          }
+        }
+      }
+    },
+    "The DLSS Unlocker archive is incomplete. Missing: %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archiwum DLSS Unlocker jest niekompletne. Brakuje: %@."
+          }
+        }
+      }
+    },
+    "The downloaded artifact size does not match its manifest.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozmiar pobranego pliku nie zgadza się z manifestem."
+          }
+        }
+      }
+    },
+    "The downloaded cloud save failed integrity verification: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobrany zapis nie przeszedł kontroli integralności: %@"
+          }
+        }
+      }
+    },
+    "The downloaded dependency installer does not match the version Boreal expects, so it was not used.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobrany instalator składników ma inną wersję niż oczekiwana, więc nie został użyty."
+          }
+        }
+      }
+    },
+    "The downloaded Epic support component failed SHA-256 verification and was not installed.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobrany składnik obsługi Epic nie przeszedł kontroli SHA-256 i nie został zainstalowany."
+          }
+        }
+      }
+    },
+    "The downloaded GOG support component failed SHA-256 verification and was not installed.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobrany składnik obsługi GOG nie przeszedł kontroli SHA-256 i nie został zainstalowany."
+          }
+        }
+      }
+    },
+    "The DXMT package is incomplete. Required 64-bit Unix library: winemetal.so.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakiet DXMT jest niekompletny. Wymagana 64-bitowa biblioteka Unix: winemetal.so."
+          }
+        }
+      }
+    },
+    "The entitlement for %@ is not available.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prawo do gry %@ jest niedostępne."
+          }
+        }
+      }
+    },
+    "The environment could not be restored atomically.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się w całości przywrócić środowiska."
+          }
+        }
+      }
+    },
+    "The environment files to snapshot are missing.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brakuje plików środowiska potrzebnych do migawki."
+          }
+        }
+      }
+    },
+    "The environment has an active game session. Stop it before restoring a snapshot.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W tym środowisku działa gra. Zatrzymaj ją, zanim przywrócisz migawkę."
+          }
+        }
+      }
+    },
+    "the executable is missing or outside the installation": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brakuje pliku wykonywalnego albo leży on poza folderem instalacji"
+          }
+        }
+      }
+    },
+    "The existing game DLL has an incompatible PE architecture: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Istniejąca biblioteka gry ma niezgodną architekturę: %@"
+          }
+        }
+      }
+    },
+    "The existing GPTK bridge snapshot is incomplete and cannot be replaced in place.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Istniejąca kopia mostu GPTK jest niekompletna i nie można jej zastąpić."
+          }
+        }
+      }
+    },
+    "The extracted archive is empty.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozpakowane archiwum jest puste."
+          }
+        }
+      }
+    },
+    "The failure did not identify a missing dependency that can be installed safely.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie ustalono, którego składnika brakuje, więc nie można go bezpiecznie zainstalować."
+          }
+        }
+      }
+    },
+    "The game already contains a custom wrapper at %@. Boreal will not overwrite it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gra zawiera już własną nakładkę graficzną: %@. Boreal jej nie nadpisze."
+          }
+        }
+      }
+    },
+    "The game called a Windows function that this Wine version does not have.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gra wywołała funkcję Windows, której ta wersja Wine nie ma."
+          }
+        }
+      }
+    },
+    "The game directory is unavailable or is a symbolic link: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder gry jest niedostępny albo jest dowiązaniem symbolicznym: %@"
+          }
+        }
+      }
+    },
+    "the game executable is missing or outside its installation directory": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brakuje pliku wykonywalnego gry albo leży on poza jej folderem"
+          }
+        }
+      }
+    },
+    "The game executable is missing.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brakuje pliku wykonywalnego gry."
+          }
+        }
+      }
+    },
+    "The game location is unavailable": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miejsce instalacji gry jest niedostępne"
+          }
+        }
+      }
+    },
+    "The game or environment could not be accessed.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie uzyskał dostępu do gry lub jej środowiska."
+          }
+        }
+      }
+    },
+    "The game started and then crashed.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gra się uruchomiła, a potem uległa awarii."
+          }
+        }
+      }
+    },
+    "The game used a processor instruction that Rosetta cannot run.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gra użyła instrukcji procesora, której Rosetta nie obsługuje."
+          }
+        }
+      }
+    },
+    "The game used a processor instruction that was unavailable. It may need AVX.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gra użyła niedostępnej instrukcji procesora. Może wymagać AVX."
+          }
+        }
+      }
+    },
+    "The game's launcher failed before the game executable started.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launcher gry nie zadziałał, zanim uruchomiła się gra."
+          }
+        }
+      }
+    },
+    "The GOG audio language couldn’t be installed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zainstalować języka dźwięku z GOG"
+          }
+        }
+      }
+    },
+    "The GOG installation folder is missing. Reconnect the disk or locate the installed game again: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brakuje folderu instalacji GOG. Podłącz dysk albo ponownie wskaż zainstalowaną grę: %@"
+          }
+        }
+      }
+    },
+    "The GOG launch manifest contains invalid data. Verify the game files: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plik uruchamiania GOG zawiera nieprawidłowe dane. Zweryfikuj pliki gry: %@"
+          }
+        }
+      }
+    },
+    "The GOG launch manifest is missing or unreadable. Locate the correct installation or verify the game files: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brakuje pliku uruchamiania GOG albo nie da się go odczytać. Wskaż właściwą instalację lub zweryfikuj pliki gry: %@"
+          }
+        }
+      }
+    },
+    "The GPTK 4 D3DMetal framework does not report version 4 or newer.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Framework D3DMetal z GPTK 4 nie zgłasza wersji 4 lub nowszej."
+          }
+        }
+      }
+    },
+    "The GPTK 4 graphics payload is missing its %@ overlay directory.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W plikach graficznych GPTK 4 brakuje folderu %@."
+          }
+        }
+      }
+    },
+    "The GPTK 4 payload is incomplete. Missing: %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pliki GPTK 4 są niekompletne. Brakuje: %@."
+          }
+        }
+      }
+    },
+    "The GPTK 4 Unix-side %@ module does not resolve to libd3dshared.dylib.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moduł Unix %@ z GPTK 4 nie wskazuje na libd3dshared.dylib."
+          }
+        }
+      }
+    },
+    "The GPTK bridge version contains an unsafe path.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wersja mostu GPTK zawiera niebezpieczną ścieżkę."
+          }
+        }
+      }
+    },
+    "The GPTK graphics payload is missing %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W plikach graficznych GPTK brakuje: %@."
+          }
+        }
+      }
+    },
+    "The graphics backend change failed and Boreal could not fully restore the previous prefix and registry state: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmiana renderera nie powiodła się, a Boreal nie przywrócił w pełni poprzedniego stanu prefiksu i rejestru: %@"
+          }
+        }
+      }
+    },
+    "The graphics backend change failed and Boreal could not fully restore the previous prefix state: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmiana renderera nie powiodła się, a Boreal nie przywrócił w pełni poprzedniego stanu prefiksu: %@"
+          }
+        }
+      }
+    },
+    "The graphics configuration is unavailable. %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfiguracja grafiki jest niedostępna. %@"
+          }
+        }
+      }
+    },
+    "The graphics package could not be fingerprinted safely.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się bezpiecznie obliczyć sumy kontrolnej pakietu graficznego."
+          }
+        }
+      }
+    },
+    "The graphics renderer failed during initialization.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renderer grafiki nie uruchomił się poprawnie."
+          }
+        }
+      }
+    },
+    "The GTA San Andreas DLSS Unlocker is already installed next to %@. Remove it before installing another version.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GTA San Andreas DLSS Unlocker jest już zainstalowany obok %@. Zanim zainstalujesz inną wersję, usuń go."
+          }
+        }
+      }
+    },
+    "The GTA San Andreas DLSS Unlocker must be supplied as a ZIP archive: %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GTA San Andreas DLSS Unlocker musi być archiwum ZIP: %@."
+          }
+        }
+      }
+    },
+    "The Heroes 3 DirectDraw compatibility file was modified outside Boreal at %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plik poprawki DirectDraw dla Heroes 3 został zmieniony poza Boreal: %@."
+          }
+        }
+      }
+    },
+    "The Heroes 3 DirectDraw compatibility manifest points outside the game directory: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapis poprawki DirectDraw dla Heroes 3 wskazuje miejsce poza folderem gry: %@"
+          }
+        }
+      }
+    },
+    "The injection destination is not a regular file: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miejsce docelowe nie jest zwykłym plikiem: %@"
+          }
+        }
+      }
+    },
+    "The injection destination parent is not a directory: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder nadrzędny miejsca docelowego nie jest folderem: %@"
+          }
+        }
+      }
+    },
+    "The injection manifest contains an undeclared or unsafe file.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista plików do dodania zawiera plik niezadeklarowany lub niebezpieczny."
+          }
+        }
+      }
+    },
+    "The injection manifest maps multiple files to %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista plików do dodania przypisuje kilka plików do %@."
+          }
+        }
+      }
+    },
+    "The installed game requires a different prefix architecture than the installer environment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zainstalowana gra wymaga innej architektury prefiksu niż środowisko instalatora."
+          }
+        }
+      }
+    },
+    "The installed GOG game has an unsafe or incomplete launch task: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zainstalowana gra z GOG ma niebezpieczne lub niepełne zadanie uruchamiania: %@"
+          }
+        }
+      }
+    },
+    "The installed GPTK runtime does not contain a verified D3DMetal graphics stack.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zainstalowane środowisko GPTK nie zawiera sprawdzonego D3DMetal."
+          }
+        }
+      }
+    },
+    "The installed runtime contains a duplicate MoltenVK library and could not be repaired safely.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zainstalowane środowisko zawiera zduplikowaną bibliotekę MoltenVK i nie udało się go bezpiecznie naprawić."
+          }
+        }
+      }
+    },
+    "The installed runtime did not pass validation.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zainstalowane środowisko nie przeszło kontroli."
+          }
+        }
+      }
+    },
+    "The installed runtime did not pass validation. %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zainstalowane środowisko nie przeszło kontroli. %@"
+          }
+        }
+      }
+    },
+    "The installed Wine app can’t be imported: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie można zaimportować zainstalowanej aplikacji Wine: %@"
+          }
+        }
+      }
+    },
+    "The installer finished, but Boreal couldn’t find an application executable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalator zakończył pracę, ale Boreal nie znalazł pliku wykonywalnego aplikacji."
+          }
+        }
+      }
+    },
+    "The isolated D3DMetal Steam environment is already being prepared.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odizolowane środowisko Steam z D3DMetal jest już przygotowywane."
+          }
+        }
+      }
+    },
+    "The launch output suggests an anti-cheat compatibility restriction.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dziennik uruchamiania wskazuje na blokadę przez anti-cheat."
+          }
+        }
+      }
+    },
+    "The launch working directory is missing.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brakuje folderu roboczego gry."
+          }
+        }
+      }
+    },
+    "The legacy graphics component manifest is invalid: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manifest komponentu starszej grafiki jest nieprawidłowy: %@"
+          }
+        }
+      }
+    },
+    "The local and remote file lists did not converge after synchronization.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po synchronizacji lista plików lokalnych nadal różni się od listy w chmurze."
+          }
+        }
+      }
+    },
+    "The local save changed during synchronization: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podczas synchronizacji zmienił się lokalny zapis: %@"
+          }
+        }
+      }
+    },
+    "The local save files changed during synchronization.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podczas synchronizacji zmieniły się lokalne pliki zapisu."
+          }
+        }
+      }
+    },
+    "The managed component does not contain a compiled OptiScaler.dll, legacy nvngx.dll, or a valid injection manifest.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponent nie zawiera skompilowanego OptiScaler.dll, starszego nvngx.dll ani prawidłowego injection.json."
+          }
+        }
+      }
+    },
+    "The managed component is already installed: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten komponent jest już zainstalowany: %@"
+          }
+        }
+      }
+    },
+    "The managed DLSS file has an incompatible PE architecture: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plik DLSS z Boreal ma niezgodną architekturę: %@"
+          }
+        }
+      }
+    },
+    "The managed DLSS file is not a regular file.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plik DLSS z Boreal nie jest zwykłym plikiem."
+          }
+        }
+      }
+    },
+    "The managed DLSS file is not a valid x86 or x86_64 PE image.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plik DLSS z Boreal nie jest prawidłową biblioteką x86 ani x86_64."
+          }
+        }
+      }
+    },
+    "The managed DLSS runtime is unavailable: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biblioteka DLSS z Boreal jest niedostępna: %@"
+          }
+        }
+      }
+    },
+    "The managed file was changed outside Boreal and was not overwritten: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plik został zmieniony poza Boreal i nie został nadpisany: %@"
+          }
+        }
+      }
+    },
+    "The managed injection receipt belongs to another game directory.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapis dodanych bibliotek należy do innego folderu gry."
+          }
+        }
+      }
+    },
+    "The managed temporal component is unavailable: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponent skalowania jest niedostępny: %@"
+          }
+        }
+      }
+    },
+    "The new game location is unavailable": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowe miejsce na gry jest niedostępne"
+          }
+        }
+      }
+    },
+    "The NGX → MetalFX bridge is supplied by Game Porting Toolkit and requires a D3DMetal runtime.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most NGX → MetalFX jest częścią Game Porting Toolkit i wymaga środowiska z D3DMetal."
+          }
+        }
+      }
+    },
+    "The official %@ release does not contain a verified standard package artifact.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oficjalne wydanie %@ nie zawiera sprawdzonego standardowego pakietu."
+          }
+        }
+      }
+    },
+    "The official %@ release service is currently unavailable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oficjalna usługa z wydaniami %@ jest teraz niedostępna."
+          }
+        }
+      }
+    },
+    "The official release service is currently unavailable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oficjalna usługa z wydaniami jest teraz niedostępna."
+          }
+        }
+      }
+    },
+    "The original backup is unavailable: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopia oryginalnego pliku jest niedostępna: %@"
+          }
+        }
+      }
+    },
+    "The original DLSS backup is missing: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brakuje kopii oryginalnego DLSS: %@"
+          }
+        }
+      }
+    },
+    "The original DLSS file is missing, not regular, or is a symbolic link: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brakuje oryginalnego pliku DLSS albo nie jest on zwykłym plikiem: %@"
+          }
+        }
+      }
+    },
+    "The package does not contain a compiled 64-bit d3d12.dll.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakiet nie zawiera skompilowanej 64-bitowej biblioteki d3d12.dll."
+          }
+        }
+      }
+    },
+    "The package is incomplete. Required 32-bit libraries: %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakiet jest niekompletny. Wymagane biblioteki 32-bitowe: %@."
+          }
+        }
+      }
+    },
+    "The package is incomplete. Required 64-bit libraries: %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakiet jest niekompletny. Wymagane biblioteki 64-bitowe: %@."
+          }
+        }
+      }
+    },
+    "The previous environment couldn’t be removed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się usunąć poprzedniego środowiska"
+          }
+        }
+      }
+    },
+    "The private Steam CEF helper could not be identified safely.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się bezpiecznie rozpoznać prywatnego programu pomocniczego CEF w Steam."
+          }
+        }
+      }
+    },
+    "The process couldn’t start: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się uruchomić procesu: %@"
+          }
+        }
+      }
+    },
+    "The process session no longer exists.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesja procesu już nie istnieje."
+          }
+        }
+      }
+    },
+    "The runtime archive contains an unsafe path: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archiwum środowiska zawiera niebezpieczną ścieżkę: %@"
+          }
+        }
+      }
+    },
+    "The runtime archive format is not supported.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Format archiwum środowiska nie jest obsługiwany."
+          }
+        }
+      }
+    },
+    "the runtime executable does not match Boreal’s selected runtime": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "program Wine nie pasuje do środowiska wybranego w Boreal"
+          }
+        }
+      }
+    },
+    "The runtime manifest is invalid.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manifest środowiska jest nieprawidłowy."
+          }
+        }
+      }
+    },
+    "The runtime manifest signature is invalid.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podpis manifestu środowiska jest nieprawidłowy."
+          }
+        }
+      }
+    },
+    "The runtime name must contain 1–80 visible characters.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nazwa środowiska musi mieć od 1 do 80 widocznych znaków."
+          }
+        }
+      }
+    },
+    "The runtime package manifest does not match the signed catalog entry.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manifest pakietu nie zgadza się z wpisem w podpisanym katalogu."
+          }
+        }
+      }
+    },
+    "The save backup could not be restored safely.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się bezpiecznie przywrócić kopii zapisów."
+          }
+        }
+      }
+    },
+    "The save backup is incomplete or outside Boreal's backup directory.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopia zapisów jest niekompletna albo leży poza folderem kopii Boreal."
+          }
+        }
+      }
+    },
+    "The save could not be compressed.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się skompresować zapisu."
+          }
+        }
+      }
+    },
+    "The saved GOG account file is damaged and could not be recovered. Reconnect your GOG account in Settings.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisany plik konta GOG jest uszkodzony i nie da się go odzyskać. Połącz ponownie konto GOG w Ustawieniach."
+          }
+        }
+      }
+    },
+    "The selected %@ package no longer exists.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany pakiet %@ już nie istnieje."
+          }
+        }
+      }
+    },
+    "The selected app does not contain a complete Wine or Game Porting Toolkit runtime.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrana aplikacja nie zawiera kompletnego środowiska Wine ani Game Porting Toolkit."
+          }
+        }
+      }
+    },
+    "The selected app is not a Game Porting Toolkit runtime with D3DMetal.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrana aplikacja nie jest środowiskiem Game Porting Toolkit z D3DMetal."
+          }
+        }
+      }
+    },
+    "The selected evaluation environment does not report D3DMetal 4 or newer.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane środowisko testowe nie zgłasza D3DMetal 4 lub nowszego."
+          }
+        }
+      }
+    },
+    "The selected folder is not an Apple evaluation environment with a complete D3DMetal lib payload.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany folder nie jest środowiskiem testowym Apple z kompletnym folderem lib z D3DMetal."
+          }
+        }
+      }
+    },
+    "The selected Game Porting Toolkit import is unavailable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import wybranego Game Porting Toolkit jest niedostępny."
+          }
+        }
+      }
+    },
+    "The selected GPTK runtime uses a Wine host without Apple's GPTK exception-unwind integration. D3DMetal cannot be started safely with this host.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane środowisko GPTK używa Wine bez obsługi wyjątków Apple dla GPTK. Nie można na nim bezpiecznie uruchomić D3DMetal."
+          }
+        }
+      }
+    },
+    "The selected graphics package no longer exists.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany pakiet graficzny już nie istnieje."
+          }
+        }
+      }
+    },
+    "The selected graphics renderer requires %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany renderer grafiki wymaga silnika %@."
+          }
+        }
+      }
+    },
+    "The selected installer is not a readable .exe or .msi file: %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany instalator nie jest czytelnym plikiem .exe ani .msi: %@."
+          }
+        }
+      }
+    },
+    "The selected legacy graphics component does not support %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany komponent starszej grafiki nie obsługuje %@."
+          }
+        }
+      }
+    },
+    "The selected legacy graphics component does not support the game’s %@ architecture.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany komponent starszej grafiki nie obsługuje architektury gry (%@)."
+          }
+        }
+      }
+    },
+    "The selected legacy graphics component is missing %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W wybranym komponencie starszej grafiki brakuje: %@."
+          }
+        }
+      }
+    },
+    "The selected OptiScaler folder does not contain a compiled OptiScaler.dll or legacy nvngx.dll. Choose a release/build artifact, not the project source folder.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany folder OptiScaler nie zawiera skompilowanego OptiScaler.dll ani starszego nvngx.dll. Wybierz gotowe wydanie, a nie folder z kodem źródłowym."
+          }
+        }
+      }
+    },
+    "The selected package does not contain compiled %@ DLLs. Choose a release/build artifact, not the project source folder.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany pakiet nie zawiera skompilowanych bibliotek %@. Wybierz gotowe wydanie, a nie folder z kodem źródłowym."
+          }
+        }
+      }
+    },
+    "The selected renderer is unavailable for this DirectX version and runtime.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany renderer jest niedostępny dla tej wersji DirectX i tego środowiska."
+          }
+        }
+      }
+    },
+    "The selected runtime advertises %@, but its graphics component package is missing.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane środowisko uruchomieniowe zgłasza %@, ale brakuje pakietu tego komponentu."
+          }
+        }
+      }
+    },
+    "The selected runtime does not contain the %@ component.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane środowisko uruchomieniowe nie zawiera komponentu %@."
+          }
+        }
+      }
+    },
+    "The selected runtime does not match this environment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane środowisko uruchomieniowe nie pasuje do tego środowiska Windows."
+          }
+        }
+      }
+    },
+    "The selected runtime does not provide a legacy Win32 prefix.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane środowisko uruchomieniowe nie obsługuje klasycznego prefiksu Win32."
+          }
+        }
+      }
+    },
+    "The selected runtime does not provide a legacy Win64 prefix.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane środowisko uruchomieniowe nie obsługuje klasycznego prefiksu Win64."
+          }
+        }
+      }
+    },
+    "The selected runtime does not provide modern WoW64 prefixes.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane środowisko uruchomieniowe nie obsługuje nowoczesnych prefiksów WoW64."
+          }
+        }
+      }
+    },
+    "The selected runtime does not provide verified Win32 execution.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane środowisko nie ma sprawdzonej obsługi Win32."
+          }
+        }
+      }
+    },
+    "The selected runtime does not satisfy the executable, prefix, or graphics constraints.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane środowisko uruchomieniowe nie pasuje do pliku gry, prefiksu lub grafiki."
+          }
+        }
+      }
+    },
+    "The selected runtime import is unavailable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import wybranego środowiska jest niedostępny."
+          }
+        }
+      }
+    },
+    "The selected runtime is no longer installed.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane środowisko uruchomieniowe nie jest już zainstalowane."
+          }
+        }
+      }
+    },
+    "The selected runtime is not a Game Porting Toolkit D3DMetal environment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane środowisko nie jest środowiskiem Game Porting Toolkit z D3DMetal."
+          }
+        }
+      }
+    },
+    "The selected runtime is not installed or does not satisfy this game's architecture and graphics requirements.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane środowisko uruchomieniowe nie jest zainstalowane albo nie spełnia wymagań tej gry co do architektury i grafiki."
+          }
+        }
+      }
+    },
+    "The server returned an unexpected response.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serwer zwrócił nieoczekiwaną odpowiedź."
+          }
+        }
+      }
+    },
+    "The signed catalog is unavailable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podpisany katalog jest niedostępny."
+          }
+        }
+      }
+    },
+    "The snapshot did not pass validation.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Migawka nie przeszła kontroli."
+          }
+        }
+      }
+    },
+    "The snapshot is incomplete or belongs to another environment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Migawka jest niekompletna albo należy do innego środowiska."
+          }
+        }
+      }
+    },
+    "The Steam game process could not be force quit.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się wymusić zakończenia procesu gry Steam."
+          }
+        }
+      }
+    },
+    "The Steam game process could not be stopped.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zatrzymać procesu gry Steam."
+          }
+        }
+      }
+    },
+    "The Steam on M1 Wine repository is unavailable. Reconnect its volume.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder Steam on M1 Wine jest niedostępny. Podłącz jego dysk."
+          }
+        }
+      }
+    },
+    "The store launcher ended, but Boreal did not observe the expected game process in the Windows environment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launcher sklepu zakończył działanie, ale Boreal nie wykrył w środowisku Windows procesu gry."
+          }
+        }
+      }
+    },
+    "The store provider failed before the game could launch.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Błąd po stronie sklepu nie pozwolił uruchomić gry."
+          }
+        }
+      }
+    },
+    "The target %@ is not a regular file.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Element docelowy %@ nie jest zwykłym plikiem."
+          }
+        }
+      }
+    },
+    "The target file %@ is a symbolic link.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plik docelowy %@ jest dowiązaniem symbolicznym."
+          }
+        }
+      }
+    },
+    "The target runtime identifier is unsafe.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identyfikator docelowego środowiska jest niebezpieczny."
+          }
+        }
+      }
+    },
+    "The Windows environment did not reach a stable session state.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Środowisko Windows nie osiągnęło stabilnego stanu."
+          }
+        }
+      }
+    },
+    "The Windows environment is incomplete.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Środowisko Windows jest niekompletne."
+          }
+        }
+      }
+    },
+    "The Windows process exited with code %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proces Windows zakończył się kodem %@."
+          }
+        }
+      }
+    },
+    "the Wine Documents directory could not be found": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nie znaleziono folderu Documents w Wine"
+          }
+        }
+      }
+    },
+    "The Wine environment appears to be incomplete or corrupted.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Środowisko Wine wydaje się niekompletne lub uszkodzone."
+          }
+        }
+      }
+    },
+    "The Wine executable is missing.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brakuje pliku wykonywalnego Wine."
+          }
+        }
+      }
+    },
+    "The Wine registry could not be queried.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odczytać rejestru Wine."
+          }
+        }
+      }
+    },
+    "the Wine user directory could not be found": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nie znaleziono folderu użytkownika Wine"
+          }
+        }
+      }
+    },
+    "the working directory is missing": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brakuje folderu roboczego"
+          }
+        }
+      }
+    },
+    "the working directory is outside the game installation": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "folder roboczy leży poza folderem gry"
+          }
+        }
+      }
+    },
+    "the working directory is outside the installation": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "folder roboczy leży poza folderem instalacji"
+          }
+        }
+      }
+    },
+    "The wrapper manifest refers to a file outside the game directory: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manifest nakładki graficznej wskazuje plik poza folderem gry: %@"
+          }
+        }
+      }
+    },
+    "The ZIP archive could not be extracted safely.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się bezpiecznie rozpakować archiwum ZIP."
+          }
+        }
+      }
+    },
+    "The ZIP archive could not be extracted.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się rozpakować archiwum ZIP."
+          }
+        }
+      }
+    },
+    "The ZIP archive could not be read.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odczytać archiwum ZIP."
+          }
+        }
+      }
+    },
+    "There is no installable component for the disabled bridge selection.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dla wyłączonego mostu nie ma komponentu do zainstalowania."
+          }
+        }
+      }
+    },
+    "There is not enough space to create a safe snapshot.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Za mało miejsca na utworzenie bezpiecznej migawki."
+          }
+        }
+      }
+    },
+    "This application is 64-bit and cannot run in a 32-bit Wine prefix. Choose the Win64 architecture.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta aplikacja jest 64-bitowa i nie działa w 32-bitowym prefiksie Wine. Wybierz architekturę Win64."
+          }
+        }
+      }
+    },
+    "This DXVK package contains Wine builtin DLLs, which cannot be activated through prefix overrides. Reinstall DXVK using the runtime component download, or import the archive without 'builtin' in its name.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten pakiet DXVK zawiera biblioteki wbudowane Wine, których nie można włączyć w prefiksie. Zainstaluj DXVK ponownie przez pobieranie komponentów albo zaimportuj archiwum bez „builtin” w nazwie."
+          }
+        }
+      }
+    },
+    "This game action is no longer available": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten program gry nie jest już dostępny"
+          }
+        }
+      }
+    },
+    "This game couldn’t be added": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się dodać tej gry"
+          }
+        }
+      }
+    },
+    "This game does not have an isolated D3DMetal Steam profile.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta gra nie ma odizolowanego profilu Steam z D3DMetal."
+          }
+        }
+      }
+    },
+    "This game is 32-bit, but %@ does not provide WoW64 support. Use a Wine runtime that supports 32-bit Windows applications.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta gra jest 32-bitowa, ale %@ nie obsługuje WoW64. Użyj środowiska Wine, które obsługuje 32-bitowe aplikacje Windows."
+          }
+        }
+      }
+    },
+    "This game is 32-bit. The installed GPTK runtime does not support WoW64, so use Wine instead.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta gra jest 32-bitowa. Zainstalowane środowisko GPTK nie obsługuje WoW64, więc użyj Wine."
+          }
+        }
+      }
+    },
+    "This game requires a complete, verified D3DMetal runtime with matching DXGI and D3D12 libraries.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta gra wymaga kompletnego, sprawdzonego środowiska D3DMetal z pasującymi bibliotekami DXGI i D3D12."
+          }
+        }
+      }
+    },
+    "This game requires GPTK with D3DMetal for Direct3D 11. Boreal prepares its Unity IL2CPP compatibility files automatically.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta gra wymaga GPTK z D3DMetal dla Direct3D 11. Boreal sam przygotuje jej pliki zgodności Unity IL2CPP."
+          }
+        }
+      }
+    },
+    "This game requires the Wine runtime with the WineD3D/OpenGL compatibility path.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta gra wymaga środowiska Wine ze zgodnością WineD3D/OpenGL."
+          }
+        }
+      }
+    },
+    "This game's private Steam prefix belongs to another runtime or an interrupted setup. Its data has been preserved at %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prywatny prefiks Steam tej gry należy do innego środowiska albo przerwanej konfiguracji. Jego dane zostały zachowane: %@."
+          }
+        }
+      }
+    },
+    "This GPTK runtime does not contain the nvngx-on-metalfx and nvapi64 bridge files.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko GPTK nie zawiera plików mostu nvngx-on-metalfx i nvapi64."
+          }
+        }
+      }
+    },
+    "This installation couldn’t be added": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się dodać tej instalacji"
+          }
+        }
+      }
+    },
+    "This library was saved by a newer version of Boreal. Update Boreal to use it. Changes made now won’t be saved.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tę bibliotekę zapisała nowsza wersja Boreal. Zaktualizuj Boreal, aby jej używać. Zmiany wprowadzone teraz nie zostaną zapisane."
+          }
+        }
+      }
+    },
+    "This offline GOG installation has not been adopted by Boreal yet.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal nie przejął jeszcze tej instalacji offline z GOG."
+          }
+        }
+      }
+    },
+    "This patched hw.dll fails with Wine 11.16 and 11.17. Choose Sikarugir 10.0 revision 8 for audio, or GPTK 1.1 for silent playback.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta zmodyfikowana biblioteka hw.dll nie działa z Wine 11.16 i 11.17. Wybierz Sikarugir 10.0 w wersji 8, aby mieć dźwięk, albo GPTK 1.1, aby grać bez dźwięku."
+          }
+        }
+      }
+    },
+    "This runtime archive requires %@, but the extractor is not installed.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To archiwum wymaga programu %@, który nie jest zainstalowany."
+          }
+        }
+      }
+    },
+    "This runtime cannot run 32-bit Windows executables.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko uruchomieniowe nie obsługuje 32-bitowych programów Windows."
+          }
+        }
+      }
+    },
+    "This runtime depends on a system GStreamer installation and is not self-contained.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko zależy od GStreamer zainstalowanego w systemie i nie jest samodzielne."
+          }
+        }
+      }
+    },
+    "This runtime does not contain a verified D3DMetal graphics stack.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko uruchomieniowe nie zawiera sprawdzonego D3DMetal."
+          }
+        }
+      }
+    },
+    "This runtime does not contain the DXMT component package.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko uruchomieniowe nie zawiera komponentu DXMT."
+          }
+        }
+      }
+    },
+    "This runtime does not contain the DXVK component package.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko uruchomieniowe nie zawiera komponentu DXVK."
+          }
+        }
+      }
+    },
+    "This runtime does not contain the VKD3D-Proton component package.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko uruchomieniowe nie zawiera komponentu VKD3D-Proton."
+          }
+        }
+      }
+    },
+    "This runtime does not provide legacy Win32 prefixes.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko uruchomieniowe nie obsługuje klasycznych prefiksów Win32."
+          }
+        }
+      }
+    },
+    "This runtime does not provide legacy Win64 prefixes.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko uruchomieniowe nie obsługuje klasycznych prefiksów Win64."
+          }
+        }
+      }
+    },
+    "This runtime does not provide modern WoW64 prefixes.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko uruchomieniowe nie obsługuje nowoczesnych prefiksów WoW64."
+          }
+        }
+      }
+    },
+    "This runtime is not installed and ready.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko uruchomieniowe nie jest zainstalowane i gotowe."
+          }
+        }
+      }
+    },
+    "This runtime is still in use. %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko uruchomieniowe jest nadal używane. %@"
+          }
+        }
+      }
+    },
+    "This runtime package does not contain Boreal's dependency installer.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten pakiet środowiska nie zawiera instalatora składników Boreal."
+          }
+        }
+      }
+    },
+    "This Windows environment is being checked for shutdown. Try launching the application again in a moment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boreal sprawdza, czy to środowisko Windows można zamknąć. Uruchom aplikację ponownie za chwilę."
+          }
+        }
+      }
+    },
+    "This Windows environment is being configured. Try launching the application again when configuration finishes.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko Windows jest właśnie konfigurowane. Uruchom aplikację ponownie, gdy konfiguracja się zakończy."
+          }
+        }
+      }
+    },
+    "This Windows environment is currently in use. Close its running applications before changing its configuration.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To środowisko Windows jest teraz używane. Zanim zmienisz jego konfigurację, zamknij działające w nim aplikacje."
+          }
+        }
+      }
+    },
+    "This Windows installer can’t be opened": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie można otworzyć tego instalatora Windows"
+          }
+        }
+      }
+    },
     "tryAgainRecovery": {
       "comment": "Advice in every error dialog.",
       "localizations": {
@@ -72,6 +6234,356 @@
         }
       },
       "extractionState": "manual"
+    },
+    "Two save files differ only in letter case: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nazwy dwóch plików zapisu różnią się tylko wielkością liter: %@"
+          }
+        }
+      }
+    },
+    "uninstallation": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "odinstalowanie"
+          }
+        }
+      }
+    },
+    "Unknown installation error": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieznany błąd instalacji"
+          }
+        }
+      }
+    },
+    "Unmet requirements: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niespełnione wymagania: %@"
+          }
+        }
+      }
+    },
+    "Unsupported Steam action.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieobsługiwana czynność Steam."
+          }
+        }
+      }
+    },
+    "Unsupported Steam on M1 Wine launch script; expected the v0.6 launcher.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieobsługiwany skrypt uruchamiania Steam on M1 Wine. Boreal obsługuje wersję v0.6."
+          }
+        }
+      }
+    },
+    "updates": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aktualizacje"
+          }
+        }
+      }
+    },
+    "Updating the existing Witcher 3 installation": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualizowanie istniejącej instalacji Wiedźmina 3"
+          }
+        }
+      }
+    },
+    "Updating the selected Wine prefix registry": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualizowanie rejestru w prefiksie Wine"
+          }
+        }
+      }
+    },
+    "User-selected renderer is unavailable": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany renderer jest niedostępny"
+          }
+        }
+      }
+    },
+    "Validating and adding the graphics component to the selected runtime": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie i dodawanie komponentu graficznego do wybranego środowiska"
+          }
+        }
+      }
+    },
+    "Validating and adding the legacy graphics wrapper component": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie i dodawanie komponentu starszej grafiki"
+          }
+        }
+      }
+    },
+    "Validating and storing the immutable temporal component": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie i zapisywanie komponentu skalowania"
+          }
+        }
+      }
+    },
+    "Validating the archive, backing up game DLLs, and importing the Wine signature override": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie archiwum, tworzenie kopii bibliotek gry i zmiana ustawienia podpisu w Wine"
+          }
+        }
+      }
+    },
+    "Validating the custom runtime name": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie nowej nazwy środowiska uruchomieniowego"
+          }
+        }
+      }
+    },
+    "Validating the managed file and restoring the protected backup": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie pliku i przywracanie zabezpieczonej kopii"
+          }
+        }
+      }
+    },
+    "Validating the selected auxiliary executable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie wybranego programu dodatkowego."
+          }
+        }
+      }
+    },
+    "Validating the selected native macOS game.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie wybranej gry na macOS."
+          }
+        }
+      }
+    },
+    "Validating the selected patch or DLC installer.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie wybranego instalatora łatki lub dodatku."
+          }
+        }
+      }
+    },
+    "Validating the selected Windows executable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie wybranego programu Windows."
+          }
+        }
+      }
+    },
+    "Validating the selected Windows game executable.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie wybranego programu gry dla Windows."
+          }
+        }
+      }
+    },
+    "Valve’s download did not contain a valid Windows installer.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plik pobrany od Valve nie zawiera prawidłowego instalatora Windows."
+          }
+        }
+      }
+    },
+    "Verify or reinstall the game files, then try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zweryfikuj pliki gry lub zainstaluj ją ponownie, a potem spróbuj jeszcze raz."
+          }
+        }
+      }
+    },
+    "Verify or repair the GOG game installation, then try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zweryfikuj lub napraw instalację gry z GOG, a potem spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "VKD3D-Proton requires an installed Wine runtime.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VKD3D-Proton wymaga zainstalowanego środowiska Wine."
+          }
+        }
+      }
+    },
+    "Volume unavailable": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dysk jest niedostępny"
+          }
+        }
+      }
+    },
+    "Wine couldn’t apply the compatibility profile (exit code %@).": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wine nie zastosowało profilu zgodności (kod wyjścia %@)."
+          }
+        }
+      }
+    },
+    "Wine couldn’t import the registry override (exit code %@).": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wine nie zaimportowało zmian w rejestrze (kod wyjścia %@)."
+          }
+        }
+      }
+    },
+    "Wine couldn’t initialize the environment (exit code %@).": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wine nie przygotowało środowiska (kod wyjścia %@)."
+          }
+        }
+      }
+    },
+    "Wine did not return a version.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wine nie podało swojej wersji."
+          }
+        }
+      }
+    },
+    "Wine's built-in DirectDraw library is missing at %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brakuje wbudowanej w Wine biblioteki DirectDraw: %@."
+          }
+        }
+      }
+    },
+    "wineserver -k exited with code %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wineserver -k zakończył się kodem %@."
+          }
+        }
+      }
+    },
+    "wineserver -w exited with code %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wineserver -w zakończył się kodem %@."
+          }
+        }
+      }
+    },
+    "Writing custom artwork": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisywanie własnej grafiki"
+          }
+        }
+      }
+    },
+    "Your GOG account is connected, but Cloud Saves needs a refresh token. Reconnect the account in Boreal.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto GOG jest połączone, ale zapisy w chmurze wymagają ponownego połączenia konta w Boreal."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

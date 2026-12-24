@@ -21,7 +21,7 @@ extension BorealStore {
                     guard let runtime = DrakensangSteamLauncher.preferredRuntime(
                         in: try await services.runtimeManager.installedRuntimes()
                     ) else {
-                        throw DrakensangLaunchError.unavailable("Drakensang requires the installed Game Porting Toolkit 3.0-2 runtime for its sound and DirectX 9 compatibility.")
+                        throw DrakensangLaunchError.unavailable(String(localized: "Drakensang requires the installed Game Porting Toolkit 3.0-2 runtime for its sound and DirectX 9 compatibility.", table: "Errors"))
                     }
                     try await DrakensangSteamLauncher.shared.open(
                         installation: SteamOnM1Wine.installation(), runtime: runtime,
@@ -32,7 +32,7 @@ extension BorealStore {
                     guard let runtime = SteamD3DMetalCompatibility.preferredRuntime(
                         in: try await services.runtimeManager.installedRuntimes(), prefixRoot: d3dMetalRoot
                     ) else {
-                        throw ProcessRunnerError.launchFailed("\(d3dMetalSteamAppID == SteamD3DMetalCompatibility.neverwinterAppID ? "Neverwinter" : "Sacred 2 Remaster") requires an installed, verified D3DMetal runtime.")
+                        throw ProcessRunnerError.launchFailed(String(localized: "\(d3dMetalSteamAppID == SteamD3DMetalCompatibility.neverwinterAppID ? "Neverwinter" : "Sacred 2 Remaster") requires an installed, verified D3DMetal runtime.", table: "Errors"))
                     }
                     let needsSignIn = try await SteamD3DMetalCompatibility.shared.open(
                         installation: SteamOnM1Wine.installation(), runtime: runtime,
@@ -47,7 +47,7 @@ extension BorealStore {
                     try await SteamOnM1Wine.open(url, launchArguments: launchArguments)
                 }
             } catch {
-                present(error, title: "Steam on M1 Wine", stage: "Opening the default Windows Steam client")
+                present(error, title: "Steam on M1 Wine", stage: String(localized: "Opening the default Windows Steam client", table: "Errors"))
             }
         }
         return true
@@ -94,7 +94,7 @@ extension BorealStore {
                 guard storeOperationTokens[key] == token else { return }
                 storeGameOperations[key] = .failed(SecretRedactor.redact(error.localizedDescription))
                 storeOperationTasks[key] = nil
-                present(error, title: "\(game.name) couldn’t be prepared", stage: "Installing Valve’s Windows Steam client in Boreal")
+                present(error, title: String(localized: "\(game.name) couldn’t be prepared", table: "Errors"), stage: String(localized: "Installing Valve’s Windows Steam client in Boreal", table: "Errors"))
             }
         }
         storeOperationTasks[key] = task

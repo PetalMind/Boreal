@@ -73,9 +73,9 @@ extension BorealStore {
         let busyDownload = games.contains { storeGameOperations[storeOperationKey(for: $0)] != nil }
         guard !busyApplication, !busyDownload else {
             presentedIssue = BorealIssue(
-                title: "Games are currently in use",
-                stage: "Preparing to move installed games.",
-                recovery: "Close the affected games and wait for their downloads or updates to finish, then try again.",
+                title: String(localized: "Games are currently in use", table: "Errors"),
+                stage: String(localized: "Preparing to move installed games.", table: "Errors"),
+                recovery: String(localized: "Close the affected games and wait for their downloads or updates to finish, then try again.", table: "Errors"),
                 technicalDetails: "Affected games: \(games.map(\.name).joined(separator: ", "))"
             )
             return
@@ -83,9 +83,9 @@ extension BorealStore {
         let roots = Set(games.map { defaultGameInstallationRoot(for: $0.provider) })
         guard roots.allSatisfy(Self.gameInstallationDestinationIsAvailable) else {
             presentedIssue = BorealIssue(
-                title: "The new game location is unavailable",
-                stage: "Preparing to move installed games.",
-                recovery: "Connect the selected disk or choose another location.",
+                title: String(localized: "The new game location is unavailable", table: "Errors"),
+                stage: String(localized: "Preparing to move installed games.", table: "Errors"),
+                recovery: String(localized: "Connect the selected disk or choose another location.", table: "Errors"),
                 technicalDetails: gameInstallationBaseRoot.path
             )
             return
@@ -102,7 +102,7 @@ extension BorealStore {
                 SoundService.shared.play(.confirmation)
             } catch {
                 gameRelocationProgress = nil
-                present(error, title: "Games couldn’t be moved", stage: "Moving installed games to the new location")
+                present(error, title: String(localized: "Games couldn’t be moved", table: "Errors"), stage: String(localized: "Moving installed games to the new location", table: "Errors"))
             }
         }
     }

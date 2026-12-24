@@ -1710,7 +1710,7 @@ struct StoreGameDetailView: View {
                     state: .ready, action: openSteam
                 )
             } else if store.installation(for: currentGame)?.state == .volumeUnavailable {
-                primaryStatusButton("Volume unavailable", symbol: "externaldrive.badge.xmark")
+                primaryStatusButton(String(localized: "Volume unavailable", table: "Errors"), symbol: "externaldrive.badge.xmark")
             } else if game.provider == .steam {
                 if store.isInstalled(currentGame), store.installedPlatform(for: currentGame) == .nativeMacOS, store.installedLocation(for: currentGame) != nil {
                     GamePrimaryActionButton(title: String(localized: .Library.play), symbol: "play.fill", state: .ready, action: openNativeInstallation)
@@ -2661,7 +2661,7 @@ struct StoreGameDetailView: View {
                 railCard(.Library.installationTitle) {
                     Label {
                         Text(installationState == .volumeUnavailable
-                            ? "Volume unavailable"
+                            ? String(localized: "Volume unavailable", table: "Errors")
                             : (installationIsReady ? String(localized: .Library.installed) : String(localized: .Library.notInstalled)))
                     } icon: {
                         Image(systemName: installationState == .volumeUnavailable

@@ -399,7 +399,7 @@ extension BorealStore {
                 }.value
                 refreshGameDiskStorage(for: game)
             } catch {
-                present(error, title: category.title + " couldn’t be cleared", stage: "Removing selected game storage")
+                present(error, title: String(localized: "\(category.title) couldn’t be cleared", table: "Errors"), stage: String(localized: "Removing selected game storage", table: "Errors"))
             }
         }
     }

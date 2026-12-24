@@ -1395,21 +1395,21 @@ nonisolated enum RuntimeManagerError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .invalidManifest: return "The runtime manifest is invalid."
-        case .manifestSignatureInvalid: return "The runtime manifest signature is invalid."
-        case .alreadyInstalled(let id): return "Runtime \(id) is already installed."
-        case .checksumMismatch: return "Runtime verification failed because its SHA-256 checksum does not match."
-        case .unsupportedArchive: return "The runtime archive format is not supported."
-        case .archiveToolUnavailable(let tool): return "This runtime archive requires \(tool), but the extractor is not installed."
-        case .runtimeLayoutNotFound: return "Boreal couldn’t locate Wine inside the runtime package."
-        case .packageManifestMismatch: return "The runtime package manifest does not match the signed catalog entry."
-        case .unsafeArchive(let path): return "The runtime archive contains an unsafe path: \(path)"
-        case .nonSelfContained(.gStreamerFramework): return "This runtime depends on a system GStreamer installation and is not self-contained."
-        case .nonSelfContained(.rosetta2): return "Rosetta is a platform requirement, not a bundled runtime dependency."
+        case .invalidManifest: return String(localized: "The runtime manifest is invalid.", table: "Errors")
+        case .manifestSignatureInvalid: return String(localized: "The runtime manifest signature is invalid.", table: "Errors")
+        case .alreadyInstalled(let id): return String(localized: "Runtime \(id) is already installed.", table: "Errors")
+        case .checksumMismatch: return String(localized: "Runtime verification failed because its SHA-256 checksum does not match.", table: "Errors")
+        case .unsupportedArchive: return String(localized: "The runtime archive format is not supported.", table: "Errors")
+        case .archiveToolUnavailable(let tool): return String(localized: "This runtime archive requires \(tool), but the extractor is not installed.", table: "Errors")
+        case .runtimeLayoutNotFound: return String(localized: "Boreal couldn’t locate Wine inside the runtime package.", table: "Errors")
+        case .packageManifestMismatch: return String(localized: "The runtime package manifest does not match the signed catalog entry.", table: "Errors")
+        case .unsafeArchive(let path): return String(localized: "The runtime archive contains an unsafe path: \(path)", table: "Errors")
+        case .nonSelfContained(.gStreamerFramework): return String(localized: "This runtime depends on a system GStreamer installation and is not self-contained.", table: "Errors")
+        case .nonSelfContained(.rosetta2): return String(localized: "Rosetta is a platform requirement, not a bundled runtime dependency.", table: "Errors")
         case .validationFailed(let validation):
             var details: [String] = []
             if !validation.missingPaths.isEmpty {
-                details.append("Missing or incomplete: \(validation.missingPaths.joined(separator: ", "))")
+                details.append(String(localized: "Missing or incomplete: \(validation.missingPaths.joined(separator: ", "))", table: "Errors"))
             }
             if !validation.unmetRequirements.isEmpty {
                 let requirements = validation.unmetRequirements.map {
@@ -1418,26 +1418,26 @@ nonisolated enum RuntimeManagerError: LocalizedError, Sendable {
                     case .gStreamerFramework: "GStreamer.framework"
                     }
                 }.sorted()
-                details.append("Unmet requirements: \(requirements.joined(separator: ", "))")
+                details.append(String(localized: "Unmet requirements: \(requirements.joined(separator: ", "))", table: "Errors"))
             }
             if validation.detectedWineVersion == nil {
-                details.append("Wine did not return a version.")
+                details.append(String(localized: "Wine did not return a version.", table: "Errors"))
             } else if !validation.versionMatchesManifest {
-                details.append("Detected Wine version does not match the imported app.")
+                details.append(String(localized: "Detected Wine version does not match the imported app.", table: "Errors"))
             }
             return details.isEmpty
-                ? "The installed runtime did not pass validation."
-                : "The installed runtime did not pass validation. \(details.joined(separator: " "))"
-        case .requirementMissing(.rosetta2): return "Rosetta 2 is required by this runtime."
-        case .requirementMissing(.gStreamerFramework): return "GStreamer.framework is required by this development runtime."
-        case .downloadFailed(let reason): return "Runtime download failed: \(reason)"
-        case .localRuntimeInvalid(let reason): return "The installed Wine app can’t be imported: \(reason)"
+                ? String(localized: "The installed runtime did not pass validation.", table: "Errors")
+                : String(localized: "The installed runtime did not pass validation. \(details.joined(separator: " "))", table: "Errors")
+        case .requirementMissing(.rosetta2): return String(localized: "Rosetta 2 is required by this runtime.", table: "Errors")
+        case .requirementMissing(.gStreamerFramework): return String(localized: "GStreamer.framework is required by this development runtime.", table: "Errors")
+        case .downloadFailed(let reason): return String(localized: "Runtime download failed: \(reason)", table: "Errors")
+        case .localRuntimeInvalid(let reason): return String(localized: "The installed Wine app can’t be imported: \(reason)", table: "Errors")
         case .msyncBuildFailed(let reason): return reason
-        case .incompatible32BitExecutable(let runtime): return "This game is 32-bit, but \(runtime) does not provide WoW64 support. Use a Wine runtime that supports 32-bit Windows applications."
-        case .incompatible64BitExecutable: return "This application is 64-bit and cannot run in a 32-bit Wine prefix. Choose the Win64 architecture."
-        case .noCompatibleRuntime(let detail): return "No compatible runtime is available. \(detail)"
-        case .runtimeInUse(let detail): return "This runtime is still in use. \(detail)"
-        case .invalidRuntimeDisplayName: return "The runtime name must contain 1–80 visible characters."
+        case .incompatible32BitExecutable(let runtime): return String(localized: "This game is 32-bit, but \(runtime) does not provide WoW64 support. Use a Wine runtime that supports 32-bit Windows applications.", table: "Errors")
+        case .incompatible64BitExecutable: return String(localized: "This application is 64-bit and cannot run in a 32-bit Wine prefix. Choose the Win64 architecture.", table: "Errors")
+        case .noCompatibleRuntime(let detail): return String(localized: "No compatible runtime is available. \(detail)", table: "Errors")
+        case .runtimeInUse(let detail): return String(localized: "This runtime is still in use. \(detail)", table: "Errors")
+        case .invalidRuntimeDisplayName: return String(localized: "The runtime name must contain 1–80 visible characters.", table: "Errors")
         }
     }
 }
@@ -1492,15 +1492,15 @@ nonisolated extension RuntimeManaging {
     }
 
     func localRuntimeCandidate(at appURL: URL) async throws -> LocalRuntimeCandidate {
-        throw RuntimeManagerError.localRuntimeInvalid("The selected runtime import is unavailable.")
+        throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected runtime import is unavailable.", table: "Errors"))
     }
 
     func importSelectedLocalRuntime(_ candidate: LocalRuntimeCandidate) async throws -> InstalledRuntime {
-        throw RuntimeManagerError.localRuntimeInvalid("The selected runtime import is unavailable.")
+        throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected runtime import is unavailable.", table: "Errors"))
     }
 
     func importSelectedGPTKRuntime(from source: URL) async throws -> InstalledRuntime {
-        throw RuntimeManagerError.localRuntimeInvalid("The selected Game Porting Toolkit import is unavailable.")
+        throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected Game Porting Toolkit import is unavailable.", table: "Errors"))
     }
 
     func componentUpdates() async throws -> [RuntimeComponentUpdate] { [] }

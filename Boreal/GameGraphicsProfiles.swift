@@ -562,7 +562,7 @@ nonisolated enum GameGraphicsProfiles {
                 throw NSError(
                     domain: "Boreal.GraphicsAPI", code: 1,
                     userInfo: [NSLocalizedDescriptionKey:
-                        "\(option.api.displayName) requires the shader library \(requiredFile), which is missing or unreadable at \(file.path). Select DirectX 9 for this installation."]
+                        String(localized: "\(option.api.displayName) requires the shader library \(requiredFile), which is missing or unreadable at \(file.path). Select DirectX 9 for this installation.", table: "Errors")]
                 )
             }
         }
@@ -795,7 +795,7 @@ nonisolated enum GraphicsBackendResolver {
                     stack: explicit,
                     score: -1_000,
                     reasons: [
-                        "User-selected renderer is unavailable"
+                        String(localized: "User-selected renderer is unavailable", table: "Errors")
                     ]
                 )
             }
@@ -817,7 +817,7 @@ nonisolated enum GraphicsBackendResolver {
         } ?? GraphicsStackResolution(
             stack: GraphicsStackCatalog.stack(for: .wineD3D)!,
             score: -1_000,
-            reasons: ["No compatible graphics stack was found"]
+            reasons: [String(localized: "No compatible graphics stack was found", table: "Errors")]
         )
     }
 

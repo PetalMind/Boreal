@@ -30,6 +30,7 @@ Zakładka korzysta ze wspólnych komponentów (`BorealStat`, `borealSurface`, `B
 
 - Błędy menedżerów modów, instalatora FOMOD, XLiveLess i poprawki Wiedźmina 3 oraz okna błędów modów są w `Mods.xcstrings` po angielsku i polsku.
 - Ostrzeżenia i wymagania są zapisywane w profilu, więc profil nadal przechowuje tekst angielski. `ModNote` tłumaczy go przy wyświetlaniu, także dla modów zainstalowanych wcześniej. Nowe ostrzeżenie zapisywane w profilu trzeba dodać do `ModNote`.
+- Pozostałe błędy (uruchamianie gier, sklepy, zapisy, środowiska, komponenty) są w `Errors.xcstrings`. Kluczem jest tekst angielski: `String(localized: "…", table: "Errors")`. Kody wyjścia i HTTP wstawiaj jako `String(kod)`, bo liczby dostają separatory tysięcy.
 - Po angielsku pozostają komunikaty samych narzędzi (na przykład 7-Zip) oraz nazwy nadawane wykrytym plikom, takie jak „External Skyrim files”.
 
 ## Do sprawdzenia na Macu

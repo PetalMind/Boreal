@@ -125,7 +125,7 @@ struct StoreGameInstallationSheet: View {
         } else if case .awaitingProvider(let message) = operation {
             statusContent(title: "Continue in \(game.provider.rawValue)", message: message, symbol: game.provider.symbol)
         } else if case .failed(let message) = operation {
-            statusContent(title: "Installation failed", message: message, symbol: "exclamationmark.triangle.fill")
+            statusContent(title: String(localized: "Installation Failed", table: "Errors"), message: message, symbol: "exclamationmark.triangle.fill")
         }
     }
 

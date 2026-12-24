@@ -1018,8 +1018,8 @@ nonisolated enum LaunchRepairError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .unsupported(let category): "No confirmed automatic repair is available for \(category.rawValue)."
-        case .noActionableDependency: "The failure did not identify a missing dependency that can be installed safely."
+        case .unsupported(let category): String(localized: "Boreal has no automatic repair for this problem: \(category.playerTitle).", table: "Errors")
+        case .noActionableDependency: String(localized: "The failure did not identify a missing dependency that can be installed safely.", table: "Errors")
         }
     }
 }
@@ -1089,22 +1089,22 @@ actor LaunchFailureAnalyzer {
         let output = LaunchOutput(([input.stdout, input.stderr] + input.wineLogs + input.rendererLogs).joined(separator: "\n"))
         if let plan = input.launchPlan {
             if !FileManager.default.fileExists(atPath: plan.executable.path) {
-                return diagnosis(.missingExecutable, .verified, "The game executable is missing.", [
+                return diagnosis(.missingExecutable, .verified, String(localized: "The game executable is missing.", table: "Errors"), [
                     DiagnosticEvidence(source: "Launch plan", detail: plan.executable.path)
                 ], [.init(kind: .revealExecutable, title: "Reveal installation")])
             }
             if !FileManager.default.fileExists(atPath: plan.workingDirectory.path) {
-                return diagnosis(.invalidWorkingDirectory, .verified, "The launch working directory is missing.", [
+                return diagnosis(.invalidWorkingDirectory, .verified, String(localized: "The launch working directory is missing.", table: "Errors"), [
                     DiagnosticEvidence(source: "Launch plan", detail: plan.workingDirectory.path)
                 ], [.init(kind: .verifyInstallation, title: "Verify installation")])
             }
             if plan.executableArchitecture == .x86 && plan.prefixMode == .legacyWin64 {
-                return diagnosis(.architectureMismatch, .high, "The 32-bit executable is paired with a legacy Win64 prefix.", [
+                return diagnosis(.architectureMismatch, .high, String(localized: "The 32-bit executable is paired with a legacy Win64 prefix.", table: "Errors"), [
                     DiagnosticEvidence(source: "Launch plan", detail: "Executable architecture: x86; prefix: legacy Win64")
                 ], [.init(kind: .rebuildEnvironment, title: "Rebuild with a compatible prefix", requiresConfirmation: true)])
             }
             if plan.executableArchitecture == .x86_64 && plan.prefixMode == .legacyWin32 {
-                return diagnosis(.architectureMismatch, .high, "The 64-bit executable cannot run in a legacy Win32 prefix.", [
+                return diagnosis(.architectureMismatch, .high, String(localized: "The 64-bit executable cannot run in a legacy Win32 prefix.", table: "Errors"), [
                     DiagnosticEvidence(source: "Launch plan", detail: "Executable architecture: x86_64; prefix: legacy Win32")
                 ], [.init(kind: .rebuildEnvironment, title: "Rebuild with a compatible prefix", requiresConfirmation: true)])
             }
@@ -1112,7 +1112,7 @@ actor LaunchFailureAnalyzer {
 
         let viewLogs = DiagnosticAction(kind: .inspectLogs, title: "View logs")
         if let missing = missingDependency(in: output) {
-            var result = diagnosis(.missingDependency, .high, "A Windows dependency could not be loaded.", [
+            var result = diagnosis(.missingDependency, .high, String(localized: "A Windows dependency could not be loaded.", table: "Errors"), [
                 DiagnosticEvidence(source: "Wine output", detail: "\(missing.line) (\(missing.dependency.displayName))")
             ], [.init(kind: .installDependency, title: "Install missing dependency", requiresConfirmation: true), viewLogs])
             result.dependency = missing.dependency
@@ -1123,14 +1123,14 @@ actor LaunchFailureAnalyzer {
         if let line = output.first({ line in
             ["anti-cheat", "anticheat", "battleye", "beservice"].contains(where: line.contains)
         }) ?? output.firstOriginal(matching: #"(^|[^A-Za-z])(EAC|eac_launcher|EOSAC)([^A-Za-z]|$)"#) {
-            return diagnosis(.antiCheatSuspected, .medium, "The launch output suggests an anti-cheat compatibility restriction.", [
+            return diagnosis(.antiCheatSuspected, .medium, String(localized: "The launch output suggests an anti-cheat compatibility restriction.", table: "Errors"), [
                 DiagnosticEvidence(source: "Launch output", detail: line),
                 DiagnosticEvidence(source: "Launch output", detail: "An anti-cheat marker was found; the game vendor may block Wine.")
             ], [viewLogs])
         }
         if let backend = input.launchPlan?.graphicsBackend, backend == .dxmt || backend == .dxvk,
            let line = output.first(containing: ["d3d12"], and: Self.failureWords) {
-            return diagnosis(.unsupportedDirectX, .high, "DirectX 12 initialization is not supported by the selected renderer.", [
+            return diagnosis(.unsupportedDirectX, .high, String(localized: "DirectX 12 initialization is not supported by the selected renderer.", table: "Errors"), [
                 DiagnosticEvidence(source: "Renderer output", detail: line),
                 DiagnosticEvidence(source: "Renderer output", detail: "DirectX 12 was requested with \(backend.displayName).")
             ], [.init(kind: .changeGraphicsBackend, title: "Choose a DirectX 12 renderer"), viewLogs])
@@ -1140,19 +1140,19 @@ actor LaunchFailureAnalyzer {
                 && ["d3d", "dxgi", "vulkan", "metal"].contains(where: line.contains)
                 && Self.failureWords.contains(where: line.contains)
         }) {
-            return diagnosis(.graphicsInitialization, .medium, "The graphics renderer failed during initialization.", [
+            return diagnosis(.graphicsInitialization, .medium, String(localized: "The graphics renderer failed during initialization.", table: "Errors"), [
                 DiagnosticEvidence(source: "Renderer output", detail: line)
             ], [.init(kind: .changeGraphicsBackend, title: "Review graphics settings"), viewLogs])
         }
         if let crash = applicationCrash(in: output, plan: input.launchPlan) { return crash }
         if let line = output.first(containing: ["wineserver", "wineboot"], and: Self.failureWords)
             ?? output.first(containing: ["prefix"], and: ["corrupt", "not a valid wine prefix"]) {
-            return diagnosis(.corruptedPrefix, .medium, "The Wine environment appears to be incomplete or corrupted.", [
+            return diagnosis(.corruptedPrefix, .medium, String(localized: "The Wine environment appears to be incomplete or corrupted.", table: "Errors"), [
                 DiagnosticEvidence(source: "Wine output", detail: line)
             ], [.init(kind: .rebuildEnvironment, title: "Rebuild environment", requiresConfirmation: true), viewLogs])
         }
         if let line = output.first({ $0.contains("permission denied") || $0.contains("operation not permitted") }) {
-            return diagnosis(.permissionFailure, .high, "The game or environment could not be accessed.", [
+            return diagnosis(.permissionFailure, .high, String(localized: "The game or environment could not be accessed.", table: "Errors"), [
                 DiagnosticEvidence(source: "Launch output", detail: line)
             ], [.init(kind: .verifyInstallation, title: "Verify installation"), viewLogs])
         }
@@ -1160,22 +1160,22 @@ actor LaunchFailureAnalyzer {
             containing: ["steam", "gog", "legendary", "epic", "provider"],
             and: ["authentication", "login", "request failed", "api error", "download failed"]
         ) {
-            return diagnosis(.providerFailure, .medium, "The store provider failed before the game could launch.", [
+            return diagnosis(.providerFailure, .medium, String(localized: "The store provider failed before the game could launch.", table: "Errors"), [
                 DiagnosticEvidence(source: "Provider output", detail: line)
             ], [.init(kind: .verifyInstallation, title: "Check provider connection"), viewLogs])
         }
         if let line = output.first(containing: ["launcher"], and: ["failed", "not found"]) {
-            return diagnosis(.launcherFailure, .medium, "The game's launcher failed before the game executable started.", [
+            return diagnosis(.launcherFailure, .medium, String(localized: "The game's launcher failed before the game executable started.", table: "Errors"), [
                 DiagnosticEvidence(source: "Launch output", detail: line)
             ], [.init(kind: .verifyInstallation, title: "Verify installation"), viewLogs])
         }
         if let exitCode = input.exitCode, exitCode != 0 {
-            return diagnosis(.runtimeFailure, .low, "The Windows process exited with code \(exitCode).", [
-                DiagnosticEvidence(source: "Process result", detail: "Exit code: \(exitCode)")
+            return diagnosis(.runtimeFailure, .low, String(localized: "The Windows process exited with code \(String(exitCode)).", table: "Errors"), [
+                DiagnosticEvidence(source: "Process result", detail: String(localized: "Exit code: \(String(exitCode))", table: "Errors"))
             ], [.init(kind: .inspectLogs, title: "View logs"), .init(kind: .retry, title: "Try again")])
         }
-        return diagnosis(.unknown, .low, "Boreal could not determine the launch failure cause.", [
-            DiagnosticEvidence(source: "Launch output", detail: "No recognized high-signal failure marker was found.")
+        return diagnosis(.unknown, .low, String(localized: "Boreal could not determine the launch failure cause.", table: "Errors"), [
+            DiagnosticEvidence(source: "Launch output", detail: String(localized: "No recognized high-signal failure marker was found.", table: "Errors"))
         ], [.init(kind: .inspectLogs, title: "View logs"), .init(kind: .retry, title: "Try again")])
     }
 
@@ -1198,21 +1198,21 @@ actor LaunchFailureAnalyzer {
         if let line = output.last({ line in Self.crashMarkers.contains(where: line.contains) }) {
             let evidence = [DiagnosticEvidence(source: "Wine output", detail: line)]
             guard line.lowercased().contains("illegal instruction") else {
-                return diagnosis(.applicationCrash, .high, "The game started and then crashed.", evidence, [viewLogs, retry])
+                return diagnosis(.applicationCrash, .high, String(localized: "The game started and then crashed.", table: "Errors"), evidence, [viewLogs, retry])
             }
             // Rosetta reports AVX as missing unless a program is told
             // otherwise; games that use it without checking stop right here.
             return plan?.compatibilityProfile?.advertisesAVX == true
-                ? diagnosis(.applicationCrash, .high, "The game used a processor instruction that Rosetta cannot run.", evidence, [viewLogs])
+                ? diagnosis(.applicationCrash, .high, String(localized: "The game used a processor instruction that Rosetta cannot run.", table: "Errors"), evidence, [viewLogs])
                 : diagnosis(
                     .applicationCrash, .high,
-                    "The game used a processor instruction that was unavailable. It may need AVX.",
+                    String(localized: "The game used a processor instruction that was unavailable. It may need AVX.", table: "Errors"),
                     evidence,
                     [.init(kind: .enableAVX, title: "Turn on AVX in this game's settings, then try again"), viewLogs]
                 )
         }
         if let line = output.last({ $0.contains("unimplemented function") }) {
-            return diagnosis(.applicationCrash, .high, "The game called a Windows function that this Wine version does not have.", [
+            return diagnosis(.applicationCrash, .high, String(localized: "The game called a Windows function that this Wine version does not have.", table: "Errors"), [
                 DiagnosticEvidence(source: "Wine output", detail: line)
             ], [.init(kind: .changeGraphicsBackend, title: "Try a different or newer runtime"), viewLogs])
         }
@@ -1375,12 +1375,12 @@ nonisolated enum SnapshotError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .activeSession: "The environment has an active game session. Stop it before restoring a snapshot."
-        case .insufficientSpace: "There is not enough space to create a safe snapshot."
-        case .sourceMissing: "The environment files to snapshot are missing."
-        case .validationFailed: "The snapshot did not pass validation."
-        case .restoreFailed: "The environment could not be restored atomically."
-        case .invalidSnapshot: "The snapshot is incomplete or belongs to another environment."
+        case .activeSession: String(localized: "The environment has an active game session. Stop it before restoring a snapshot.", table: "Errors")
+        case .insufficientSpace: String(localized: "There is not enough space to create a safe snapshot.", table: "Errors")
+        case .sourceMissing: String(localized: "The environment files to snapshot are missing.", table: "Errors")
+        case .validationFailed: String(localized: "The snapshot did not pass validation.", table: "Errors")
+        case .restoreFailed: String(localized: "The environment could not be restored atomically.", table: "Errors")
+        case .invalidSnapshot: String(localized: "The snapshot is incomplete or belongs to another environment.", table: "Errors")
         }
     }
 }
@@ -1841,11 +1841,11 @@ nonisolated enum SaveManagerError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .backupRequired(let detail): "Boreal couldn’t back up the save data, so nothing was removed. \(detail)"
-        case .gameIsRunning: "Quit the game before restoring its save data."
-        case .noSaveData: "No existing save data was found at the selected locations."
-        case .invalidBackup: "The save backup is incomplete or outside Boreal's backup directory."
-        case .restoreFailed: "The save backup could not be restored safely."
+        case .backupRequired(let detail): String(localized: "Boreal couldn’t back up the save data, so nothing was removed. \(detail)", table: "Errors")
+        case .gameIsRunning: String(localized: "Quit the game before restoring its save data.", table: "Errors")
+        case .noSaveData: String(localized: "No existing save data was found at the selected locations.", table: "Errors")
+        case .invalidBackup: String(localized: "The save backup is incomplete or outside Boreal's backup directory.", table: "Errors")
+        case .restoreFailed: String(localized: "The save backup could not be restored safely.", table: "Errors")
         }
     }
 }
@@ -2511,8 +2511,8 @@ nonisolated enum CompatibilityReportError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .noInstalledRuntime: "The compatibility report needs an installed runtime fingerprint."
-        case .noGraphicsStack: "The compatibility report needs a resolved graphics stack."
+        case .noInstalledRuntime: String(localized: "The compatibility report needs an installed runtime fingerprint.", table: "Errors")
+        case .noGraphicsStack: String(localized: "The compatibility report needs a resolved graphics stack.", table: "Errors")
         }
     }
 }

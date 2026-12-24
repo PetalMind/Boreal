@@ -344,7 +344,7 @@ struct AppDetailView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Likely cause: \(diagnosis.summary)")
                         .font(.subheadline.weight(.medium))
-                    Text("\(diagnosis.category.rawValue) · \(diagnosis.confidence.rawValue) confidence")
+                    Text(diagnosis.category.playerAdvice)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     if let evidence = diagnosis.evidence.first {

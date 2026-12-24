@@ -41,15 +41,15 @@ nonisolated enum GraphicsBackendManagerError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .backendUnavailable(let backend, let api):
-            "The \(backend.displayName) renderer does not support \(api.displayName) in the selected graphics stack."
+            String(localized: "The \(backend.displayName) renderer does not support \(api.displayName) in the selected graphics stack.", table: "Errors")
         case .componentPackageMissing(let backend):
-            "The selected runtime advertises \(backend.displayName), but its graphics component package is missing."
+            String(localized: "The selected runtime advertises \(backend.displayName), but its graphics component package is missing.", table: "Errors")
         case .componentPackageEmpty(let backend):
-            "The \(backend.displayName) component package does not contain supported Direct3D libraries."
+            String(localized: "The \(backend.displayName) component package does not contain supported Direct3D libraries.", table: "Errors")
         case .builtinDXVKPackage:
-            "This DXVK package contains Wine builtin DLLs, which cannot be activated through prefix overrides. Reinstall DXVK using the runtime component download, or import the archive without 'builtin' in its name."
+            String(localized: "This DXVK package contains Wine builtin DLLs, which cannot be activated through prefix overrides. Reinstall DXVK using the runtime component download, or import the archive without 'builtin' in its name.", table: "Errors")
         case .activationRollbackFailed(let detail):
-            "The graphics backend change failed and Boreal could not fully restore the previous prefix state: \(detail)"
+            String(localized: "The graphics backend change failed and Boreal could not fully restore the previous prefix state: \(detail)", table: "Errors")
         }
     }
 }

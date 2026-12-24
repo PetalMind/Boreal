@@ -148,7 +148,7 @@ nonisolated struct GraphicsResolutionReport: Codable, Hashable, Sendable {
         if automatic {
             selected = candidates.first ?? GraphicsStackResolution(
                 stack: initial.stack, score: -1_000,
-                reasons: ["No untried compatible graphics backend remains. Review graphics details or clear learned results."]
+                reasons: [String(localized: "No untried compatible graphics backend remains. Review graphics details or clear learned results.", table: "Errors")]
             )
         } else {
             selected = initial

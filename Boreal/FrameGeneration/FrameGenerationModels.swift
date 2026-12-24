@@ -21,9 +21,9 @@ nonisolated enum FrameGenerationError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .optiScalerNotConfigured:
-            "OptiFG is not enabled for this game."
+            String(localized: "OptiFG is not enabled for this game.", table: "Errors")
         case .optiScalerLogUnavailable:
-            "OptiScaler was injected, but its diagnostic log could not be read."
+            String(localized: "OptiScaler was injected, but its diagnostic log could not be read.", table: "Errors")
         }
     }
 }

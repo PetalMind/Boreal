@@ -140,8 +140,8 @@ extension BorealStore {
                 storeOperationTasks[key] = nil
                 present(
                     error,
-                    title: "\(game.name) couldn’t be prepared",
-                    stage: "Creating its isolated Windows environment",
+                    title: String(localized: "\(game.name) couldn’t be prepared", table: "Errors"),
+                    stage: String(localized: "Creating its isolated Windows environment", table: "Errors"),
                     diagnostics: diagnostics
                 )
             }
@@ -292,7 +292,7 @@ extension BorealStore {
                 do {
                     try await removeReplacedEnvironment(oldEnvironmentID)
                 } catch {
-                    present(error, title: "The previous environment couldn’t be removed", stage: "Cleaning up after the successful runtime migration")
+                    present(error, title: String(localized: "The previous environment couldn’t be removed", table: "Errors"), stage: String(localized: "Cleaning up after the successful runtime migration", table: "Errors"))
                 }
             } catch is CancellationError {
                 if let replacement { try? await services.environmentManager.remove(replacement) }
@@ -316,7 +316,7 @@ extension BorealStore {
                         applications[currentIndex].graphics = previousGraphics
                     }
                     applications[currentIndex].status = previousStatus
-                    applications[currentIndex].lastResult = "Environment migration failed"
+                    applications[currentIndex].lastResult = String(localized: "Environment migration failed", table: "Errors")
                     applications[currentIndex].lastFailureStage = "Recreating environment"
                     applications[currentIndex].lastErrorDetail = SecretRedactor.redact(error.localizedDescription)
                 }
@@ -326,8 +326,8 @@ extension BorealStore {
                 save()
                 present(
                     error,
-                    title: "\(game.name) couldn’t switch runtime",
-                    stage: "Creating and validating a new \(engine.displayName) environment",
+                    title: String(localized: "\(game.name) couldn’t switch runtime", table: "Errors"),
+                    stage: String(localized: "Creating and validating a new \(engine.displayName) environment", table: "Errors"),
                     diagnostics: diagnostics
                 )
             }
@@ -377,7 +377,7 @@ extension BorealStore {
             throw InstallerServiceError.noRuntimeAvailable
         }
         if runtimeIDOverride != nil {
-            throw RuntimeManagerError.noCompatibleRuntime("The selected runtime is not installed or does not satisfy this game's architecture and graphics requirements.")
+            throw RuntimeManagerError.noCompatibleRuntime(String(localized: "The selected runtime is not installed or does not satisfy this game's architecture and graphics requirements.", table: "Errors"))
         }
         return try await services.runtimeManager.prepareReadyRuntime(
             preferredEngine: preferredEngine,
@@ -466,25 +466,25 @@ extension BorealStore {
                 try await services.environmentManager.initialize(managed, runtime: runtime)
                 environments.append(WindowsEnvironment(id: managed.id, name: name, runtime: runtimeDescription(for: runtime), graphics: runtime.graphicsName, runtimeID: runtime.id, rootPath: managed.rootURL.path, prefixPath: managed.prefixURL.path, logsPath: managed.logsURL.path))
                 save()
-            } catch { present(error, title: "Environment couldn’t be created", stage: "Preparing the Windows environment") }
+            } catch { present(error, title: String(localized: "Environment couldn’t be created", table: "Errors"), stage: String(localized: "Preparing the Windows environment", table: "Errors")) }
         }
     }
 
     func removeEnvironment(_ id: UUID) {
         Task {
             guard applications(in: id).isEmpty else {
-                presentedIssue = BorealIssue(title: "Environment couldn’t be removed", stage: "It still contains applications.", recovery: "Remove those applications first, then try again.", technicalDetails: "Environment ID: \(id.uuidString)")
+                presentedIssue = BorealIssue(title: String(localized: "Environment couldn’t be removed", table: "Errors"), stage: String(localized: "It still contains applications.", table: "Errors"), recovery: String(localized: "Remove those applications first, then try again.", table: "Errors"), technicalDetails: "Environment ID: \(id.uuidString)")
                 return
             }
             guard !environmentHoldsInstalledFiles(id) else {
-                presentedIssue = BorealIssue(title: "Environment couldn’t be removed", stage: "A game is installed inside this environment.", recovery: "Remove that game first, then try again.", technicalDetails: "Environment ID: \(id.uuidString)")
+                presentedIssue = BorealIssue(title: String(localized: "Environment couldn’t be removed", table: "Errors"), stage: String(localized: "A game is installed inside this environment.", table: "Errors"), recovery: String(localized: "Remove that game first, then try again.", table: "Errors"), technicalDetails: "Environment ID: \(id.uuidString)")
                 return
             }
             do {
                 if let record = environment(id: id), let managed = managedEnvironment(from: record) { try await services.environmentManager.remove(managed) }
                 environments.removeAll { $0.id == id }
                 save()
-            } catch { present(error, title: "Environment couldn’t be removed", stage: "Removing environment data") }
+            } catch { present(error, title: String(localized: "Environment couldn’t be removed", table: "Errors"), stage: String(localized: "Removing environment data", table: "Errors")) }
         }
     }
 

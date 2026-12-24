@@ -76,17 +76,17 @@ extension BorealStore {
         if report.droppedRecordCount > 0 { details.append("Skipped records: \(report.droppedRecordCount)") }
         details += report.preservedCopies.map { "Copy: \($0.path)" }
         let recovery = if report.isFromNewerVersion {
-            "This library was saved by a newer version of Boreal. Update Boreal to use it. Changes made now won’t be saved."
+            String(localized: "This library was saved by a newer version of Boreal. Update Boreal to use it. Changes made now won’t be saved.", table: "Errors")
         } else if report.mustNotOverwrite {
-            "Boreal couldn’t set the damaged file aside, so changes made now won’t be saved. Check the free space and permissions of the Boreal folder, then reopen Boreal."
+            String(localized: "Boreal couldn’t set the damaged file aside, so changes made now won’t be saved. Check the free space and permissions of the Boreal folder, then reopen Boreal.", table: "Errors")
         } else if report.usedPreviousLibrary {
-            "Boreal restored the library from its last launch and kept a copy of the damaged file. Installed games were not touched."
+            String(localized: "Boreal restored the library from its last launch and kept a copy of the damaged file. Installed games were not touched.", table: "Errors")
         } else {
-            "Boreal kept a copy of the original file and loaded everything it could read. Installed games were not touched."
+            String(localized: "Boreal kept a copy of the original file and loaded everything it could read. Installed games were not touched.", table: "Errors")
         }
         presentedIssue = BorealIssue(
-            title: "Part of your Library couldn’t be read",
-            stage: "Reading your library",
+            title: String(localized: "Part of your Library couldn’t be read", table: "Errors"),
+            stage: String(localized: "Reading your library", table: "Errors"),
             recovery: recovery,
             technicalDetails: details.joined(separator: "\n")
         )
@@ -330,8 +330,8 @@ extension BorealStore {
             storeGameOperations[key] = .paused(
                 progress,
                 reason: record.status == .downloading
-                    ? "Boreal closed during this download. Resume it when you are ready."
-                    : (record.lastError ?? "Paused. Downloaded files were kept.")
+                    ? String(localized: "Boreal closed during this download. Resume it when you are ready.", table: "Errors")
+                    : (record.lastError ?? String(localized: "Paused. Downloaded files were kept.", table: "Errors"))
                 )
         }
     }
@@ -424,7 +424,7 @@ extension BorealStore {
                         try libraryRepository.save(snapshot, revision: revision)
                     }.value
                 } catch {
-                    present(error, title: "Boreal couldn’t save your Library", stage: "Saving layered application state")
+                    present(error, title: String(localized: "Boreal couldn’t save your Library", table: "Errors"), stage: String(localized: "Saving layered application state", table: "Errors"))
                 }
             }
             return
@@ -443,7 +443,7 @@ extension BorealStore {
             ))
             try data.write(to: storageURL, options: .atomic)
         } catch {
-            present(error, title: "Boreal couldn’t save your Library", stage: "Saving application state")
+            present(error, title: String(localized: "Boreal couldn’t save your Library", table: "Errors"), stage: String(localized: "Saving application state", table: "Errors"))
         }
     }
 }

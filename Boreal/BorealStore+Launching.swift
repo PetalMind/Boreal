@@ -111,7 +111,7 @@ extension BorealStore {
                 markEnvironmentEnded(appID: id, environmentSessionEnded: !target.usesSharedSteamGameSession)
             } else if let stopError {
                 requestedStops.remove(id)
-                present(stopError, title: "\(target.name) couldn’t stop", stage: "Requesting a normal application exit")
+                present(stopError, title: String(localized: "\(target.name) couldn’t stop", table: "Errors"), stage: String(localized: "Requesting a normal application exit", table: "Errors"))
             }
             return
         }
@@ -122,11 +122,11 @@ extension BorealStore {
             let currentInstallation = installation(for: game)
             guard let installation = currentInstallation, installation.state.isLaunchable else {
                 let detail = currentInstallation?.state == .volumeUnavailable
-                    ? "Connect the volume containing this installation, then try again."
-                    : "Boreal could not confirm the installed game files. Reconnect the volume or repair the installation first."
+                    ? String(localized: "Connect the volume containing this installation, then try again.", table: "Errors")
+                    : String(localized: "Boreal could not confirm the installed game files. Reconnect the volume or repair the installation first.", table: "Errors")
                 presentedIssue = BorealIssue(
-                    title: "\(game.name) is not ready to play",
-                    stage: "Checking the canonical game installation.",
+                    title: String(localized: "\(game.name) is not ready to play", table: "Errors"),
+                    stage: String(localized: "Checking the canonical game installation.", table: "Errors"),
                     recovery: detail,
                     technicalDetails: "\(game.provider.rawValue):\(game.externalID)"
                 )
@@ -136,11 +136,11 @@ extension BorealStore {
             }
             guard !installation.preparationState.blocksLaunch else {
                 presentedIssue = BorealIssue(
-                    title: "\(game.name) needs preparation",
-                    stage: "Checking the game’s compatibility environment.",
+                    title: String(localized: "\(game.name) needs preparation", table: "Errors"),
+                    stage: String(localized: "Checking the game’s compatibility environment.", table: "Errors"),
                     recovery: installation.preparationState == .incompatible
-                        ? "Choose a compatible runtime or repair the environment before launching."
-                        : "Prepare the game environment before launching it.",
+                        ? String(localized: "Choose a compatible runtime or repair the environment before launching.", table: "Errors")
+                        : String(localized: "Prepare the game environment before launching it.", table: "Errors"),
                     technicalDetails: "Preparation state: \(installation.preparationState.rawValue)"
                 )
                 return
@@ -163,9 +163,9 @@ extension BorealStore {
             let audioRuntime = CounterStrike16Compatibility.audioRuntime(in: installed)
             guard let compatibleRuntime = audioRuntime ?? CounterStrike16Compatibility.legacyRuntime(in: installed) else {
                 presentedIssue = BorealIssue(
-                    title: "Counter-Strike 1.6 needs a compatible Wine host",
-                    stage: "Loading the GoldSrc engine",
-                    recovery: "This patched hw.dll fails with Wine 11.16 and 11.17. Choose Sikarugir 10.0 revision 8 for audio, or GPTK 1.1 for silent playback.",
+                    title: String(localized: "Counter-Strike 1.6 needs a compatible Wine host", table: "Errors"),
+                    stage: String(localized: "Loading the GoldSrc engine", table: "Errors"),
+                    recovery: String(localized: "This patched hw.dll fails with Wine 11.16 and 11.17. Choose Sikarugir 10.0 revision 8 for audio, or GPTK 1.1 for silent playback.", table: "Errors"),
                     technicalDetails: currentRuntime.runtimeDescription
                 )
                 return
@@ -240,18 +240,21 @@ extension BorealStore {
             || target.hasCustomLaunchExecutable
         let refreshesExecutableAtLaunch = !usesExistingExecutable && [.epic, .gog].contains(target.storeProvider) && target.storeExternalID != nil
         guard refreshesExecutableAtLaunch || FileManager.default.fileExists(atPath: target.executablePath) else {
-            let itemType = target.isInstallerOnly ? "installer" : "application executable"
             target.status = .unavailable
-            target.lastResult = "Executable unavailable"
+            target.lastResult = String(localized: "Executable unavailable", table: "Errors")
             target.lastFailureStage = "Checking application files"
-            target.lastErrorDetail = "The configured \(itemType) no longer exists at \(target.executablePath)."
+            target.lastErrorDetail = target.isInstallerOnly
+                ? String(localized: "The configured installer no longer exists at \(target.executablePath).", table: "Errors")
+                : String(localized: "The configured executable no longer exists at \(target.executablePath).", table: "Errors")
             save()
             presentedIssue = BorealIssue(
-                title: "\(target.name) is unavailable",
-                stage: "Boreal couldn’t find the configured \(itemType).",
+                title: String(localized: "\(target.name) is unavailable", table: "Errors"),
+                stage: target.isInstallerOnly
+                    ? String(localized: "Boreal couldn’t find the configured installer.", table: "Errors")
+                    : String(localized: "Boreal couldn’t find the configured application executable.", table: "Errors"),
                 recovery: target.isInstallerOnly
-                    ? "Choose the installer again if you want to create a new installer environment."
-                    : "Reinstall the application to create a complete environment.",
+                    ? String(localized: "Choose the installer again if you want to create a new installer environment.", table: "Errors")
+                    : String(localized: "Reinstall the application to create a complete environment.", table: "Errors"),
                 technicalDetails: target.executablePath
             )
             return
@@ -674,11 +677,11 @@ extension BorealStore {
             let diagnosis = await diagnoseLaunchFailure(for: id, stderr: SecretRedactor.redact(error.localizedDescription))
             executionStates[id] = .failed(SecretRedactor.redact(error.localizedDescription))
             target.status = .needsAttention
-            target.lastResult = diagnosis?.summary ?? "Couldn’t open"
+            target.lastResult = diagnosis?.summary ?? String(localized: "Couldn’t open", table: "Errors")
             target.lastFailureStage = diagnosis.map { "Launch diagnosis: \($0.category.rawValue)" } ?? "Starting application"
             target.lastErrorDetail = SecretRedactor.redact(error.localizedDescription)
             save()
-            present(error, title: "\(target.name) couldn’t open", stage: "Boreal was preparing or starting the application.", retryApplicationID: id)
+            present(error, title: String(localized: "\(target.name) couldn’t open", table: "Errors"), stage: String(localized: "Boreal was preparing or starting the application.", table: "Errors"), retryApplicationID: id)
         }
     }
 
@@ -725,6 +728,6 @@ extension BorealStore {
             environmentSessionStates[app.environmentID] = nil
             environmentMonitorIDs[id] = nil
             save()
-        } catch { present(error, title: "The application couldn’t be removed", stage: "Removing application and environment data") }
+        } catch { present(error, title: String(localized: "The application couldn’t be removed", table: "Errors"), stage: String(localized: "Removing application and environment data", table: "Errors")) }
     }
 }

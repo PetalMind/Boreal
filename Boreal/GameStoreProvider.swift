@@ -22,11 +22,11 @@ nonisolated enum GameStoreProviderError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .unavailable(let provider):
-            "The \(provider.rawValue) provider is not available."
+            String(localized: "The \(provider.rawValue) provider is not available.", table: "Errors")
         case .unsupported(let provider, let operation):
-            "\(provider.rawValue) does not support \(operation) through Boreal."
+            String(localized: "\(provider.rawValue) does not support \(operation) through Boreal.", table: "Errors")
         case .installationMissing(let provider):
-            "Boreal could not find the installed \(provider.rawValue) game files."
+            String(localized: "Boreal could not find the installed \(provider.rawValue) game files.", table: "Errors")
         }
     }
 }
@@ -92,7 +92,7 @@ extension GameStoreProvider {
         _ = destinationRoot
         _ = platform
         _ = progress
-        throw GameStoreProviderError.unsupported(provider, "direct installation")
+        throw GameStoreProviderError.unsupported(provider, String(localized: "direct installation", table: "Errors"))
     }
 
     func installationURL(
@@ -112,7 +112,7 @@ extension GameStoreProvider {
     ) async throws {
         _ = game
         _ = progress
-        throw GameStoreProviderError.unsupported(provider, "updates")
+        throw GameStoreProviderError.unsupported(provider, String(localized: "updates", table: "Errors"))
     }
 
     func verify(
@@ -121,12 +121,12 @@ extension GameStoreProvider {
     ) async throws {
         _ = game
         _ = progress
-        throw GameStoreProviderError.unsupported(provider, "file verification")
+        throw GameStoreProviderError.unsupported(provider, String(localized: "file verification", table: "Errors"))
     }
 
     func uninstall(_ game: StoreLibraryGame) async throws {
         _ = game
-        throw GameStoreProviderError.unsupported(provider, "uninstallation")
+        throw GameStoreProviderError.unsupported(provider, String(localized: "uninstallation", table: "Errors"))
     }
 
     func launchPlan(
@@ -137,7 +137,7 @@ extension GameStoreProvider {
         _ = game
         _ = runtime
         _ = environment
-        throw GameStoreProviderError.unsupported(provider, "direct launch plans")
+        throw GameStoreProviderError.unsupported(provider, String(localized: "direct launch plans", table: "Errors"))
     }
 
     func launchRecipe(

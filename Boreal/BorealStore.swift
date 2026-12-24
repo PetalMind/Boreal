@@ -212,7 +212,7 @@ final class BorealStore {
             do {
                 savedDiscoveryGames = try JSONDecoder().decode([AppleGamingWikiGame].self, from: Data(contentsOf: savedDiscoveryURL))
             } catch {
-                present(error, title: "Couldn’t read saved Discovery games", stage: "Reading your library")
+                present(error, title: String(localized: "Couldn’t read saved Discovery games", table: "Errors"), stage: String(localized: "Reading your library", table: "Errors"))
             }
         }
         var didNormalizeApplicationState = false
@@ -263,9 +263,9 @@ final class BorealStore {
             guard !hasExecutable && !hasRefreshableStoreInstallation else { continue }
             didNormalizeApplicationState = true
             applications[index].status = .unavailable
-            applications[index].lastResult = "Executable unavailable"
+            applications[index].lastResult = String(localized: "Executable unavailable", table: "Errors")
             applications[index].lastFailureStage = "Checking application files"
-            applications[index].lastErrorDetail = "The configured executable no longer exists at \(applications[index].executablePath)."
+            applications[index].lastErrorDetail = String(localized: "The configured executable no longer exists at \(applications[index].executablePath).", table: "Errors")
         }
         if didNormalizeApplicationState { save() }
         let recoveryAppIDs = applications.filter { $0.status == .running }.map(\.id)

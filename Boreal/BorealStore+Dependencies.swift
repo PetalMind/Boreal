@@ -163,8 +163,8 @@ extension BorealStore {
                         }
                         present(
                             error,
-                            title: "\(dependency.displayName) couldn’t be installed",
-                            stage: "Installing the dependency into the selected Windows environment",
+                            title: String(localized: "\(dependency.displayName) couldn’t be installed", table: "Errors"),
+                            stage: String(localized: "Installing the dependency into the selected Windows environment", table: "Errors"),
                             diagnostics: retryDiagnostics
                         )
                         return
@@ -176,8 +176,8 @@ extension BorealStore {
                 }
                 present(
                     error,
-                    title: "\(dependency.displayName) couldn’t be installed",
-                    stage: "Installing the dependency into the selected Windows environment",
+                    title: String(localized: "\(dependency.displayName) couldn’t be installed", table: "Errors"),
+                    stage: String(localized: "Installing the dependency into the selected Windows environment", table: "Errors"),
                     diagnostics: diagnostics
                 )
             }
@@ -238,8 +238,8 @@ extension BorealStore {
                         refreshDependencies(for: environmentID)
                         present(
                             error,
-                            title: "Dependencies couldn’t be installed",
-                            stage: "Installing Windows libraries into the selected environment",
+                            title: String(localized: "Dependencies couldn’t be installed", table: "Errors"),
+                            stage: String(localized: "Installing Windows libraries into the selected environment", table: "Errors"),
                             diagnostics: retryDiagnostics
                         )
                         return
@@ -248,8 +248,8 @@ extension BorealStore {
                 refreshDependencies(for: environmentID)
                 present(
                     error,
-                    title: "Dependencies couldn’t be installed",
-                    stage: "Installing Windows libraries into the selected environment",
+                    title: String(localized: "Dependencies couldn’t be installed", table: "Errors"),
+                    stage: String(localized: "Installing Windows libraries into the selected environment", table: "Errors"),
                     diagnostics: diagnostics
                 )
             }

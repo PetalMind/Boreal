@@ -93,15 +93,15 @@ enum LegendaryEpicError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .unsupportedArchitecture: "Epic support is not available for this Mac architecture."
-        case .invalidAuthorizationCode: "Paste the authorizationCode returned after signing in to Epic."
-        case .downloadFailed: "Boreal couldn’t download the verified Epic support component."
-        case .verificationFailed: "The downloaded Epic support component failed SHA-256 verification and was not installed."
-        case .helperUnavailable: "Install Epic support before connecting your account."
-        case .notAuthenticated: "Connect your Epic Games account, then refresh the Library."
-        case .commandFailed(let detail): "Epic support returned an error: \(detail)"
-        case .invalidLibraryResponse: "Epic returned Library data in an unsupported format."
-        case .invalidLaunchPlan(let detail): "Epic returned an unsafe or incomplete launch plan: \(detail)"
+        case .unsupportedArchitecture: String(localized: "Epic support is not available for this Mac architecture.", table: "Errors")
+        case .invalidAuthorizationCode: String(localized: "Paste the authorizationCode returned after signing in to Epic.", table: "Errors")
+        case .downloadFailed: String(localized: "Boreal couldn’t download the verified Epic support component.", table: "Errors")
+        case .verificationFailed: String(localized: "The downloaded Epic support component failed SHA-256 verification and was not installed.", table: "Errors")
+        case .helperUnavailable: String(localized: "Install Epic support before connecting your account.", table: "Errors")
+        case .notAuthenticated: String(localized: "Connect your Epic Games account, then refresh the Library.", table: "Errors")
+        case .commandFailed(let detail): String(localized: "Epic support returned an error: \(detail)", table: "Errors")
+        case .invalidLibraryResponse: String(localized: "Epic returned Library data in an unsupported format.", table: "Errors")
+        case .invalidLaunchPlan(let detail): String(localized: "Epic returned an unsafe or incomplete launch plan: \(detail)", table: "Errors")
         }
     }
 }
@@ -381,13 +381,13 @@ actor LegendaryEpicService: EpicLibraryProviding {
             "--wine-prefix", environment.prefixURL.path
         ])
         guard let value = try? JSONDecoder().decode(LegendaryLaunchPlan.self, from: data) else {
-            throw LegendaryEpicError.invalidLaunchPlan("JSON could not be decoded")
+            throw LegendaryEpicError.invalidLaunchPlan(String(localized: "JSON could not be decoded", table: "Errors"))
         }
         guard value.preLaunchCommand.isEmpty else {
-            throw LegendaryEpicError.invalidLaunchPlan("pre-launch shell commands are not executed by Boreal")
+            throw LegendaryEpicError.invalidLaunchPlan(String(localized: "pre-launch shell commands are not executed by Boreal", table: "Errors"))
         }
         guard value.launchCommand.first == runtime.wineExecutable.path else {
-            throw LegendaryEpicError.invalidLaunchPlan("the runtime executable does not match Boreal’s selected runtime")
+            throw LegendaryEpicError.invalidLaunchPlan(String(localized: "the runtime executable does not match Boreal’s selected runtime", table: "Errors"))
         }
         let gameDirectory = URL(fileURLWithPath: value.gameDirectory, isDirectory: true)
             .resolvingSymlinksInPath().standardizedFileURL
@@ -395,13 +395,13 @@ actor LegendaryEpicService: EpicLibraryProviding {
             .resolvingSymlinksInPath().standardizedFileURL
         guard executable.path.hasPrefix(gameDirectory.path + "/"),
               fileManager.fileExists(atPath: executable.path) else {
-            throw LegendaryEpicError.invalidLaunchPlan("the game executable is missing or outside its installation directory")
+            throw LegendaryEpicError.invalidLaunchPlan(String(localized: "the game executable is missing or outside its installation directory", table: "Errors"))
         }
         let workingDirectory = value.workingDirectory.isEmpty
             ? executable.deletingLastPathComponent()
             : URL(fileURLWithPath: value.workingDirectory, isDirectory: true).resolvingSymlinksInPath().standardizedFileURL
         guard workingDirectory == gameDirectory || workingDirectory.path.hasPrefix(gameDirectory.path + "/") else {
-            throw LegendaryEpicError.invalidLaunchPlan("the working directory is outside the game installation")
+            throw LegendaryEpicError.invalidLaunchPlan(String(localized: "the working directory is outside the game installation", table: "Errors"))
         }
         var providerEnvironment = value.environment
         providerEnvironment["WINEPREFIX"] = nil
@@ -567,7 +567,7 @@ actor LegendaryEpicService: EpicLibraryProviding {
                     let detail = String(data: error.isEmpty ? output : error, encoding: .utf8)?
                         .trimmingCharacters(in: .whitespacesAndNewlines)
                     let redactedDetail = detail.map(SecretRedactor.redact)
-                    continuation.resume(throwing: LegendaryEpicError.commandFailed(redactedDetail?.isEmpty == false ? redactedDetail! : "exit code \(process.terminationStatus)"))
+                    continuation.resume(throwing: LegendaryEpicError.commandFailed(redactedDetail?.isEmpty == false ? redactedDetail! : String(localized: "exit code \(String(process.terminationStatus))", table: "Errors")))
                 }
             }
             do { try process.run(); processBox.attach(process) }

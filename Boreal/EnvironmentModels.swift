@@ -268,20 +268,20 @@ nonisolated enum EnvironmentManagerError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .initializationFailed(let code, _): "Wine couldn’t initialize the environment (exit code \(code))."
-        case .configurationFailed(let code, _): "Wine couldn’t apply the compatibility profile (exit code \(code))."
-        case .graphicsActivationRollbackFailed(let detail): "The graphics backend change failed and Boreal could not fully restore the previous prefix and registry state: \(detail)"
-        case .prefixInUse: "This Windows environment is currently in use. Close its running applications before changing its configuration."
-        case .prefixMutationInProgress: "This Windows environment is being configured. Try launching the application again when configuration finishes."
-        case .prefixSessionClosing: "This Windows environment is being checked for shutdown. Try launching the application again in a moment."
-        case .registryImportFailed(let code, _): "Wine couldn’t import the registry override (exit code \(code))."
-        case .validationFailed: "The Windows environment is incomplete."
-        case .unsupportedPrefixMode(let mode, let runtime): "The \(mode.displayName) prefix is unavailable in the selected runtime (\(runtime))."
-        case .runtimeMismatch: "The selected runtime does not match this environment."
-        case .dependencyInstallerMissing: "This runtime package does not contain Boreal's dependency installer."
-        case .dependencyInstallerDownloadFailed: "Boreal could not download its dependency installer from the official source."
-        case .dependencyInstallerChecksumMismatch: "The downloaded dependency installer does not match the version Boreal expects, so it was not used."
-        case .dependencyInstallationFailed(let dependency, let code, _): "\(dependency.displayName) could not be installed (exit code \(code))."
+        case .initializationFailed(let code, _): String(localized: "Wine couldn’t initialize the environment (exit code \(String(code))).", table: "Errors")
+        case .configurationFailed(let code, _): String(localized: "Wine couldn’t apply the compatibility profile (exit code \(String(code))).", table: "Errors")
+        case .graphicsActivationRollbackFailed(let detail): String(localized: "The graphics backend change failed and Boreal could not fully restore the previous prefix and registry state: \(detail)", table: "Errors")
+        case .prefixInUse: String(localized: "This Windows environment is currently in use. Close its running applications before changing its configuration.", table: "Errors")
+        case .prefixMutationInProgress: String(localized: "This Windows environment is being configured. Try launching the application again when configuration finishes.", table: "Errors")
+        case .prefixSessionClosing: String(localized: "This Windows environment is being checked for shutdown. Try launching the application again in a moment.", table: "Errors")
+        case .registryImportFailed(let code, _): String(localized: "Wine couldn’t import the registry override (exit code \(String(code))).", table: "Errors")
+        case .validationFailed: String(localized: "The Windows environment is incomplete.", table: "Errors")
+        case .unsupportedPrefixMode(let mode, let runtime): String(localized: "The \(mode.displayName) prefix is unavailable in the selected runtime (\(runtime)).", table: "Errors")
+        case .runtimeMismatch: String(localized: "The selected runtime does not match this environment.", table: "Errors")
+        case .dependencyInstallerMissing: String(localized: "This runtime package does not contain Boreal's dependency installer.", table: "Errors")
+        case .dependencyInstallerDownloadFailed: String(localized: "Boreal could not download its dependency installer from the official source.", table: "Errors")
+        case .dependencyInstallerChecksumMismatch: String(localized: "The downloaded dependency installer does not match the version Boreal expects, so it was not used.", table: "Errors")
+        case .dependencyInstallationFailed(let dependency, let code, _): String(localized: "\(dependency.displayName) could not be installed (exit code \(String(code))).", table: "Errors")
         }
     }
 }
@@ -312,7 +312,7 @@ extension EnvironmentManaging {
     func importRegistry(_ registryFile: URL, in environment: ManagedBorealEnvironment, runtime: InstalledRuntime) async throws { throw CocoaError(.featureUnsupported) }
     func ngxDebugIndicatorState(in environment: ManagedBorealEnvironment, runtime: InstalledRuntime) async -> NGXDebugIndicatorState {
         _ = environment; _ = runtime
-        return NGXDebugIndicatorState(available: false, enabled: nil, detail: "NGX registry diagnostics are unavailable for this environment implementation.")
+        return NGXDebugIndicatorState(available: false, enabled: nil, detail: String(localized: "NGX registry diagnostics are unavailable for this environment implementation.", table: "Errors"))
     }
     func setNGXDebugIndicator(_ enabled: Bool, in environment: ManagedBorealEnvironment, runtime: InstalledRuntime) async throws -> NGXDebugIndicatorReceipt {
         _ = enabled; _ = environment; _ = runtime

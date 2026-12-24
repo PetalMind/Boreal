@@ -124,7 +124,7 @@ extension BorealStore {
                 discoveryPaginationState = .loaded
             } catch {
                 guard !Task.isCancelled else { return }
-                discoveryPaginationState = .failed("Steam catalog could not be loaded: \(error.localizedDescription). Try again.")
+                discoveryPaginationState = .failed(String(localized: "Steam catalog could not be loaded: \(error.localizedDescription). Try again.", table: "Errors"))
             }
         }
     }
@@ -187,7 +187,7 @@ extension BorealStore {
         } catch {
             guard !Task.isCancelled, discoveryProducerQuery == developer else { return }
             discoveryProducerResults = []
-            discoveryProducerSearchState = .failed("Discovery games by this developer could not be loaded.")
+            discoveryProducerSearchState = .failed(String(localized: "Discovery games by this developer could not be loaded.", table: "Errors"))
         }
     }
 
@@ -263,7 +263,7 @@ extension BorealStore {
             try JSONEncoder().encode(saved).write(to: url, options: .atomic)
             savedDiscoveryGames = saved
         } catch {
-            present(error, title: "Couldn’t save Discovery games", stage: "Saving your library")
+            present(error, title: String(localized: "Couldn’t save Discovery games", table: "Errors"), stage: String(localized: "Saving your library", table: "Errors"))
         }
     }
 

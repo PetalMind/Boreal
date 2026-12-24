@@ -300,9 +300,9 @@ nonisolated enum AppleGamingWikiDiscoveryError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .invalidResponse: "AppleGamingWiki returned an invalid response."
-        case .invalidHTML: "AppleGamingWiki changed the format of its public game list."
-        case .emptyCatalog: "AppleGamingWiki returned no game records."
+        case .invalidResponse: String(localized: "AppleGamingWiki returned an invalid response.", table: "Errors")
+        case .invalidHTML: String(localized: "AppleGamingWiki changed the format of its public game list.", table: "Errors")
+        case .emptyCatalog: String(localized: "AppleGamingWiki returned no game records.", table: "Errors")
         }
     }
 }

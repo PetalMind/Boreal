@@ -169,7 +169,7 @@ actor EnvironmentManager: EnvironmentManaging {
                 try await rollbackGraphicsActivation(configurationApplication.graphicsActivation, in: environment, runtime: runtime)
             } catch let rollbackError {
                 throw EnvironmentManagerError.graphicsActivationRollbackFailed(
-                    "configuration error: \(configurationError.localizedDescription); rollback error: \(rollbackError.localizedDescription)"
+                    String(localized: "configuration error: \(configurationError.localizedDescription); rollback error: \(rollbackError.localizedDescription)", table: "Errors")
                 )
             }
             throw configurationError
@@ -250,7 +250,7 @@ actor EnvironmentManager: EnvironmentManaging {
 
     func ngxDebugIndicatorState(in environment: ManagedBorealEnvironment, runtime: InstalledRuntime) async -> NGXDebugIndicatorState {
         guard let query = try? await queryNGXIndicator(in: environment, runtime: runtime) else {
-            return NGXDebugIndicatorState(available: false, enabled: nil, detail: "The Wine registry could not be queried.")
+            return NGXDebugIndicatorState(available: false, enabled: nil, detail: String(localized: "The Wine registry could not be queried.", table: "Errors"))
         }
         return NGXDebugIndicatorState(
             available: true,
@@ -470,7 +470,7 @@ actor EnvironmentManager: EnvironmentManaging {
                 )
             } catch let rollbackError {
                 throw EnvironmentManagerError.graphicsActivationRollbackFailed(
-                    "original error: \(activationError.localizedDescription); rollback error: \(rollbackError.localizedDescription)"
+                    String(localized: "original error: \(activationError.localizedDescription); rollback error: \(rollbackError.localizedDescription)", table: "Errors")
                 )
             }
             throw activationError

@@ -172,9 +172,9 @@ extension BorealStore {
         let installationRoot = installedLocation(for: game)
         guard let installationRoot, isDirectory(installationRoot) else {
             presentedIssue = BorealIssue(
-                title: "\(game.name) installation couldn’t be found",
-                stage: "Preparing the GOG patch or DLC installer.",
-                recovery: "Verify or repair the GOG game installation, then try again.",
+                title: String(localized: "\(game.name) installation couldn’t be found", table: "Errors"),
+                stage: String(localized: "Preparing the GOG patch or DLC installer.", table: "Errors"),
+                recovery: String(localized: "Verify or repair the GOG game installation, then try again.", table: "Errors"),
                 technicalDetails: "GOG app ID: \(game.externalID)\nExpected path: \(installationRoot?.path ?? "unavailable")"
             )
             return
@@ -270,8 +270,8 @@ extension BorealStore {
                 storeOperationTokens[key] = nil
                 present(
                     error,
-                    title: "The GOG audio language couldn’t be installed",
-                    stage: "Updating the existing Witcher 3 installation"
+                    title: String(localized: "The GOG audio language couldn’t be installed", table: "Errors"),
+                    stage: String(localized: "Updating the existing Witcher 3 installation", table: "Errors")
                 )
             }
         }

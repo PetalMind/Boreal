@@ -18,9 +18,9 @@ extension BorealStore {
         if let required = GameRuntimeProfiles.requiredEngine(for: application), engine != required {
             switch required {
             case .gamePortingToolkit:
-                return "This game requires GPTK with D3DMetal for Direct3D 11. Boreal prepares its Unity IL2CPP compatibility files automatically."
+                return String(localized: "This game requires GPTK with D3DMetal for Direct3D 11. Boreal prepares its Unity IL2CPP compatibility files automatically.", table: "Errors")
             case .wine:
-                return "This game requires the Wine runtime with the WineD3D/OpenGL compatibility path."
+                return String(localized: "This game requires the Wine runtime with the WineD3D/OpenGL compatibility path.", table: "Errors")
             }
         }
         guard engine == .gamePortingToolkit,
@@ -31,7 +31,7 @@ extension BorealStore {
                 && $0.engine == engine
                 && $0.features?.supportsWoW64 == true
         }
-        return supportsWoW64 ? nil : "This game is 32-bit. The installed GPTK runtime does not support WoW64, so use Wine instead."
+        return supportsWoW64 ? nil : String(localized: "This game is 32-bit. The installed GPTK runtime does not support WoW64, so use Wine instead.", table: "Errors")
     }
 
     func compatibilityProfile(for application: WindowsApplication) -> WineCompatibilityProfile {
@@ -92,14 +92,14 @@ extension BorealStore {
         guard let runtime = runtimeStatuses.first(where: {
             $0.id == runtimeID && $0.source == .installed && $0.state == .installed && $0.isVerified
         }) else {
-            return "This runtime is not installed and ready."
+            return String(localized: "This runtime is not installed and ready.", table: "Errors")
         }
         let gameProfile = application.flatMap { GameGraphicsProfiles.profile(for: $0) }
         let effectiveBackend = GameGraphicsProfiles.requestedBackend(profile.graphicsBackend, for: gameProfile)
         let requiredEngine = application.flatMap { GameRuntimeProfiles.requiredEngine(for: $0) }
             ?? effectiveBackend.requiredEngine
         if let requiredEngine, runtime.engine != requiredEngine {
-            return "The selected graphics renderer requires \(requiredEngine.displayName)."
+            return String(localized: "The selected graphics renderer requires \(requiredEngine.displayName).", table: "Errors")
         }
         let capabilities = runtime.features?.resolvedArchitectureCapabilities ?? .unknown
         let requestedArchitecture: String = {
@@ -109,7 +109,7 @@ extension BorealStore {
                 : profile.architecture.rawValue
         }()
         if requestedArchitecture == WinePrefixArchitecture.win32.rawValue, !capabilities.canRunX86 {
-            return "This runtime cannot run 32-bit Windows executables."
+            return String(localized: "This runtime cannot run 32-bit Windows executables.", table: "Errors")
         }
         let selectedPrefixMode = WinePrefixMode.resolve(
             requestedMode: profile.prefixMode,
@@ -118,25 +118,25 @@ extension BorealStore {
         )
         switch selectedPrefixMode {
         case .wow64 where !capabilities.usesNewWoW64:
-            return "This runtime does not provide modern WoW64 prefixes."
+            return String(localized: "This runtime does not provide modern WoW64 prefixes.", table: "Errors")
         case .legacyWin32 where !capabilities.supportsLegacyWin32Prefix:
-            return "This runtime does not provide legacy Win32 prefixes."
+            return String(localized: "This runtime does not provide legacy Win32 prefixes.", table: "Errors")
         case .legacyWin64 where !capabilities.canRunX86_64 || capabilities.usesNewWoW64:
-            return "This runtime does not provide legacy Win64 prefixes."
+            return String(localized: "This runtime does not provide legacy Win64 prefixes.", table: "Errors")
         default:
             break
         }
         switch effectiveBackend {
         case .d3dMetal where runtime.features?.hasVerifiedD3DMetal != true:
-            return "This runtime does not contain a verified D3DMetal graphics stack."
+            return String(localized: "This runtime does not contain a verified D3DMetal graphics stack.", table: "Errors")
         case .dxmt where runtime.features?.dxmt != true:
-            return "This runtime does not contain the DXMT component package."
+            return String(localized: "This runtime does not contain the DXMT component package.", table: "Errors")
         case .dxmt where runtime.features?.d3d11Verified != true:
-            return "DXMT is installed but its D3D11 device/swapchain self-test has not passed. Run the D3D11 self-test in Developer Mode."
+            return String(localized: "DXMT is installed but its D3D11 device/swapchain self-test has not passed. Run the D3D11 self-test in Developer Mode.", table: "Errors")
         case .dxvk where runtime.features?.dxvk != true:
-            return "This runtime does not contain the DXVK component package."
+            return String(localized: "This runtime does not contain the DXVK component package.", table: "Errors")
         case .vkd3d where runtime.features?.vkd3d != true:
-            return "This runtime does not contain the VKD3D-Proton component package."
+            return String(localized: "This runtime does not contain the VKD3D-Proton component package.", table: "Errors")
         default:
             return nil
         }
@@ -168,7 +168,7 @@ extension BorealStore {
     func graphicsBackendIssue(_ backend: WineGraphicsBackend, for application: WindowsApplication) -> String? {
         guard backend != .automatic, backend != .wineD3D else { return nil }
         if backend == .d3dMetal, compatibilityProfile(for: application).architecture == .win32 {
-            return "D3DMetal currently supports only 64-bit Windows games. Choose Win64 or another renderer."
+            return String(localized: "D3DMetal currently supports only 64-bit Windows games. Choose Win64 or another renderer.", table: "Errors")
         }
         let requiredEngine = backend.requiredEngine ?? .wine
         let compatibleRuntimes = runtimeStatuses.filter {
@@ -176,23 +176,23 @@ extension BorealStore {
         }
         guard !compatibleRuntimes.isEmpty else {
             return backend == .d3dMetal
-                ? "Install or import a Game Porting Toolkit runtime to use D3DMetal."
-                : "Install or import a Wine runtime that supplies \(backend.displayName)."
+                ? String(localized: "Install or import a Game Porting Toolkit runtime to use D3DMetal.", table: "Errors")
+                : String(localized: "Install or import a Wine runtime that supplies \(backend.displayName).", table: "Errors")
         }
         switch backend {
         case .d3dMetal:
-            return compatibleRuntimes.contains { $0.features?.hasVerifiedD3DMetal == true } ? nil : "The installed GPTK runtime does not contain a verified D3DMetal graphics stack."
+            return compatibleRuntimes.contains { $0.features?.hasVerifiedD3DMetal == true } ? nil : String(localized: "The installed GPTK runtime does not contain a verified D3DMetal graphics stack.", table: "Errors")
         case .dxmt:
             if compatibleRuntimes.contains(where: { $0.features?.dxmt == true && $0.features?.d3d11Verified == true }) {
                 return nil
             }
             return compatibleRuntimes.contains(where: { $0.features?.dxmt == true })
-                ? "DXMT is installed, but no runtime has passed the D3D11 device/swapchain self-test. Run the D3D11 self-test in Developer Mode."
-                : "No installed Wine runtime contains the DXMT component package."
+                ? String(localized: "DXMT is installed, but no runtime has passed the D3D11 device/swapchain self-test. Run the D3D11 self-test in Developer Mode.", table: "Errors")
+                : String(localized: "No installed Wine runtime contains the DXMT component package.", table: "Errors")
         case .dxvk:
-            return compatibleRuntimes.contains { $0.features?.dxvk == true } ? nil : "No installed Wine runtime contains the DXVK component package."
+            return compatibleRuntimes.contains { $0.features?.dxvk == true } ? nil : String(localized: "No installed Wine runtime contains the DXVK component package.", table: "Errors")
         case .vkd3d:
-            return compatibleRuntimes.contains { $0.features?.vkd3d == true } ? nil : "No installed Wine runtime contains the VKD3D-Proton component package."
+            return compatibleRuntimes.contains { $0.features?.vkd3d == true } ? nil : String(localized: "No installed Wine runtime contains the VKD3D-Proton component package.", table: "Errors")
         case .automatic, .wineD3D:
             return nil
         }
@@ -219,14 +219,14 @@ extension BorealStore {
                     && (engine == nil || $0.engine == engine)
             }
             if targetRuntimes.isEmpty, engine != nil {
-                return "No installed runtime matches the selected renderer."
+                return String(localized: "No installed runtime matches the selected renderer.", table: "Errors")
             }
         }
         guard !targetRuntimes.isEmpty else { return nil }
         let hasAvailableConfiguration = targetRuntimes.contains { runtime in
             runtimeSelectionIssue(runtime.id, profile: profile, for: application) == nil
         }
-        return hasAvailableConfiguration ? nil : "The selected renderer is unavailable for this DirectX version and runtime."
+        return hasAvailableConfiguration ? nil : String(localized: "The selected renderer is unavailable for this DirectX version and runtime.", table: "Errors")
     }
 
     func prefixModeIssue(_ mode: WinePrefixMode, for application: WindowsApplication) -> String? {
@@ -237,11 +237,11 @@ extension BorealStore {
         let capabilities = runtime.features?.resolvedArchitectureCapabilities ?? .unknown
         switch mode {
         case .wow64 where !capabilities.usesNewWoW64:
-            return "The selected runtime does not provide modern WoW64 prefixes."
+            return String(localized: "The selected runtime does not provide modern WoW64 prefixes.", table: "Errors")
         case .legacyWin32 where !capabilities.supportsLegacyWin32Prefix:
-            return "The selected runtime does not provide a legacy Win32 prefix."
+            return String(localized: "The selected runtime does not provide a legacy Win32 prefix.", table: "Errors")
         case .legacyWin64 where !capabilities.canRunX86_64 || capabilities.usesNewWoW64:
-            return "The selected runtime does not provide a legacy Win64 prefix."
+            return String(localized: "The selected runtime does not provide a legacy Win64 prefix.", table: "Errors")
         default:
             break
         }
@@ -290,7 +290,7 @@ extension BorealStore {
         if selectedRuntimeIssue != nil || selectedBackendIssue != nil || selectedGraphicsIssue != nil {
             applications[index].compatibilityProfile = profile
             applications[index].windowsVersion = profile.windowsVersion.displayName
-            applications[index].lastResult = "Compatibility preferences saved; the selected graphics configuration is unavailable."
+            applications[index].lastResult = String(localized: "Compatibility preferences saved; the selected graphics configuration is unavailable.", table: "Errors")
             applications[index].lastErrorDetail = nil
             save()
             return
@@ -479,11 +479,11 @@ extension BorealStore {
                     applications[currentIndex].windowsVersion = previousWindowsVersion
                     applications[currentIndex].graphics = previousGraphics
                     applications[currentIndex].status = .ready
-                    applications[currentIndex].lastResult = "Compatibility profile couldn’t be applied"
+                    applications[currentIndex].lastResult = String(localized: "Compatibility profile couldn’t be applied", table: "Errors")
                     applications[currentIndex].lastFailureStage = "Configuring the Wine environment"
                     applications[currentIndex].lastErrorDetail = SecretRedactor.redact(error.localizedDescription)
                     save()
-                    present(error, title: "\(applications[currentIndex].name) couldn’t be configured", stage: "Applying the Wine compatibility profile")
+                    present(error, title: String(localized: "\(applications[currentIndex].name) couldn’t be configured", table: "Errors"), stage: String(localized: "Applying the Wine compatibility profile", table: "Errors"))
                 }
             }
         }
@@ -592,14 +592,14 @@ extension BorealStore {
                         applications[currentIndex].graphics = previousProfile.graphicsBackend.displayName
                     }
                     applications[currentIndex].status = .ready
-                    applications[currentIndex].lastResult = "Environment rebuild failed"
+                    applications[currentIndex].lastResult = String(localized: "Environment rebuild failed", table: "Errors")
                     applications[currentIndex].lastErrorDetail = SecretRedactor.redact(error.localizedDescription)
                     save()
                 }
                 present(
                     error,
-                    title: "The compatibility environment couldn’t be rebuilt",
-                    stage: "Applying architecture and renderer settings",
+                    title: String(localized: "The compatibility environment couldn’t be rebuilt", table: "Errors"),
+                    stage: String(localized: "Applying architecture and renderer settings", table: "Errors"),
                     diagnostics: diagnostics
                 )
             }

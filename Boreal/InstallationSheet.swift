@@ -273,7 +273,7 @@ struct InstallationSheet: View {
                 DisclosureGroup("Show Details", isExpanded: $showsDetails) {
                     VStack(alignment: .leading, spacing: 8) {
                         if let stage = store.installation.stage { Text("Stage: \(stage.title)") }
-                        Text(store.installation.failureMessage ?? "Unknown installation error")
+                        Text(store.installation.failureMessage ?? String(localized: "Unknown installation error", table: "Errors"))
                             .font(.system(.caption, design: .monospaced))
                             .textSelection(.enabled)
                     }
@@ -405,7 +405,9 @@ struct InstallationSheet: View {
         case .idle: selectedAction == .runOnly ? "Run \(candidate.name)" : (selectedAction == .existing ? "Add \(candidate.name)" : "Install \(candidate.name)")
         case .installing: selectedAction == .runOnly ? "Starting \(candidate.name)" : (selectedAction == .existing ? "Adding \(candidate.name)" : "Installing \(candidate.name)")
         case .succeeded: selectedAction == .runOnly ? "Installer is running" : "\(candidate.name) is ready"
-        case .failed: selectedAction == .runOnly ? "Installer Couldn’t Start" : "Installation Failed"
+        case .failed: selectedAction == .runOnly
+            ? String(localized: "Installer Couldn’t Start", table: "Errors")
+            : String(localized: "Installation Failed", table: "Errors")
         case .cancelled: selectedAction == .runOnly ? "Installer Launch Cancelled" : (selectedAction == .existing ? "Game Addition Cancelled" : "Installation Cancelled")
         }
     }
@@ -422,8 +424,8 @@ struct InstallationSheet: View {
                     ? "The game was added without being launched."
                     : "Boreal checked that the application opens correctly.")
         case .failed: selectedAction == .runOnly
-                ? "\(candidate.name) could not be launched."
-                : "\(candidate.name) wasn’t added to your Library."
+                ? String(localized: "\(candidate.name) could not be launched.", table: "Errors")
+                : String(localized: "\(candidate.name) wasn’t added to your Library.", table: "Errors")
         case .cancelled: selectedAction == .runOnly
                 ? "The installer launch was stopped and the incomplete environment was removed."
                 : (selectedAction == .existing

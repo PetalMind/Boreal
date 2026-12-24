@@ -20,15 +20,15 @@ nonisolated enum DirectDrawCompatibilityError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .builtinLibraryMissing(let url):
-            "Wine's built-in DirectDraw library is missing at \(url.path)."
+            String(localized: "Wine's built-in DirectDraw library is missing at \(url.path).", table: "Errors")
         case .staleInstallation(let url):
-            "A previous Heroes 3 DirectDraw compatibility repair needs recovery at \(url.path)."
+            String(localized: "A previous Heroes 3 DirectDraw compatibility repair needs recovery at \(url.path).", table: "Errors")
         case .managedFileModified(let url):
-            "The Heroes 3 DirectDraw compatibility file was modified outside Boreal at \(url.path)."
+            String(localized: "The Heroes 3 DirectDraw compatibility file was modified outside Boreal at \(url.path).", table: "Errors")
         case .unsafeManifestPath(let url):
-            "The Heroes 3 DirectDraw compatibility manifest points outside the game directory: \(url.path)"
+            String(localized: "The Heroes 3 DirectDraw compatibility manifest points outside the game directory: \(url.path)", table: "Errors")
         case .restorationUnavailable(let url):
-            "Boreal cannot restore the original Heroes 3 DirectDraw library at \(url.path)."
+            String(localized: "Boreal cannot restore the original Heroes 3 DirectDraw library at \(url.path).", table: "Errors")
         }
     }
 }

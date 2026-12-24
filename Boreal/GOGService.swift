@@ -358,69 +358,69 @@ enum GOGServiceError: LocalizedError, Sendable, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .unsupportedArchitecture: "GOG support is not available for this Mac architecture."
-        case .invalidAuthorizationCode: "Paste the code from GOG’s successful sign-in page."
-        case .downloadFailed: "Boreal couldn’t download the verified GOG support component."
-        case .verificationFailed: "The downloaded GOG support component failed SHA-256 verification and was not installed."
-        case .helperUnavailable: "Install GOG support before connecting your account."
-        case .notAuthenticated: "Connect your GOG account, then refresh the Library."
+        case .unsupportedArchitecture: String(localized: "GOG support is not available for this Mac architecture.", table: "Errors")
+        case .invalidAuthorizationCode: String(localized: "Paste the code from GOG’s successful sign-in page.", table: "Errors")
+        case .downloadFailed: String(localized: "Boreal couldn’t download the verified GOG support component.", table: "Errors")
+        case .verificationFailed: String(localized: "The downloaded GOG support component failed SHA-256 verification and was not installed.", table: "Errors")
+        case .helperUnavailable: String(localized: "Install GOG support before connecting your account.", table: "Errors")
+        case .notAuthenticated: String(localized: "Connect your GOG account, then refresh the Library.", table: "Errors")
         case .cloudRefreshTokenUnavailable:
-            "Your GOG account is connected, but Cloud Saves needs a refresh token. Reconnect the account in Boreal."
+            String(localized: "Your GOG account is connected, but Cloud Saves needs a refresh token. Reconnect the account in Boreal.", table: "Errors")
         case .cloudAuthorizationRejected:
-            "GOG rejected the Cloud Saves authorization. Reconnect your GOG account in Boreal."
+            String(localized: "GOG rejected the Cloud Saves authorization. Reconnect your GOG account in Boreal.", table: "Errors")
         case .cloudAuthorizationFailed(let status):
-            "GOG could not refresh Cloud Saves authorization (HTTP \(status)). Try again later."
+            String(localized: "GOG could not refresh Cloud Saves authorization (HTTP \(String(status))). Try again later.", table: "Errors")
         case .cloudBuildsRequestFailed(let status):
-            "GOG could not load Cloud Saves build information (HTTP \(status))."
+            String(localized: "GOG could not load Cloud Saves build information (HTTP \(String(status))).", table: "Errors")
         case .cloudBuildsResponseInvalid:
-            "GOG returned Cloud Saves build information in an unsupported format."
+            String(localized: "GOG returned Cloud Saves build information in an unsupported format.", table: "Errors")
         case .cloudMetadataRequestFailed(let status):
-            "GOG could not load Cloud Saves metadata (HTTP \(status))."
+            String(localized: "GOG could not load Cloud Saves metadata (HTTP \(String(status))).", table: "Errors")
         case .cloudMetadataResponseInvalid:
-            "GOG returned Cloud Saves metadata in an unsupported format."
+            String(localized: "GOG returned Cloud Saves metadata in an unsupported format.", table: "Errors")
         case .cloudMetadataCredentialsMissing:
-            "GOG’s Cloud Saves metadata did not include the game authorization credentials."
+            String(localized: "GOG’s Cloud Saves metadata did not include the game authorization credentials.", table: "Errors")
         case .cloudTokenResponseInvalid:
-            "GOG returned an unsupported Cloud Saves authorization response."
+            String(localized: "GOG returned an unsupported Cloud Saves authorization response.", table: "Errors")
         case .credentialPersistenceFailed:
-            "Boreal could not save the refreshed GOG credentials. Reconnect your GOG account and try again."
+            String(localized: "Boreal could not save the refreshed GOG credentials. Reconnect your GOG account and try again.", table: "Errors")
         case .credentialConfigurationInvalid:
-            "The saved GOG account file is damaged and could not be recovered. Reconnect your GOG account in Settings."
+            String(localized: "The saved GOG account file is damaged and could not be recovered. Reconnect your GOG account in Settings.", table: "Errors")
         case .additionalContentRequestFailed(let status):
-            "GOG could not load the additional content list (HTTP \(status))."
+            String(localized: "GOG could not load the additional content list (HTTP \(String(status))).", table: "Errors")
         case .additionalContentResponseInvalid:
-            "GOG returned an unsupported additional content list."
+            String(localized: "GOG returned an unsupported additional content list.", table: "Errors")
         case .additionalContentDownloadUnavailable:
-            "GOG does not provide downloadable files for this item."
+            String(localized: "GOG does not provide downloadable files for this item.", table: "Errors")
         case .additionalContentDownloadLinkInvalid:
-            "GOG returned an unsafe or unsupported additional content download link."
+            String(localized: "GOG returned an unsafe or unsupported additional content download link.", table: "Errors")
         case .additionalContentDownloadFailed(let status):
-            "GOG could not download this additional content (HTTP \(status))."
+            String(localized: "GOG could not download this additional content (HTTP \(String(status))).", table: "Errors")
         case .playtimeRequestFailed(let status):
-            "GOG could not read account playtime (HTTP \(status)). The unofficial endpoint may be unavailable."
+            String(localized: "GOG could not read account playtime (HTTP \(String(status))). The unofficial endpoint may be unavailable.", table: "Errors")
         case .playtimeResponseInvalid:
-            "GOG returned account playtime in an unsupported format."
+            String(localized: "GOG returned account playtime in an unsupported format.", table: "Errors")
         case .contentSystemRequestFailed(let status):
-            "GOG could not load Content System build information (HTTP \(status))."
+            String(localized: "GOG could not load Content System build information (HTTP \(String(status))).", table: "Errors")
         case .contentSystemResponseInvalid:
-            "GOG returned unsupported Content System build information."
+            String(localized: "GOG returned unsupported Content System build information.", table: "Errors")
         case .contentSystemManifestInvalid:
-            "GOG returned an unsupported Content System file manifest."
-        case .localManifestUnavailable: "This offline GOG installation has not been adopted by Boreal yet."
-        case .languageUpdateRequiresManifest: "Boreal can add a GOG language only when this installation has a managed GOG manifest."
-        case .languageUnavailable(let code): "GOG does not offer the \(code) language for this game build."
-        case .commandFailed(let code): "GOG support stopped with exit code \(code)."
-        case .noBuildsFound: "GOG does not provide a downloadable build for the selected platform."
-        case .invalidResponse: "GOG returned data in an unsupported format."
+            String(localized: "GOG returned an unsupported Content System file manifest.", table: "Errors")
+        case .localManifestUnavailable: String(localized: "This offline GOG installation has not been adopted by Boreal yet.", table: "Errors")
+        case .languageUpdateRequiresManifest: String(localized: "Boreal can add a GOG language only when this installation has a managed GOG manifest.", table: "Errors")
+        case .languageUnavailable(let code): String(localized: "GOG does not offer the \(code) language for this game build.", table: "Errors")
+        case .commandFailed(let code): String(localized: "GOG support stopped with exit code \(String(code)).", table: "Errors")
+        case .noBuildsFound: String(localized: "GOG does not provide a downloadable build for the selected platform.", table: "Errors")
+        case .invalidResponse: String(localized: "GOG returned data in an unsupported format.", table: "Errors")
         case .installationIncomplete(let platform):
-            "GOG finished without creating a valid \(platform == .nativeMacOS ? "macOS" : "Windows") game installation."
+            String(localized: "GOG finished without creating a valid \(platform == .nativeMacOS ? "macOS" : "Windows") game installation.", table: "Errors")
         case .installationFolderMissing(let path):
-            "The GOG installation folder is missing. Reconnect the disk or locate the installed game again: \(path)"
+            String(localized: "The GOG installation folder is missing. Reconnect the disk or locate the installed game again: \(path)", table: "Errors")
         case .launchManifestMissing(let path):
-            "The GOG launch manifest is missing or unreadable. Locate the correct installation or verify the game files: \(path)"
+            String(localized: "The GOG launch manifest is missing or unreadable. Locate the correct installation or verify the game files: \(path)", table: "Errors")
         case .launchManifestInvalid(let path):
-            "The GOG launch manifest contains invalid data. Verify the game files: \(path)"
-        case .invalidLaunchPlan(let detail): "The installed GOG game has an unsafe or incomplete launch task: \(detail)"
+            String(localized: "The GOG launch manifest contains invalid data. Verify the game files: \(path)", table: "Errors")
+        case .invalidLaunchPlan(let detail): String(localized: "The installed GOG game has an unsafe or incomplete launch task: \(detail)", table: "Errors")
         }
     }
 
@@ -1253,7 +1253,7 @@ actor GOGService: GOGLibraryProviding, GOGCloudAuthorizing {
     func launchPlan(appID: String, installationURL: URL, runtime: InstalledRuntime, environment: ManagedBorealEnvironment) async throws -> WindowsLaunchPlan {
         _ = runtime
         _ = environment
-        guard Self.isSafeAppID(appID) else { throw GOGServiceError.invalidLaunchPlan("invalid game ID") }
+        guard Self.isSafeAppID(appID) else { throw GOGServiceError.invalidLaunchPlan(String(localized: "invalid game ID", table: "Errors")) }
         let requestedDirectory = installationURL.resolvingSymlinksInPath().standardizedFileURL
         var isDirectory: ObjCBool = false
         guard fileManager.fileExists(atPath: requestedDirectory.path, isDirectory: &isDirectory), isDirectory.boolValue else {
@@ -1284,7 +1284,7 @@ actor GOGService: GOGLibraryProviding, GOGCloudAuthorizing {
                 ?? tasks.first(where: { ($0["type"] as? String) != "URLTask" }),
               let primaryRelativeExecutable = primaryTask["path"] as? String,
               !primaryRelativeExecutable.isEmpty else {
-            throw GOGServiceError.invalidLaunchPlan("no executable play task")
+            throw GOGServiceError.invalidLaunchPlan(String(localized: "no executable play task", table: "Errors"))
         }
         // The Witcher 3's official GOG task launches REDprelauncher, which
         // opens REDlauncher. REDlauncher crashes under the Wine runtime used
@@ -1293,23 +1293,23 @@ actor GOGService: GOGLibraryProviding, GOGCloudAuthorizing {
         let task = Self.witcher3DirectLaunchTask(primaryTask: primaryTask, tasks: tasks) ?? primaryTask
         guard let relativeExecutable = task["path"] as? String,
               !relativeExecutable.isEmpty else {
-            throw GOGServiceError.invalidLaunchPlan("no executable play task")
+            throw GOGServiceError.invalidLaunchPlan(String(localized: "no executable play task", table: "Errors"))
         }
         let executable = Self.safeChild(relativeExecutable, of: gameDirectory)
         guard let executable, fileManager.fileExists(atPath: executable.path) else {
-            throw GOGServiceError.invalidLaunchPlan("the executable is missing or outside the installation")
+            throw GOGServiceError.invalidLaunchPlan(String(localized: "the executable is missing or outside the installation", table: "Errors"))
         }
         let workingDirectory: URL
         if let relativeWorking = task["workingDir"] as? String, !relativeWorking.isEmpty {
             guard let value = Self.safeChild(relativeWorking, of: gameDirectory) else {
-                throw GOGServiceError.invalidLaunchPlan("the working directory is outside the installation")
+                throw GOGServiceError.invalidLaunchPlan(String(localized: "the working directory is outside the installation", table: "Errors"))
             }
             workingDirectory = value
         } else {
             workingDirectory = executable.deletingLastPathComponent()
         }
         guard fileManager.fileExists(atPath: workingDirectory.path) else {
-            throw GOGServiceError.invalidLaunchPlan("the working directory is missing")
+            throw GOGServiceError.invalidLaunchPlan(String(localized: "the working directory is missing", table: "Errors"))
         }
         var arguments: [String]
         if let values = task["arguments"] as? [String] { arguments = values }

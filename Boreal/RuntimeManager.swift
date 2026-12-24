@@ -110,17 +110,17 @@ actor RuntimeManager: RuntimeManaging {
 
     func localRuntimeCandidate(at appURL: URL) async throws -> LocalRuntimeCandidate {
         guard let candidate = makeLocalRuntimeCandidate(at: appURL.standardizedFileURL) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The selected app does not contain a complete Wine or Game Porting Toolkit runtime.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected app does not contain a complete Wine or Game Porting Toolkit runtime.", table: "Errors"))
         }
         guard candidate.engine == .gamePortingToolkit, candidate.features.d3dmetal else {
-            throw RuntimeManagerError.localRuntimeInvalid("The selected app is not a Game Porting Toolkit runtime with D3DMetal.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected app is not a Game Porting Toolkit runtime with D3DMetal.", table: "Errors"))
         }
         if let d3dMetalVersion = candidate.features.d3dmetalVersion,
            let majorVersion = runtimeMajorVersion(d3dMetalVersion),
            majorVersion >= 4,
            !supportsGPTKGraphicsHost(at: candidate.appURL) {
             throw RuntimeManagerError.localRuntimeInvalid(
-                "GPTK 4 requires a GPTK-capable Wine host. This app's Wine build lacks Apple's exception-unwind integration needed by D3DMetal."
+                String(localized: "GPTK 4 requires a GPTK-capable Wine host. This app's Wine build lacks Apple's exception-unwind integration needed by D3DMetal.", table: "Errors")
             )
         }
         return candidate
@@ -231,7 +231,7 @@ actor RuntimeManager: RuntimeManaging {
         case .vkd3d:
             return try await downloadAndInstallComponent(.vkd3d, into: runtimeID)
         default:
-            throw RuntimeManagerError.localRuntimeInvalid("Only DXMT, DXVK and VKD3D-Proton can be installed as optional components.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "Only DXMT, DXVK and VKD3D-Proton can be installed as optional components.", table: "Errors"))
         }
         guard let releaseURL = URL(string: "https://api.github.com/repos/\(repository)/releases/latest") else {
             throw RuntimeManagerError.invalidManifest
@@ -241,7 +241,7 @@ actor RuntimeManager: RuntimeManaging {
         request.setValue("Boreal", forHTTPHeaderField: "User-Agent")
         let (releaseData, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-            throw RuntimeManagerError.downloadFailed("The official release service is currently unavailable.")
+            throw RuntimeManagerError.downloadFailed(String(localized: "The official release service is currently unavailable.", table: "Errors"))
         }
         let release = try JSONDecoder().decode(GitHubRelease.self, from: releaseData)
         let asset = release.assets.first {
@@ -268,7 +268,7 @@ actor RuntimeManager: RuntimeManaging {
                   releaseTag: release.tagName,
                   assetName: asset.name
               ) else {
-            throw RuntimeManagerError.downloadFailed("No compatible binary artifact was found in the official \(release.tagName) release.")
+            throw RuntimeManagerError.downloadFailed(String(localized: "No compatible binary artifact was found in the official \(release.tagName) release.", table: "Errors"))
         }
 
         try prepareDirectories()
@@ -308,7 +308,7 @@ actor RuntimeManager: RuntimeManaging {
                 path: "GraphicsComponents/BorealLegacyGraphics",
                 directoryHint: .isDirectory
             ), fileManager.fileExists(atPath: packageRoot.appending(path: "manifest.json").path) else {
-                throw RuntimeManagerError.localRuntimeInvalid("The Boreal Legacy Graphics component is not bundled with this app build.")
+                throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The Boreal Legacy Graphics component is not bundled with this app build.", table: "Errors"))
             }
             let digest = try RuntimeSecurity.sha256(ofDirectory: packageRoot)
             return try await installLegacyWrapper(
@@ -339,9 +339,9 @@ actor RuntimeManager: RuntimeManaging {
                     && !name.contains("winmm")
             }
         case .borealLegacyGraphics:
-            throw RuntimeManagerError.localRuntimeInvalid("The bundled Boreal Legacy Graphics component does not use a remote release.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The bundled Boreal Legacy Graphics component does not use a remote release.", table: "Errors"))
         case .none:
-            throw RuntimeManagerError.localRuntimeInvalid("Disabled legacy graphics wrappers cannot be downloaded.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "Disabled legacy graphics wrappers cannot be downloaded.", table: "Errors"))
         }
         guard let releaseURL = URL(string: "https://api.github.com/repos/\(repository)/releases/latest") else {
             throw RuntimeManagerError.invalidManifest
@@ -351,7 +351,7 @@ actor RuntimeManager: RuntimeManaging {
         request.setValue("Boreal", forHTTPHeaderField: "User-Agent")
         let (releaseData, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-            throw RuntimeManagerError.downloadFailed("The official \(wrapper.displayName) release service is currently unavailable.")
+            throw RuntimeManagerError.downloadFailed(String(localized: "The official \(wrapper.displayName) release service is currently unavailable.", table: "Errors"))
         }
         let release = try JSONDecoder().decode(GitHubRelease.self, from: releaseData)
         guard let asset = release.assets.first(where: releaseAsset),
@@ -360,7 +360,7 @@ actor RuntimeManager: RuntimeManaging {
               asset.size > 0,
               asset.size <= 250 * 1_024 * 1_024,
               let digest = verifiedDigest(asset.digest) else {
-            throw RuntimeManagerError.downloadFailed("The official \(wrapper.displayName) release does not contain a verified standard package artifact.")
+            throw RuntimeManagerError.downloadFailed(String(localized: "The official \(wrapper.displayName) release does not contain a verified standard package artifact.", table: "Errors"))
         }
 
         try prepareDirectories()
@@ -447,7 +447,7 @@ actor RuntimeManager: RuntimeManaging {
         }), asset.browserDownloadURL.scheme == "https", asset.browserDownloadURL.host == "github.com",
             asset.size > 0, asset.size <= 250 * 1_024 * 1_024,
             let digest = verifiedDigest(asset.digest) else {
-            throw RuntimeManagerError.downloadFailed("No compatible binary artifact was found in the official \(release.tagName) release.")
+            throw RuntimeManagerError.downloadFailed(String(localized: "No compatible binary artifact was found in the official \(release.tagName) release.", table: "Errors"))
         }
         try prepareDirectories()
         let transactionRoot = componentStore.rootURL.appending(path: ".downloads/\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -476,15 +476,15 @@ actor RuntimeManager: RuntimeManaging {
         fromRuntimeID runtimeID: String
     ) async throws -> UpscalingBridgeReference {
         guard bridge == .ngxToMetalFX else {
-            throw RuntimeManagerError.localRuntimeInvalid("There is no installable component for the disabled bridge selection.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "There is no installable component for the disabled bridge selection.", table: "Errors"))
         }
         try prepareDirectories()
         guard !runtimeID.isEmpty, !runtimeID.contains("/"), !runtimeID.contains(".."),
               let runtime = try await installedRuntimes().first(where: { $0.id == runtimeID }) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The selected runtime is no longer installed.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected runtime is no longer installed.", table: "Errors"))
         }
         guard runtime.resolvedEngine == .gamePortingToolkit else {
-            throw RuntimeManagerError.localRuntimeInvalid("The NGX → MetalFX bridge is supplied by Game Porting Toolkit and requires a D3DMetal runtime.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The NGX → MetalFX bridge is supplied by Game Porting Toolkit and requires a D3DMetal runtime.", table: "Errors"))
         }
 
         let sourceCandidates = [
@@ -495,12 +495,12 @@ actor RuntimeManager: RuntimeManaging {
         guard let source = sourceCandidates.first(where: { root in
             requiredFiles.allSatisfy { fileManager.isReadableFile(atPath: root.appending(path: $0).path) }
         }) else {
-            throw RuntimeManagerError.localRuntimeInvalid("This GPTK runtime does not contain the nvngx-on-metalfx and nvapi64 bridge files.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "This GPTK runtime does not contain the nvngx-on-metalfx and nvapi64 bridge files.", table: "Errors"))
         }
 
         let version = "gptk-" + runtime.id
         guard GraphicsComponentStore.isSafeVersion(version) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The GPTK bridge version contains an unsafe path.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The GPTK bridge version contains an unsafe path.", table: "Errors"))
         }
         let destination = componentStore.upscalingComponentURL(bridge, version: version)
         let staging = componentStore.rootURL.appending(path: ".installing/" + UUID().uuidString, directoryHint: .isDirectory)
@@ -509,7 +509,7 @@ actor RuntimeManager: RuntimeManaging {
             if componentStore.contains(existingDigest, fileManager: fileManager) {
                 return existingDigest
             }
-            throw RuntimeManagerError.localRuntimeInvalid("The existing GPTK bridge snapshot is incomplete and cannot be replaced in place.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The existing GPTK bridge snapshot is incomplete and cannot be replaced in place.", table: "Errors"))
         }
 
         var published = false
@@ -580,32 +580,32 @@ actor RuntimeManager: RuntimeManaging {
     ) async throws -> InstalledRuntime {
         try prepareDirectories()
         guard backend == .dxmt || backend == .dxvk else {
-            throw RuntimeManagerError.localRuntimeInvalid("Only DXMT and DXVK component packages can be imported.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "Only DXMT and DXVK component packages can be imported.", table: "Errors"))
         }
         guard !runtimeID.isEmpty, !runtimeID.contains("/"), !runtimeID.contains("..") else {
-            throw RuntimeManagerError.localRuntimeInvalid("The target runtime identifier is unsafe.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The target runtime identifier is unsafe.", table: "Errors"))
         }
         guard let runtime = try await installedRuntimes().first(where: { $0.id == runtimeID }) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The selected runtime is no longer installed.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected runtime is no longer installed.", table: "Errors"))
         }
         guard runtime.resolvedEngine == .wine else {
-            throw RuntimeManagerError.localRuntimeInvalid("DXMT and DXVK packages require a Wine runtime. D3DMetal is supplied by Game Porting Toolkit.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "DXMT and DXVK packages require a Wine runtime. D3DMetal is supplied by Game Porting Toolkit.", table: "Errors"))
         }
         if backend == .dxmt {
             #if !arch(arm64)
-            throw RuntimeManagerError.localRuntimeInvalid("DXMT currently requires an Apple silicon Mac.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "DXMT currently requires an Apple silicon Mac.", table: "Errors"))
             #endif
             guard ProcessInfo.processInfo.isOperatingSystemAtLeast(
                 OperatingSystemVersion(majorVersion: 14, minorVersion: 0, patchVersion: 0)
             ) else {
-                throw RuntimeManagerError.localRuntimeInvalid("DXMT requires macOS 14 or later.")
+                throw RuntimeManagerError.localRuntimeInvalid(String(localized: "DXMT requires macOS 14 or later.", table: "Errors"))
             }
         }
 
         let source = source.standardizedFileURL
         var isDirectory: ObjCBool = false
         guard fileManager.fileExists(atPath: source.path, isDirectory: &isDirectory) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The selected graphics package no longer exists.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected graphics package no longer exists.", table: "Errors"))
         }
         let extractionRoot: URL?
         let packageRoot: URL
@@ -630,15 +630,15 @@ actor RuntimeManager: RuntimeManaging {
             let result = try await processExecutor.waitForExit(receipt.id)
             guard result.exitCode == 0 else {
                 try? fileManager.removeItem(at: root)
-                throw RuntimeManagerError.localRuntimeInvalid("The ZIP archive could not be extracted safely.")
+                throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The ZIP archive could not be extracted safely.", table: "Errors"))
             }
         } else {
-            throw RuntimeManagerError.localRuntimeInvalid("Choose an extracted package folder or a ZIP archive.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "Choose an extracted package folder or a ZIP archive.", table: "Errors"))
         }
         defer { if let extractionRoot { try? fileManager.removeItem(at: extractionRoot) } }
         let digest = try RuntimeSecurity.sha256(ofDirectory: packageRoot)
         guard digest.count == 64 else {
-            throw RuntimeManagerError.localRuntimeInvalid("The graphics package could not be fingerprinted safely.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The graphics package could not be fingerprinted safely.", table: "Errors"))
         }
         return try await installGraphicsComponent(
             backend,
@@ -658,18 +658,18 @@ actor RuntimeManager: RuntimeManaging {
     ) async throws -> InstalledRuntime {
         try prepareDirectories()
         guard wrapper != .none else {
-            throw RuntimeManagerError.localRuntimeInvalid("Disabled legacy graphics wrappers cannot be imported.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "Disabled legacy graphics wrappers cannot be imported.", table: "Errors"))
         }
         guard !runtimeID.isEmpty, !runtimeID.contains("/"), !runtimeID.contains(".."),
               let runtime = try await installedRuntimes().first(where: { $0.id == runtimeID }),
               runtime.resolvedEngine == .wine else {
-            throw RuntimeManagerError.localRuntimeInvalid("\(wrapper.displayName) requires an installed Wine runtime.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "\(wrapper.displayName) requires an installed Wine runtime.", table: "Errors"))
         }
 
         let source = source.standardizedFileURL
         var isDirectory: ObjCBool = false
         guard fileManager.fileExists(atPath: source.path, isDirectory: &isDirectory) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The selected \(wrapper.displayName) package no longer exists.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected \(wrapper.displayName) package no longer exists.", table: "Errors"))
         }
         let extractionRoot: URL?
         let packageRoot: URL
@@ -694,10 +694,10 @@ actor RuntimeManager: RuntimeManaging {
             let result = try await processExecutor.waitForExit(receipt.id)
             guard result.exitCode == 0 else {
                 try? fileManager.removeItem(at: root)
-                throw RuntimeManagerError.localRuntimeInvalid("The \(wrapper.displayName) ZIP archive could not be extracted safely.")
+                throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The \(wrapper.displayName) ZIP archive could not be extracted safely.", table: "Errors"))
             }
         } else {
-            throw RuntimeManagerError.localRuntimeInvalid("Choose an extracted \(wrapper.displayName) package folder or a ZIP archive.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "Choose an extracted \(wrapper.displayName) package folder or a ZIP archive.", table: "Errors"))
         }
         defer { if let extractionRoot { try? fileManager.removeItem(at: extractionRoot) } }
         let digest = try RuntimeSecurity.sha256(ofDirectory: packageRoot)
@@ -722,7 +722,7 @@ actor RuntimeManager: RuntimeManaging {
         sourceRepository: String
     ) async throws -> InstalledRuntime {
         guard let runtime = try await installedRuntimes().first(where: { $0.id == runtimeID }) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The selected runtime is no longer installed.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected runtime is no longer installed.", table: "Errors"))
         }
         let discovered = try discoverGraphicsLibraries(in: packageRoot, backend: backend)
         let discoveredUnix = backend == .dxmt
@@ -735,7 +735,7 @@ actor RuntimeManager: RuntimeManaging {
         }
         guard !discovered.isEmpty else {
             throw RuntimeManagerError.localRuntimeInvalid(
-                "The selected package does not contain compiled \(backend.displayName) DLLs. Choose a release/build artifact, not the project source folder."
+                String(localized: "The selected package does not contain compiled \(backend.displayName) DLLs. Choose a release/build artifact, not the project source folder.", table: "Errors")
             )
         }
         let required = backend == .dxmt
@@ -743,23 +743,23 @@ actor RuntimeManager: RuntimeManaging {
             : Set(["d3d10core.dll", "d3d11.dll"])
         let names64 = Set(discovered.filter { $0.architecture == .x86_64 }.map { $0.url.lastPathComponent.lowercased() })
         guard required.isSubset(of: names64) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The package is incomplete. Required 64-bit libraries: \(required.sorted().joined(separator: ", ")).")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The package is incomplete. Required 64-bit libraries: \(required.sorted().joined(separator: ", ")).", table: "Errors"))
         }
         if backend == .dxmt,
            runtime.features?.resolvedArchitectureCapabilities.canRunX86 == true {
             let names32 = Set(discovered.filter { $0.architecture == .x86 }.map { $0.url.lastPathComponent.lowercased() })
             let required32 = Set(["dxgi.dll", "d3d11.dll", "winemetal.dll"])
             guard required32.isSubset(of: names32) else {
-                throw RuntimeManagerError.localRuntimeInvalid("The package is incomplete. Required 32-bit libraries: \(required32.sorted().joined(separator: ", ")).")
+                throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The package is incomplete. Required 32-bit libraries: \(required32.sorted().joined(separator: ", ")).", table: "Errors"))
             }
         }
         if backend == .dxmt, discoveredUnix.isEmpty {
-            throw RuntimeManagerError.localRuntimeInvalid("The DXMT package is incomplete. Required 64-bit Unix library: winemetal.so.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The DXMT package is incomplete. Required 64-bit Unix library: winemetal.so.", table: "Errors"))
         }
 
         let component = backend == .dxmt ? RuntimeComponent.dxmt : .dxvk
         guard GraphicsComponentStore.isSafeVersion(version) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The component release version contains an unsafe path.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The component release version contains an unsafe path.", table: "Errors"))
         }
         let destination = componentStore.componentURL(component, version: version)
         let staging = componentStore.rootURL.appending(path: ".installing/\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -770,7 +770,7 @@ actor RuntimeManager: RuntimeManaging {
             ) {
                 return refreshingDetectedFeatures(of: runtime)
             }
-            throw RuntimeManagerError.localRuntimeInvalid("An immutable \(backend.displayName) component with version \(version) is already installed with a different digest.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "An immutable \(backend.displayName) component with version \(version) is already installed with a different digest.", table: "Errors"))
         }
         var published = false
         do {
@@ -866,10 +866,10 @@ actor RuntimeManager: RuntimeManaging {
         guard wrapper != .none,
               let runtime = try await installedRuntimes().first(where: { $0.id == runtimeID }),
               runtime.resolvedEngine == .wine else {
-            throw RuntimeManagerError.localRuntimeInvalid("\(wrapper.displayName) requires an installed Wine runtime.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "\(wrapper.displayName) requires an installed Wine runtime.", table: "Errors"))
         }
         guard GraphicsComponentStore.isSafeVersion(version) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The \(wrapper.displayName) release version contains an unsafe path.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The \(wrapper.displayName) release version contains an unsafe path.", table: "Errors"))
         }
 
         let sourceFilesByArchitecture: [String: [String: URL]]
@@ -886,7 +886,7 @@ actor RuntimeManager: RuntimeManaging {
         case .dgVoodoo2:
             let sourceFiles = try discoverDgVoodooFiles(in: packageRoot)
             guard !sourceFiles.isEmpty else {
-                throw RuntimeManagerError.localRuntimeInvalid("The dgVoodoo2 package does not contain supported Windows DLLs.")
+                throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The dgVoodoo2 package does not contain supported Windows DLLs.", table: "Errors"))
             }
             sourceFilesByArchitecture = sourceFiles
             supportedAPIsByArchitecture = sourceFiles.mapValues { files in
@@ -904,20 +904,20 @@ actor RuntimeManager: RuntimeManaging {
             let library = packageRoot.appending(path: "x86/ddraw.dll")
             guard fileManager.isReadableFile(atPath: library.path),
                   WindowsExecutableArchitecture.inspect(library) == .x86 else {
-                throw RuntimeManagerError.localRuntimeInvalid("The bundled Boreal Legacy Graphics component is missing its 32-bit ddraw.dll.")
+                throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The bundled Boreal Legacy Graphics component is missing its 32-bit ddraw.dll.", table: "Errors"))
             }
             sourceFilesByArchitecture = ["x86": ["ddraw.dll": library]]
             supportedAPIsByArchitecture = ["x86": [LegacyGraphicsAPI.directDraw.rawValue]]
             manifestFiles = nil
             manifestFilesByAPI = [LegacyGraphicsAPI.directDraw.rawValue: ["ddraw.dll"]]
         case .none:
-            throw RuntimeManagerError.localRuntimeInvalid("Disabled legacy graphics wrappers cannot be installed.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "Disabled legacy graphics wrappers cannot be installed.", table: "Errors"))
         }
         let supportedAPIs = LegacyGraphicsAPI.allCases.filter { api in
             supportedAPIsByArchitecture.values.contains { $0.contains(api.rawValue) }
         }
         guard !supportedAPIs.isEmpty else {
-            throw RuntimeManagerError.localRuntimeInvalid("The \(wrapper.displayName) package does not contain a supported API entry point.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The \(wrapper.displayName) package does not contain a supported API entry point.", table: "Errors"))
         }
         if wrapper == .borealLegacyGraphics {
             do {
@@ -948,7 +948,7 @@ actor RuntimeManager: RuntimeManaging {
                }) {
                 return refreshingDetectedFeatures(of: runtime)
             }
-            throw RuntimeManagerError.localRuntimeInvalid("A \(wrapper.displayName) component with version \(version) is already installed with a different payload.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "A \(wrapper.displayName) component with version \(version) is already installed with a different payload.", table: "Errors"))
         }
 
         let staging = componentStore.rootURL.appending(path: ".installing/legacy-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -1001,7 +1001,7 @@ actor RuntimeManager: RuntimeManaging {
         guard !runtimeID.isEmpty, !runtimeID.contains("/"), !runtimeID.contains(".."),
               let runtime = try await installedRuntimes().first(where: { $0.id == runtimeID }),
               runtime.resolvedEngine == .wine else {
-            throw RuntimeManagerError.localRuntimeInvalid("VKD3D-Proton requires an installed Wine runtime.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "VKD3D-Proton requires an installed Wine runtime.", table: "Errors"))
         }
         let libraries = try discoverComponentLibraries(
             in: source,
@@ -1009,11 +1009,11 @@ actor RuntimeManager: RuntimeManaging {
         )
         let x64Names = Set(libraries.filter { $0.architecture == .x86_64 }.map { $0.url.lastPathComponent.lowercased() })
         guard x64Names.contains("d3d12.dll") else {
-            throw RuntimeManagerError.localRuntimeInvalid("The package does not contain a compiled 64-bit d3d12.dll.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The package does not contain a compiled 64-bit d3d12.dll.", table: "Errors"))
         }
         let component = RuntimeComponent.vkd3d
         guard GraphicsComponentStore.isSafeVersion(version) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The component release version contains an unsafe path.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The component release version contains an unsafe path.", table: "Errors"))
         }
         let destination = componentStore.componentURL(component, version: version)
         let staging = componentStore.rootURL.appending(path: ".installing/\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -1024,7 +1024,7 @@ actor RuntimeManager: RuntimeManaging {
             ) {
                 return refreshingDetectedFeatures(of: runtime)
             }
-            throw RuntimeManagerError.localRuntimeInvalid("An immutable VKD3D-Proton component with version \(version) is already installed with a different digest.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "An immutable VKD3D-Proton component with version \(version) is already installed with a different digest.", table: "Errors"))
         }
         var published = false
         do {
@@ -1092,7 +1092,7 @@ actor RuntimeManager: RuntimeManaging {
         let builder = WineMSyncBuilder(executor: processExecutor, session: session)
         let app = try await builder.build(in: workspace, dependencyPrefix: dependencyPrefix, logs: logs, progress: progress)
         guard var candidate = makeLocalRuntimeCandidate(at: app) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The compiled MSync runtime is incomplete. Build logs: \(logs.path)")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The compiled MSync runtime is incomplete. Build logs: \(logs.path)", table: "Errors"))
         }
         let runtime = InstalledRuntime(
             id: candidate.id, displayName: candidate.displayName, wineVersion: candidate.wineVersion,
@@ -1105,7 +1105,7 @@ actor RuntimeManager: RuntimeManaging {
         )
         let synchronization = detectedSynchronization(in: runtime)
         guard synchronization.msync else {
-            throw RuntimeManagerError.localRuntimeInvalid("The compiled server and client do not both contain MSync. Build logs: \(logs.path)")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The compiled server and client do not both contain MSync. Build logs: \(logs.path)", table: "Errors"))
         }
         candidate.features.esync = synchronization.esync
         candidate.features.msync = synchronization.msync
@@ -1150,10 +1150,10 @@ actor RuntimeManager: RuntimeManaging {
             let output = (try? String(contentsOf: request.stderrLog, encoding: .utf8)) ?? ""
             guard result.exitCode == 0, output.contains("msync: up and running.") else {
                 let reason = output.contains("msync: up and running.")
-                    ? "MSync started, but Wine failed to initialize the isolated prefix."
-                    : "MSync did not confirm startup in the isolated prefix."
+                    ? String(localized: "MSync started, but Wine failed to initialize the isolated prefix.", table: "Errors")
+                    : String(localized: "MSync did not confirm startup in the isolated prefix.", table: "Errors")
                 let diagnostics = output.split(separator: "\n").suffix(12).joined(separator: "\n")
-                throw RuntimeManagerError.localRuntimeInvalid("\(reason) Exit code: \(result.exitCode).\n\(diagnostics)\nLogs: \(logs.path)")
+                throw RuntimeManagerError.localRuntimeInvalid(String(localized: "\(reason) Exit code: \(String(result.exitCode)).\n\(diagnostics)\nLogs: \(logs.path)", table: "Errors"))
             }
         } catch {
             await stopWineServer(runtime, environment: environment, prefix: prefix)
@@ -1187,12 +1187,12 @@ actor RuntimeManager: RuntimeManaging {
         guard fileManager.fileExists(atPath: d3dMetalInfo.path),
               fileManager.fileExists(atPath: payloadLibrary.appending(path: "external/D3DMetal.framework/Versions/A/D3DMetal").path) else {
             throw RuntimeManagerError.localRuntimeInvalid(
-                "The selected folder is not an Apple evaluation environment with a complete D3DMetal lib payload."
+                String(localized: "The selected folder is not an Apple evaluation environment with a complete D3DMetal lib payload.", table: "Errors")
             )
         }
         guard let d3dMetalVersion = try? readD3DMetalPayloadVersion(from: payloadLibrary),
               let majorVersion = runtimeMajorVersion(d3dMetalVersion), majorVersion >= 4 else {
-            throw RuntimeManagerError.localRuntimeInvalid("The selected evaluation environment does not report D3DMetal 4 or newer.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected evaluation environment does not report D3DMetal 4 or newer.", table: "Errors"))
         }
 
         return try await importGPTKGraphicsOverlay(
@@ -1212,7 +1212,7 @@ actor RuntimeManager: RuntimeManaging {
             fileManager.isReadableFile(atPath: $0.appending(path: marker).path)
         }) else {
             throw RuntimeManagerError.localRuntimeInvalid(
-                "The selected folder is not an Apple evaluation environment with a complete D3DMetal lib payload."
+                String(localized: "The selected folder is not an Apple evaluation environment with a complete D3DMetal lib payload.", table: "Errors")
             )
         }
         return payload
@@ -1224,7 +1224,7 @@ actor RuntimeManager: RuntimeManaging {
     ) async throws -> InstalledRuntime {
         let base = try await compatibleWineBase()
         guard base.architecture == .x86_64 else {
-            throw RuntimeManagerError.localRuntimeInvalid("GPTK 4 D3DMetal requires an x86_64 GPTK host or GPTK-capable Wine 11.17 or newer base runtime.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "GPTK 4 D3DMetal requires an x86_64 GPTK host or GPTK-capable Wine 11.17 or newer base runtime.", table: "Errors"))
         }
         try validateGPTK4Payload(in: payloadLibrary)
         try prepareDirectories()
@@ -1307,7 +1307,7 @@ actor RuntimeManager: RuntimeManaging {
         let createStatus = SecStaticCodeCreateWithPath(framework as CFURL, [], &staticCode)
         guard createStatus == errSecSuccess, let staticCode else {
             throw RuntimeManagerError.localRuntimeInvalid(
-                "D3DMetal could not be inspected (code-signing status \(createStatus)). Download a fresh Game Porting Toolkit evaluation environment from Apple."
+                String(localized: "D3DMetal could not be inspected (code-signing status \(String(createStatus))). Download a fresh Game Porting Toolkit evaluation environment from Apple.", table: "Errors")
             )
         }
         let validationStatus = SecStaticCodeCheckValidity(
@@ -1317,7 +1317,7 @@ actor RuntimeManager: RuntimeManaging {
         )
         guard validationStatus == errSecSuccess || isAppleEvaluationD3DMetal(staticCode, status: validationStatus) else {
             throw RuntimeManagerError.localRuntimeInvalid(
-                "D3DMetal failed Apple code-signing validation (status \(validationStatus)). Download and extract a fresh Game Porting Toolkit evaluation environment, then import that folder again."
+                String(localized: "D3DMetal failed Apple code-signing validation (status \(String(validationStatus))). Download and extract a fresh Game Porting Toolkit evaluation environment, then import that folder again.", table: "Errors")
             )
         }
     }
@@ -1346,12 +1346,12 @@ actor RuntimeManager: RuntimeManaging {
 
     private func validateGPTK4Candidate(_ candidate: LocalRuntimeCandidate) throws {
         guard candidate.engine == .gamePortingToolkit, candidate.features.d3dmetal else {
-            throw RuntimeManagerError.localRuntimeInvalid("The selected runtime is not a Game Porting Toolkit D3DMetal environment.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected runtime is not a Game Porting Toolkit D3DMetal environment.", table: "Errors"))
         }
         guard let d3dMetalVersion = candidate.features.d3dmetalVersion,
               let majorVersion = runtimeMajorVersion(d3dMetalVersion), majorVersion >= 4 else {
             throw RuntimeManagerError.localRuntimeInvalid(
-                "Select Game Porting Toolkit 4 or newer. The selected D3DMetal payload version could not be verified."
+                String(localized: "Select Game Porting Toolkit 4 or newer. The selected D3DMetal payload version could not be verified.", table: "Errors")
             )
         }
     }
@@ -1373,13 +1373,13 @@ actor RuntimeManager: RuntimeManaging {
         }
         guard missing.isEmpty else {
             throw RuntimeManagerError.localRuntimeInvalid(
-                "The GPTK 4 payload is incomplete. Missing: \(missing.joined(separator: ", "))."
+                String(localized: "The GPTK 4 payload is incomplete. Missing: \(missing.joined(separator: ", ")).", table: "Errors")
             )
         }
         guard let version = try? readD3DMetalPayloadVersion(from: libraryRoot),
               let majorVersion = runtimeMajorVersion(version), majorVersion >= 4 else {
             throw RuntimeManagerError.localRuntimeInvalid(
-                "The GPTK 4 D3DMetal framework does not report version 4 or newer."
+                String(localized: "The GPTK 4 D3DMetal framework does not report version 4 or newer.", table: "Errors")
             )
         }
 
@@ -1395,7 +1395,7 @@ actor RuntimeManager: RuntimeManaging {
                 let resolved = unixModule.resolvingSymlinksInPath().standardizedFileURL
                 guard resolved == shared else {
                     throw RuntimeManagerError.localRuntimeInvalid(
-                        "The GPTK 4 Unix-side \(module) module does not resolve to libd3dshared.dylib."
+                        String(localized: "The GPTK 4 Unix-side \(module) module does not resolve to libd3dshared.dylib.", table: "Errors")
                     )
                 }
             }
@@ -1412,7 +1412,7 @@ actor RuntimeManager: RuntimeManaging {
         guard let info = try PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
               let version = (info["CFBundleShortVersionString"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
               !version.isEmpty else {
-            throw RuntimeManagerError.localRuntimeInvalid("The D3DMetal framework does not contain a readable version.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The D3DMetal framework does not contain a readable version.", table: "Errors"))
         }
         return version
     }
@@ -1444,7 +1444,7 @@ actor RuntimeManager: RuntimeManaging {
             let destinationDirectory = wineLibraries.appending(path: "wine/\(directory)", directoryHint: .isDirectory)
             try fileManager.createDirectory(at: destinationDirectory, withIntermediateDirectories: true)
             guard let items = try? fileManager.contentsOfDirectory(at: sourceDirectory, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: []) else {
-                throw RuntimeManagerError.localRuntimeInvalid("The GPTK 4 graphics payload is missing its \(directory) overlay directory.")
+                throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The GPTK 4 graphics payload is missing its \(directory) overlay directory.", table: "Errors"))
             }
             for item in items where isGPTKGraphicsLibrary(item.lastPathComponent) {
                 try overlayItem(from: item, to: destinationDirectory.appending(path: item.lastPathComponent))
@@ -1463,7 +1463,7 @@ actor RuntimeManager: RuntimeManaging {
 
     private func overlayItem(from source: URL, to destination: URL) throws {
         guard fileManager.fileExists(atPath: source.path) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The GPTK graphics payload is missing \(source.lastPathComponent).")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The GPTK graphics payload is missing \(source.lastPathComponent).", table: "Errors"))
         }
         if fileManager.fileExists(atPath: destination.path) {
             try fileManager.removeItem(at: destination)
@@ -1548,14 +1548,14 @@ actor RuntimeManager: RuntimeManaging {
             .filter { $0.resolvedEngine == .wine }
             .map(\.wineVersion))
             .sorted { isRuntimeVersion($0, newerThan: $1) }
-        let available = availableVersions.first ?? "none"
+        let available = availableVersions.first ?? String(localized: "none", table: "Errors")
         let hasRequiredWineVersion = availableVersions.contains {
             isRuntimeVersion($0, atLeast: Self.minimumGPTKWineVersion)
         }
         throw RuntimeManagerError.localRuntimeInvalid(
             hasRequiredWineVersion
-                ? "GPTK 4 requires a GPTK-capable x86_64 Wine \(Self.minimumGPTKWineVersion)+ base. The available Wine build lacks Apple's GPTK exception-unwind integration; import a complete GPTK-capable Wine runtime or a full GPTK app."
-                : "GPTK 4 requires a complete x86_64 Wine \(Self.minimumGPTKWineVersion)+ base runtime. Available Wine base: \(available). Import Wine 11.17 or newer first."
+                ? String(localized: "GPTK 4 requires a GPTK-capable x86_64 Wine \(Self.minimumGPTKWineVersion)+ base. The available Wine build lacks Apple's GPTK exception-unwind integration; import a complete GPTK-capable Wine runtime or a full GPTK app.", table: "Errors")
+                : String(localized: "GPTK 4 requires a complete x86_64 Wine \(Self.minimumGPTKWineVersion)+ base runtime. Available Wine base: \(available). Import Wine 11.17 or newer first.", table: "Errors")
         )
     }
 
@@ -1621,21 +1621,21 @@ actor RuntimeManager: RuntimeManaging {
     ) async throws -> InstalledRuntime {
         try prepareDirectories()
         guard !candidate.id.isEmpty, !candidate.id.contains("/"), !candidate.id.contains("..") else {
-            throw RuntimeManagerError.localRuntimeInvalid("Its generated identifier is unsafe.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "Its generated identifier is unsafe.", table: "Errors"))
         }
         let source = candidate.appURL.standardizedFileURL
         let allowedRoots = localApplicationRoots.map(\.standardizedFileURL)
         guard (!requiresApplicationsFolder || allowedRoots.contains(where: { source.deletingLastPathComponent() == $0 })),
               source.pathExtension.caseInsensitiveCompare("app") == .orderedSame else {
-            throw RuntimeManagerError.localRuntimeInvalid("Only Wine apps installed directly in an Applications folder are supported.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "Only Wine apps installed directly in an Applications folder are supported.", table: "Errors"))
         }
         let copiedPrefix = "Runtime/Wine.app/"
         guard candidate.layout.wineExecutable.hasPrefix(copiedPrefix) else {
-            throw RuntimeManagerError.localRuntimeInvalid("Its runtime layout is invalid.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "Its runtime layout is invalid.", table: "Errors"))
         }
         let sourceWine = source.appending(path: String(candidate.layout.wineExecutable.dropFirst(copiedPrefix.count)))
         guard fileManager.isExecutableFile(atPath: sourceWine.path) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The Wine executable is missing.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The Wine executable is missing.", table: "Errors"))
         }
         var detectedFeatures = candidate.features
         let layoutCapabilities = detectsArchitectureCapabilities(in: source)
@@ -2072,10 +2072,10 @@ actor RuntimeManager: RuntimeManaging {
         }
         let (temporary, response) = try await session.download(from: artifact.url)
         guard let response = response as? HTTPURLResponse, response.statusCode == 200 else {
-            throw RuntimeManagerError.downloadFailed("The server returned an unexpected response.")
+            throw RuntimeManagerError.downloadFailed(String(localized: "The server returned an unexpected response.", table: "Errors"))
         }
         if artifact.compressedSize > 0 && response.expectedContentLength > 0 && response.expectedContentLength != artifact.compressedSize {
-            throw RuntimeManagerError.downloadFailed("The artifact size does not match its manifest.")
+            throw RuntimeManagerError.downloadFailed(String(localized: "The artifact size does not match its manifest.", table: "Errors"))
         }
         try fileManager.moveItem(at: temporary, to: destination)
         try validateDownloadedSize(artifact, at: destination)
@@ -2173,7 +2173,7 @@ actor RuntimeManager: RuntimeManaging {
             let wineApp = runtime.rootURL.appending(path: "Runtime/Wine.app", directoryHint: .isDirectory)
             guard supportsGPTKGraphicsHost(at: wineApp) else {
                 throw RuntimeManagerError.localRuntimeInvalid(
-                    "The selected GPTK runtime uses a Wine host without Apple's GPTK exception-unwind integration. D3DMetal cannot be started safely with this host."
+                    String(localized: "The selected GPTK runtime uses a Wine host without Apple's GPTK exception-unwind integration. D3DMetal cannot be started safely with this host.", table: "Errors")
                 )
             }
         }
@@ -2267,23 +2267,23 @@ actor RuntimeManager: RuntimeManaging {
         architecture: WindowsExecutableArchitecture
     ) async throws -> D3D11SelfTestResult {
         guard [.wineD3D, .dxmt, .d3dMetal].contains(backend) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The D3D11 self-test supports WineD3D, DXMT, and D3DMetal only.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The D3D11 self-test supports WineD3D, DXMT, and D3DMetal only.", table: "Errors"))
         }
         guard architecture != .unknown,
               let runtime = try await installedRuntimes().first(where: { $0.id == runtimeID }) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The selected runtime is no longer installed.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected runtime is no longer installed.", table: "Errors"))
         }
         guard !(backend == .d3dMetal && architecture == .x86) else {
-            throw RuntimeManagerError.localRuntimeInvalid("D3DMetal is available only for Win64. Use DXMT for the Win32 D3D11 path.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "D3DMetal is available only for Win64. Use DXMT for the Win32 D3D11 path.", table: "Errors"))
         }
         guard architecture == .x86_64 || runtime.features?.resolvedArchitectureCapabilities.canRunX86 == true else {
-            throw RuntimeManagerError.localRuntimeInvalid("The selected runtime does not provide verified Win32 execution.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The selected runtime does not provide verified Win32 execution.", table: "Errors"))
         }
         if backend == .d3dMetal {
             let wineApp = runtime.rootURL.appending(path: "Runtime/Wine.app", directoryHint: .isDirectory)
             guard supportsGPTKGraphicsHost(at: wineApp) else {
                 throw RuntimeManagerError.localRuntimeInvalid(
-                    "D3DMetal requires a GPTK-capable Wine host with Apple's exception-unwind integration."
+                    String(localized: "D3DMetal requires a GPTK-capable Wine host with Apple's exception-unwind integration.", table: "Errors")
                 )
             }
         }
@@ -2585,7 +2585,7 @@ actor RuntimeManager: RuntimeManaging {
     private func validateDownloadedSize(_ artifact: RuntimeArtifact, at url: URL) throws {
         guard artifact.compressedSize > 0 else { return }
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize.map(Int64.init) ?? -1
-        guard size == artifact.compressedSize else { throw RuntimeManagerError.downloadFailed("The downloaded artifact size does not match its manifest.") }
+        guard size == artifact.compressedSize else { throw RuntimeManagerError.downloadFailed(String(localized: "The downloaded artifact size does not match its manifest.", table: "Errors")) }
     }
 
     private func containedURL(_ relativePath: String, root: URL) throws -> URL {
@@ -2680,7 +2680,7 @@ actor RuntimeManager: RuntimeManaging {
         } catch {
             try? makeImmutable(runtime.rootURL)
             throw RuntimeManagerError.localRuntimeInvalid(
-                "The installed runtime contains a duplicate MoltenVK library and could not be repaired safely."
+                String(localized: "The installed runtime contains a duplicate MoltenVK library and could not be repaired safely.", table: "Errors")
             )
         }
     }
@@ -2732,7 +2732,7 @@ actor RuntimeManager: RuntimeManaging {
         request.setValue("Boreal", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-            throw RuntimeManagerError.downloadFailed("The official release service is currently unavailable.")
+            throw RuntimeManagerError.downloadFailed(String(localized: "The official release service is currently unavailable.", table: "Errors"))
         }
         return try JSONDecoder().decode(GitHubRelease.self, from: data)
     }
@@ -3304,7 +3304,7 @@ actor RuntimeManager: RuntimeManaging {
             includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
             options: [.skipsHiddenFiles, .skipsPackageDescendants]
         ) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The Dd7to9 package could not be read.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The Dd7to9 package could not be read.", table: "Errors"))
         }
         var matches: [String: URL] = [:]
         for case let url as URL in enumerator {
@@ -3321,16 +3321,16 @@ actor RuntimeManager: RuntimeManaging {
         let required = ["ddraw.dll", "dxwrapper.dll", "dxwrapper.ini"]
         guard required.allSatisfy({ matches[$0] != nil }) else {
             throw RuntimeManagerError.localRuntimeInvalid(
-                "The Dd7to9 package is incomplete. Required files: \(required.joined(separator: ", "))."
+                String(localized: "The Dd7to9 package is incomplete. Required files: \(required.joined(separator: ", ")).", table: "Errors")
             )
         }
         guard required.dropLast().allSatisfy({ WindowsExecutableArchitecture.inspect(matches[$0]!) == .x86 }) else {
-            throw RuntimeManagerError.localRuntimeInvalid("Dd7to9 must provide 32-bit ddraw.dll and dxwrapper.dll for this 32-bit DirectDraw game.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "Dd7to9 must provide 32-bit ddraw.dll and dxwrapper.dll for this 32-bit DirectDraw game.", table: "Errors"))
         }
         guard let ini = matches["dxwrapper.ini"],
               let contents = try? String(contentsOf: ini, encoding: .utf8),
               contents.range(of: "Dd7to9", options: .caseInsensitive) != nil else {
-            throw RuntimeManagerError.localRuntimeInvalid("dxwrapper.ini does not contain the Dd7to9 compatibility option.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "dxwrapper.ini does not contain the Dd7to9 compatibility option.", table: "Errors"))
         }
         return matches
     }
@@ -3341,7 +3341,7 @@ actor RuntimeManager: RuntimeManaging {
             includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
             options: [.skipsHiddenFiles, .skipsPackageDescendants]
         ) else {
-            throw RuntimeManagerError.localRuntimeInvalid("The dgVoodoo2 package could not be read.")
+            throw RuntimeManagerError.localRuntimeInvalid(String(localized: "The dgVoodoo2 package could not be read.", table: "Errors"))
         }
         let supportedNames = Set(LegacyGraphicsAPI.allCases.map { "\($0.libraryName).dll" })
         var matches: [String: [String: URL]] = [:]
@@ -3378,7 +3378,7 @@ actor RuntimeManager: RuntimeManaging {
         }
         guard !matches.isEmpty else {
             throw RuntimeManagerError.localRuntimeInvalid(
-                "The dgVoodoo2 package is incomplete. Expected 32-bit or 64-bit DDraw/D3D8/D3D9 DLLs under MS/x86 or MS/x64."
+                String(localized: "The dgVoodoo2 package is incomplete. Expected 32-bit or 64-bit DDraw/D3D8/D3D9 DLLs under MS/x86 or MS/x64.", table: "Errors")
             )
         }
         return matches

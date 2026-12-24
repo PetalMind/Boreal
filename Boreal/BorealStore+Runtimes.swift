@@ -23,7 +23,7 @@ extension BorealStore {
                     isVerified: validation.isReady,
                     detail: validation.isReady
                         ? (runtime.origin == .localImport ? "Validated local snapshot" : nil)
-                        : "Runtime verification failed",
+                        : String(localized: "Runtime verification failed", table: "Errors"),
                     source: .installed,
                     origin: runtime.origin,
                     engine: runtime.resolvedEngine,
@@ -98,7 +98,7 @@ extension BorealStore {
     func updateRuntimeComponent(_ update: RuntimeComponentUpdate) {
         guard runtimeOperationDetail == nil else { return }
         guard !activeRuntimes.values.contains(where: { $0.id == update.runtimeID }) else {
-            runtimeComponentUpdateError = "Quit games using \(update.runtimeName) before updating its compatibility components."
+            runtimeComponentUpdateError = String(localized: "Quit games using \(update.runtimeName) before updating its compatibility components.", table: "Errors")
             return
         }
         runtimeOperationDetail = "Downloading, verifying, and installing \(update.component.displayName) \(update.latestVersion)…"
@@ -111,8 +111,8 @@ extension BorealStore {
                 runtimeOperationDetail = nil
                 present(
                     error,
-                    title: "\(update.component.displayName) couldn’t be updated",
-                    stage: "Checking and installing the independent compatibility component update"
+                    title: String(localized: "\(update.component.displayName) couldn’t be updated", table: "Errors"),
+                    stage: String(localized: "Checking and installing the independent compatibility component update", table: "Errors")
                 )
             }
         }
@@ -216,7 +216,7 @@ extension BorealStore {
                 }
                 runtimeOperationDetail = nil
                 runtimeDiscoveryState = .failed(runtimeCatalogDetails(error: error))
-                present(error, title: "Boreal Runtime couldn’t be installed", stage: "Downloading, verifying, or preparing the runtime")
+                present(error, title: String(localized: "Boreal Runtime couldn’t be installed", table: "Errors"), stage: String(localized: "Downloading, verifying, or preparing the runtime", table: "Errors"))
             }
         }
     }
@@ -265,8 +265,8 @@ extension BorealStore {
                     error,
                     title: candidate.engine == .gamePortingToolkit
                         ? String(localized: "Game Porting Toolkit couldn’t be imported")
-                        : "Installed Wine couldn’t be imported",
-                    stage: "Copying, validating, and smoke-testing the local runtime"
+                        : String(localized: "Installed Wine couldn’t be imported", table: "Errors"),
+                    stage: String(localized: "Copying, validating, and smoke-testing the local runtime", table: "Errors")
                 )
             }
         }
@@ -352,8 +352,8 @@ extension BorealStore {
               !name.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) else {
             present(
                 RuntimeManagerError.invalidRuntimeDisplayName,
-                title: "Runtime couldn’t be renamed",
-                stage: "Validating the custom runtime name"
+                title: String(localized: "Runtime couldn’t be renamed", table: "Errors"),
+                stage: String(localized: "Validating the custom runtime name", table: "Errors")
             )
             return
         }
@@ -381,10 +381,12 @@ extension BorealStore {
         if !referencingEnvironments.isEmpty {
             present(
                 RuntimeManagerError.runtimeInUse(
-                    "Remove \(referencingEnvironments.count == 1 ? "the environment" : "the environments") using it first."
+                    referencingEnvironments.count == 1
+                        ? String(localized: "Remove the environment using it first.", table: "Errors")
+                        : String(localized: "Remove the environments using it first.", table: "Errors")
                 ),
-                title: "Runtime couldn’t be removed",
-                stage: "Checking runtime dependencies"
+                title: String(localized: "Runtime couldn’t be removed", table: "Errors"),
+                stage: String(localized: "Checking runtime dependencies", table: "Errors")
             )
             return
         }
@@ -395,9 +397,9 @@ extension BorealStore {
             }
         guard !hasActiveSession else {
             present(
-                RuntimeManagerError.runtimeInUse("Stop the running game before removing it."),
-                title: "Runtime couldn’t be removed",
-                stage: "Checking active game sessions"
+                RuntimeManagerError.runtimeInUse(String(localized: "Stop the running game before removing it.", table: "Errors")),
+                title: String(localized: "Runtime couldn’t be removed", table: "Errors"),
+                stage: String(localized: "Checking active game sessions", table: "Errors")
             )
             return
         }
@@ -410,10 +412,10 @@ extension BorealStore {
                     throw RuntimeManagerError.runtimeLayoutNotFound
                 }
                 guard !environments.contains(where: { $0.runtimeID == id }) else {
-                    throw RuntimeManagerError.runtimeInUse("Remove the environments using it first.")
+                    throw RuntimeManagerError.runtimeInUse(String(localized: "Remove the environments using it first.", table: "Errors"))
                 }
                 guard !activeRuntimes.values.contains(where: { $0.id == id }) else {
-                    throw RuntimeManagerError.runtimeInUse("Stop the running game before removing it.")
+                    throw RuntimeManagerError.runtimeInUse(String(localized: "Stop the running game before removing it.", table: "Errors"))
                 }
                 try await services.runtimeManager.remove(runtime)
                 runtimeDisplayNameOverrides.removeValue(forKey: id)
@@ -429,8 +431,8 @@ extension BorealStore {
                 runtimeOperationDetail = nil
                 present(
                     error,
-                    title: "Runtime couldn’t be removed",
-                    stage: "Removing the immutable runtime snapshot"
+                    title: String(localized: "Runtime couldn’t be removed", table: "Errors"),
+                    stage: String(localized: "Removing the immutable runtime snapshot", table: "Errors")
                 )
             }
         }
@@ -456,8 +458,8 @@ extension BorealStore {
                 runtimeOperationDetail = nil
                 present(
                     error,
-                    title: "\(backend.displayName) couldn’t be installed",
-                    stage: "Validating and adding the graphics component to the selected runtime"
+                    title: String(localized: "\(backend.displayName) couldn’t be installed", table: "Errors"),
+                    stage: String(localized: "Validating and adding the graphics component to the selected runtime", table: "Errors")
                 )
             }
         }
@@ -481,8 +483,8 @@ extension BorealStore {
                 runtimeOperationDetail = nil
                 present(
                     error,
-                    title: "\(backend.displayName) couldn’t be installed",
-                    stage: "Finding and installing the latest official graphics component"
+                    title: String(localized: "\(backend.displayName) couldn’t be installed", table: "Errors"),
+                    stage: String(localized: "Finding and installing the latest official graphics component", table: "Errors")
                 )
             }
         }

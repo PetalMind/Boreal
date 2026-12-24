@@ -27,10 +27,10 @@ enum SteamWindowsError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .downloadFailed: "Boreal couldn’t download Valve’s official Steam for Windows installer."
-        case .invalidInstaller: "Valve’s download did not contain a valid Windows installer."
-        case .clientExecutableMissing: "Steam setup finished, but steam.exe was not found in the isolated environment."
-        case .gameNotInstalled(let appID): "Steam AppID \(appID) is not installed in the Windows Steam bottle yet. Open Steam and finish the download first."
+        case .downloadFailed: String(localized: "Boreal couldn’t download Valve’s official Steam for Windows installer.", table: "Errors")
+        case .invalidInstaller: String(localized: "Valve’s download did not contain a valid Windows installer.", table: "Errors")
+        case .clientExecutableMissing: String(localized: "Steam setup finished, but steam.exe was not found in the isolated environment.", table: "Errors")
+        case .gameNotInstalled(let appID): String(localized: "Steam AppID \(appID) is not installed in the Windows Steam bottle yet. Open Steam and finish the download first.", table: "Errors")
         }
     }
 }
@@ -253,19 +253,19 @@ nonisolated enum SteamOnM1Wine {
 
     static func installation() throws -> Installation {
         guard let appURL else {
-            throw ProcessRunnerError.launchFailed("Steam on M1 Wine is not installed.")
+            throw ProcessRunnerError.launchFailed(String(localized: "Steam on M1 Wine is not installed.", table: "Errors"))
         }
         let launcher = try String(contentsOf: appURL.appending(path: "Contents/MacOS/launcher"), encoding: .utf8)
         // Read the literal path emitted by upstream's macOS app installer.
         // Do not evaluate the launcher as shell code just to discover a path.
         guard let line = launcher.components(separatedBy: .newlines).first(where: { $0.hasPrefix("REPO_ROOT=\"") }),
               line.hasSuffix("\"") else {
-            throw ProcessRunnerError.launchFailed("Steam on M1 Wine has an unsupported launcher. Reinstall its macOS app.")
+            throw ProcessRunnerError.launchFailed(String(localized: "Steam on M1 Wine has an unsupported launcher. Reinstall its macOS app.", table: "Errors"))
         }
         let path = String(line.dropFirst("REPO_ROOT=\"".count).dropLast())
         guard path.hasPrefix("/"), !path.contains("$"), !path.contains("`"),
               FileManager.default.isReadableFile(atPath: path + "/scripts/lib/common.sh") else {
-            throw ProcessRunnerError.launchFailed("The Steam on M1 Wine repository is unavailable. Reconnect its volume.")
+            throw ProcessRunnerError.launchFailed(String(localized: "The Steam on M1 Wine repository is unavailable. Reconnect its volume.", table: "Errors"))
         }
         return Installation(appURL: appURL, repositoryURL: URL(fileURLWithPath: path),
                             prefixURL: FileManager.default.homeDirectoryForCurrentUser.appending(path: ".wine-steam"))
@@ -327,7 +327,7 @@ nonisolated enum SteamOnM1Wine {
               let resetEnd = script.range(of: "# -- 2b. Defensive:"),
               resetStart.lowerBound < resetEnd.lowerBound,
               script.contains("log_step \"Launching Steam\"") else {
-            throw ProcessRunnerError.launchFailed("Unsupported Steam on M1 Wine launch script; expected the v0.6 launcher.")
+            throw ProcessRunnerError.launchFailed(String(localized: "Unsupported Steam on M1 Wine launch script; expected the v0.6 launcher.", table: "Errors"))
         }
         script.removeSubrange(resetStart.lowerBound..<resetEnd.lowerBound)
         script = script.replacingOccurrences(of: source, with: "source \"$BOREAL_STEAM_COMMON\"")
@@ -339,11 +339,11 @@ nonisolated enum SteamOnM1Wine {
     static func open(_ url: URL, launchArguments: [String] = [], wineAppURL: URL? = nil) async throws {
         guard url.scheme == "steam", let action = url.host,
               ["openmain", "rungameid", "install", "uninstall", "store"].contains(action) else {
-            throw ProcessRunnerError.launchFailed("Unsupported Steam action.")
+            throw ProcessRunnerError.launchFailed(String(localized: "Unsupported Steam action.", table: "Errors"))
         }
         let appID = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard action == "openmain" || (!appID.isEmpty && appID.allSatisfy(\.isNumber)) else {
-            throw ProcessRunnerError.launchFailed("Invalid Steam AppID.")
+            throw ProcessRunnerError.launchFailed(String(localized: "Invalid Steam AppID.", table: "Errors"))
         }
         let installation = try installation()
         try await Task.detached(priority: .userInitiated) {
@@ -381,7 +381,7 @@ nonisolated enum SteamOnM1Wine {
             try process.run()
             process.waitUntilExit()
             guard process.terminationStatus == 0 else {
-                throw ProcessRunnerError.launchFailed("Steam on M1 Wine could not start (exit \(process.terminationStatus)). Log: \(logURL.path)")
+                throw ProcessRunnerError.launchFailed(String(localized: "Steam on M1 Wine could not start (exit \(String(process.terminationStatus))). Log: \(logURL.path)", table: "Errors"))
             }
         }.value
     }
@@ -436,16 +436,16 @@ actor SteamD3DMetalCompatibility {
         startupShim: URL? = Bundle.main.url(forResource: "BorealSteamCompatibility", withExtension: "dll")
     ) async throws -> Bool {
         guard !preparing else {
-            throw ProcessRunnerError.launchFailed("The isolated D3DMetal Steam environment is already being prepared.")
+            throw ProcessRunnerError.launchFailed(String(localized: "The isolated D3DMetal Steam environment is already being prepared.", table: "Errors"))
         }
         guard Self.supportedAppIDs.contains(appID) else {
-            throw ProcessRunnerError.launchFailed("This game does not have an isolated D3DMetal Steam profile.")
+            throw ProcessRunnerError.launchFailed(String(localized: "This game does not have an isolated D3DMetal Steam profile.", table: "Errors"))
         }
         preparing = true
         defer { preparing = false }
         return try await Task.detached(priority: .userInitiated) {
             guard let startupShim else {
-                throw ProcessRunnerError.launchFailed("Boreal's Steam startup compatibility library is missing from the app bundle.")
+                throw ProcessRunnerError.launchFailed(String(localized: "Boreal's Steam startup compatibility library is missing from the app bundle.", table: "Errors"))
             }
             return try Self.prepareAndLaunch(installation: installation, runtime: runtime, root: root.appending(path: runtime.id),
                                              appID: appID, launchArguments: launchArguments, startupShim: startupShim)
@@ -468,14 +468,14 @@ actor SteamD3DMetalCompatibility {
                         libraries.appending(path: "wine/x86_64-unix/dxgi.so")]
         guard runtime.features?.d3dmetal == true, runtime.features?.d3dmetalVerified == true,
               required.allSatisfy({ fm.isReadableFile(atPath: $0.path) }) else {
-            throw ProcessRunnerError.launchFailed("This game requires a complete, verified D3DMetal runtime with matching DXGI and D3D12 libraries.")
+            throw ProcessRunnerError.launchFailed(String(localized: "This game requires a complete, verified D3DMetal runtime with matching DXGI and D3D12 libraries.", table: "Errors"))
         }
         try fm.createDirectory(at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let prefix = root.appending(path: "prefix")
         let receipt = root.appending(path: "runtime-id.txt")
         if fm.fileExists(atPath: prefix.path) {
             guard (try? String(contentsOf: receipt, encoding: .utf8)) == runtime.id else {
-                throw ProcessRunnerError.launchFailed("This game's private Steam prefix belongs to another runtime or an interrupted setup. Its data has been preserved at \(root.path).")
+                throw ProcessRunnerError.launchFailed(String(localized: "This game's private Steam prefix belongs to another runtime or an interrupted setup. Its data has been preserved at \(root.path).", table: "Errors"))
             }
         } else {
             // Record ownership before initialization. A retry uses the same
@@ -606,7 +606,7 @@ actor SteamD3DMetalCompatibility {
         let digest = { (data: Data) in SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
         if let current = try? Data(contentsOf: target), current != expected {
             guard (try? String(contentsOf: receipt, encoding: .utf8)) == digest(current) else {
-                throw ProcessRunnerError.launchFailed("A different compatibility library is present at \(target.path). It was preserved.")
+                throw ProcessRunnerError.launchFailed(String(localized: "A different compatibility library is present at \(target.path). It was preserved.", table: "Errors"))
             }
         }
         try expected.write(to: target, options: .atomic)
@@ -617,7 +617,7 @@ actor SteamD3DMetalCompatibility {
         let fm = FileManager.default
         let wrapper = repository.appending(path: "wrapper/steamwebhelper.exe")
         guard fm.isReadableFile(atPath: wrapper.path) else {
-            throw ProcessRunnerError.launchFailed("Steam on M1 Wine's compiled CEF wrapper is missing.")
+            throw ProcessRunnerError.launchFailed(String(localized: "Steam on M1 Wine's compiled CEF wrapper is missing.", table: "Errors"))
         }
         let cef = steamRoot.appending(path: "bin/cef")
         let directories = try fm.contentsOfDirectory(at: cef, includingPropertiesForKeys: nil)
@@ -629,7 +629,7 @@ actor SteamD3DMetalCompatibility {
             if current == wrapperData { continue }
             // Preserve Valve's original helper when Steam replaces the wrapper.
             guard current.count > 500_000 else {
-                throw ProcessRunnerError.launchFailed("The private Steam CEF helper could not be identified safely.")
+                throw ProcessRunnerError.launchFailed(String(localized: "The private Steam CEF helper could not be identified safely.", table: "Errors"))
             }
             if fm.fileExists(atPath: real.path) { try fm.removeItem(at: real) }
             try fm.moveItem(at: target, to: real)
@@ -651,10 +651,10 @@ actor SteamD3DMetalCompatibility {
         while process.isRunning && Date() < deadline { Thread.sleep(forTimeInterval: 0.1) }
         guard !process.isRunning else {
             process.terminate()
-            throw ProcessRunnerError.launchFailed("Sacred 2's Steam preparation timed out. See its private launch.log.")
+            throw ProcessRunnerError.launchFailed(String(localized: "Sacred 2's Steam preparation timed out. See its private launch.log.", table: "Errors"))
         }
         guard process.terminationStatus == 0 else {
-            throw ProcessRunnerError.launchFailed("Sacred 2's Steam preparation failed (exit \(process.terminationStatus)). See its private launch.log.")
+            throw ProcessRunnerError.launchFailed(String(localized: "Sacred 2's Steam preparation failed (exit \(String(process.terminationStatus))). See its private launch.log.", table: "Errors"))
         }
     }
 }

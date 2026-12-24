@@ -30,7 +30,7 @@ nonisolated final class DrakensangPortal: NSObject, URLSessionTaskDelegate, @unc
 
     func launchArguments(ticket: Data) async throws -> [String] {
         guard !ticket.isEmpty, ticket.count <= 4096 else {
-            throw DrakensangLaunchError.unavailable("Steam did not return a valid Drakensang sign-in ticket.")
+            throw DrakensangLaunchError.unavailable(String(localized: "Steam did not return a valid Drakensang sign-in ticket.", table: "Errors"))
         }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 25
@@ -49,7 +49,7 @@ nonisolated final class DrakensangPortal: NSObject, URLSessionTaskDelegate, @unc
                 var play = URLComponents(url: finalURL, resolvingAgainstBaseURL: false)
             else {
                 throw DrakensangLaunchError.unavailable(
-                    "Steam sign-in was not accepted. Sign in to Steam and try Play again.")
+                    String(localized: "Steam sign-in was not accepted. Sign in to Steam and try Play again.", table: "Errors"))
             }
             play.path = "/pl/play"
             play.query = nil
@@ -59,7 +59,7 @@ nonisolated final class DrakensangPortal: NSObject, URLSessionTaskDelegate, @unc
                 let url = http.url, Self.permits(url), data.count <= 2_000_000,
                 let html = String(data: data, encoding: .utf8)
             else {
-                throw DrakensangLaunchError.unavailable("Drakensang did not return its game launch information.")
+                throw DrakensangLaunchError.unavailable(String(localized: "Drakensang did not return its game launch information.", table: "Errors"))
             }
             return try Self.arguments(in: html)
         } catch let error as DrakensangLaunchError {
@@ -67,7 +67,7 @@ nonisolated final class DrakensangPortal: NSObject, URLSessionTaskDelegate, @unc
         } catch {
             // URLSession errors can contain the complete ticket-bearing URL.
             throw DrakensangLaunchError.unavailable(
-                "Could not connect to the official Drakensang sign-in service. Check the connection and try Play again."
+                String(localized: "Could not connect to the official Drakensang sign-in service. Check the connection and try Play again.", table: "Errors")
             )
         }
     }
@@ -91,7 +91,7 @@ nonisolated final class DrakensangPortal: NSObject, URLSessionTaskDelegate, @unc
             let range = Range(match.range(at: 2), in: html)
         else {
             throw DrakensangLaunchError.unavailable(
-                "Drakensang's launch information is unavailable. Open the game account once in the official launcher, then try again."
+                String(localized: "Drakensang's launch information is unavailable. Open the game account once in the official launcher, then try again.", table: "Errors")
             )
         }
         let arguments = try splitArguments(String(html[range]))
@@ -99,7 +99,7 @@ nonisolated final class DrakensangPortal: NSObject, URLSessionTaskDelegate, @unc
             let sid = arguments.firstIndex(of: "-sid"), sid + 1 < arguments.count,
             !arguments[sid + 1].isEmpty, arguments.contains("-standalone")
         else {
-            throw DrakensangLaunchError.unavailable("Drakensang returned incomplete game launch information.")
+            throw DrakensangLaunchError.unavailable(String(localized: "Drakensang returned incomplete game launch information.", table: "Errors"))
         }
         return arguments
     }
@@ -113,7 +113,7 @@ nonisolated final class DrakensangPortal: NSObject, URLSessionTaskDelegate, @unc
         var started = false
         for character in source {
             guard character != "\0", character != "\n", character != "\r" else {
-                throw DrakensangLaunchError.unavailable("Drakensang returned invalid game arguments.")
+                throw DrakensangLaunchError.unavailable(String(localized: "Drakensang returned invalid game arguments.", table: "Errors"))
             }
             if escaped {
                 value.append(character)
@@ -139,7 +139,7 @@ nonisolated final class DrakensangPortal: NSObject, URLSessionTaskDelegate, @unc
             }
         }
         guard quote == nil, !escaped else {
-            throw DrakensangLaunchError.unavailable("Drakensang returned unfinished game arguments.")
+            throw DrakensangLaunchError.unavailable(String(localized: "Drakensang returned unfinished game arguments.", table: "Errors"))
         }
         if started { result.append(value) }
         return result

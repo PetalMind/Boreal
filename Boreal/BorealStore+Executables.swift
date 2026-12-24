@@ -35,7 +35,7 @@ extension BorealStore {
             }
             catch {
                 requestedStops.remove(id)
-                present(error, title: "The application couldn’t be force quit", stage: "Stopping the Windows environment")
+                present(error, title: String(localized: "The application couldn’t be force quit", table: "Errors"), stage: String(localized: "Stopping the Windows environment", table: "Errors"))
             }
         }
     }
@@ -177,9 +177,9 @@ extension BorealStore {
         guard application.status != .running, !application.status.isBusy else { return }
         guard let action = auxiliaryExecutables(for: application).first(where: { $0.id == requestedAction.id }) else {
             presentedIssue = BorealIssue(
-                title: "This game action is no longer available",
-                stage: "Validating the selected auxiliary executable.",
-                recovery: "Reopen the game details so Boreal can scan the installation again.",
+                title: String(localized: "This game action is no longer available", table: "Errors"),
+                stage: String(localized: "Validating the selected auxiliary executable.", table: "Errors"),
+                recovery: String(localized: "Reopen the game details so Boreal can scan the installation again.", table: "Errors"),
                 technicalDetails: requestedAction.executablePath
             )
             return
@@ -187,9 +187,9 @@ extension BorealStore {
         let executable = URL(fileURLWithPath: action.executablePath).standardizedFileURL
         guard FileManager.default.fileExists(atPath: executable.path) else {
             presentedIssue = BorealIssue(
-                title: "\(action.displayName) couldn’t open",
-                stage: "Finding the selected executable.",
-                recovery: "Verify or reinstall the game files, then try again.",
+                title: String(localized: "\(action.displayName) couldn’t open", table: "Errors"),
+                stage: String(localized: "Finding the selected executable.", table: "Errors"),
+                recovery: String(localized: "Verify or reinstall the game files, then try again.", table: "Errors"),
                 technicalDetails: executable.path
             )
             return
@@ -264,8 +264,8 @@ extension BorealStore {
         } catch {
             present(
                 error,
-                title: "\(action.displayName) couldn’t open",
-                stage: "Starting the tool in \(application.name)’s Windows environment"
+                title: String(localized: "\(action.displayName) couldn’t open", table: "Errors"),
+                stage: String(localized: "Starting the tool in \(application.name)’s Windows environment", table: "Errors")
             )
         }
     }
@@ -333,8 +333,8 @@ extension BorealStore {
         } catch {
             present(
                 error,
-                title: "GTA SA DLSS Unlocker couldn’t be installed",
-                stage: "Validating the archive, backing up game DLLs, and importing the Wine signature override"
+                title: String(localized: "GTA SA DLSS Unlocker couldn’t be installed", table: "Errors"),
+                stage: String(localized: "Validating the archive, backing up game DLLs, and importing the Wine signature override", table: "Errors")
             )
         }
     }
@@ -376,8 +376,8 @@ extension BorealStore {
         } catch {
             present(
                 error,
-                title: "GTA SA DLSS Unlocker couldn’t be removed",
-                stage: "Restoring the original GTA San Andreas DLLs and disabling the Wine signature override"
+                title: String(localized: "GTA SA DLSS Unlocker couldn’t be removed", table: "Errors"),
+                stage: String(localized: "Restoring the original GTA San Andreas DLLs and disabling the Wine signature override", table: "Errors")
             )
         }
     }
@@ -399,9 +399,9 @@ extension BorealStore {
         guard supportedExtensions.contains(installer.pathExtension.lowercased()),
               (try? installer.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else {
             presentedIssue = BorealIssue(
-                title: "This Windows installer can’t be opened",
-                stage: "Validating the selected patch or DLC installer.",
-                recovery: "Choose a Windows installer in .exe or .msi format.",
+                title: String(localized: "This Windows installer can’t be opened", table: "Errors"),
+                stage: String(localized: "Validating the selected patch or DLC installer.", table: "Errors"),
+                recovery: String(localized: "Choose a Windows installer in .exe or .msi format.", table: "Errors"),
                 technicalDetails: installer.path
             )
             return
@@ -418,9 +418,9 @@ extension BorealStore {
                 || application.storeExternalID != gogTarget.appID
                 || !isDirectory(gogTarget.installationRoot)) {
                 presentedIssue = BorealIssue(
-                    title: "\(gogTarget.gameName) installation couldn’t be found",
-                    stage: "Preparing the GOG patch or DLC installer.",
-                    recovery: "Verify or repair the GOG game installation, then try again.",
+                    title: String(localized: "\(gogTarget.gameName) installation couldn’t be found", table: "Errors"),
+                    stage: String(localized: "Preparing the GOG patch or DLC installer.", table: "Errors"),
+                    recovery: String(localized: "Verify or repair the GOG game installation, then try again.", table: "Errors"),
                     technicalDetails: "GOG app ID: \(gogTarget.appID)\nExpected path: \(gogTarget.installationRoot.path)"
                 )
                 return
@@ -474,10 +474,10 @@ extension BorealStore {
         } catch {
             present(
                 error,
-                title: "\(installer.lastPathComponent) couldn’t open",
+                title: String(localized: "\(installer.lastPathComponent) couldn’t open", table: "Errors"),
                 stage: gogTarget == nil
-                    ? "Starting the installer in \(application.name)’s Windows environment"
-                    : "Registering the GOG game location and starting the patch or DLC installer"
+                    ? String(localized: "Starting the installer in \(application.name)’s Windows environment", table: "Errors")
+                    : String(localized: "Registering the GOG game location and starting the patch or DLC installer", table: "Errors")
             )
         }
     }

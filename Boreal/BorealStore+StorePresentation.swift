@@ -237,7 +237,7 @@ extension BorealStore {
     }
 
     func loadGOGContentSystemBuild(for game: StoreLibraryGame) async throws -> GOGContentSystemBuild {
-        guard game.provider == .gog else { throw GameStoreProviderError.unsupported(game.provider, "GOG Content System builds") }
+        guard game.provider == .gog else { throw GameStoreProviderError.unsupported(game.provider, String(localized: "GOG Content System builds", table: "Errors")) }
         let platform = installedPlatform(for: game) ?? preferredStoreInstallationPlatform(for: game)
         return try await services.gogLibrary.contentSystemBuild(
             appID: game.externalID,
@@ -247,7 +247,7 @@ extension BorealStore {
     }
 
     func loadGOGContentSystemFiles(for game: StoreLibraryGame, buildID: String) async throws -> [GOGContentSystemFile] {
-        guard game.provider == .gog else { throw GameStoreProviderError.unsupported(game.provider, "GOG Content System manifests") }
+        guard game.provider == .gog else { throw GameStoreProviderError.unsupported(game.provider, String(localized: "GOG Content System manifests", table: "Errors")) }
         let platform = installedPlatform(for: game) ?? preferredStoreInstallationPlatform(for: game)
         return try await services.gogLibrary.contentSystemFiles(
             appID: game.externalID,

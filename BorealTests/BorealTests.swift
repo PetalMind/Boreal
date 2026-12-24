@@ -600,7 +600,9 @@ struct BorealTests {
 
         let message = RuntimeManagerError.validationFailed(validation).errorDescription
         #expect(message?.contains("userdef.reg") == true)
-        #expect(message?.contains("Missing or incomplete") == true)
+        // The text follows the language of the Mac that runs the tests.
+        let missing = validation.missingPaths.joined(separator: ", ")
+        #expect(message?.contains(String(localized: "Missing or incomplete: \(missing)", table: "Errors")) == true)
     }
 
     @Test func localWineDiscoveryReadsCanonicalAppMetadataAndArchitecture() async throws {

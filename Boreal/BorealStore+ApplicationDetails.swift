@@ -137,7 +137,7 @@ extension BorealStore {
             let data = try Data(contentsOf: sourceURL)
             saveCustomArtwork(originalData: data, renderedData: data, crop: .centered, for: applicationID)
         } catch {
-            present(error, title: "Boreal couldn’t set the custom cover", stage: "Reading custom artwork")
+            present(error, title: String(localized: "Boreal couldn’t set the custom cover", table: "Errors"), stage: String(localized: "Reading custom artwork", table: "Errors"))
         }
     }
 
@@ -146,7 +146,7 @@ extension BorealStore {
             let data = try Data(contentsOf: sourceURL)
             saveCustomArtwork(originalData: data, renderedData: data, crop: .centered, forStoreGameID: gameID)
         } catch {
-            present(error, title: "Boreal couldn’t set the custom cover", stage: "Reading custom artwork")
+            present(error, title: String(localized: "Boreal couldn’t set the custom cover", table: "Errors"), stage: String(localized: "Reading custom artwork", table: "Errors"))
         }
     }
 
@@ -170,7 +170,7 @@ extension BorealStore {
             }
             save()
         } catch {
-            present(error, title: "Boreal couldn’t save the custom cover", stage: "Writing custom artwork")
+            present(error, title: String(localized: "Boreal couldn’t save the custom cover", table: "Errors"), stage: String(localized: "Writing custom artwork", table: "Errors"))
         }
     }
 
@@ -193,7 +193,7 @@ extension BorealStore {
             }
             save()
         } catch {
-            present(error, title: "Boreal couldn’t save the custom cover", stage: "Writing custom artwork")
+            present(error, title: String(localized: "Boreal couldn’t save the custom cover", table: "Errors"), stage: String(localized: "Writing custom artwork", table: "Errors"))
         }
     }
 

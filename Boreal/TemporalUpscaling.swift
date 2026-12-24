@@ -1464,12 +1464,12 @@ nonisolated enum TemporalComponentError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .unsafeVersion(let version): "The component version is unsafe: \(version)"
-        case .unsafePath(let path): "The component contains an unsafe path: \(path)"
-        case .sourceUnavailable(let url): "The component source is unavailable: \(url.path)"
-        case .invalidComponent(let detail): "The component is invalid: \(detail)"
-        case .checksumMismatch: "The component checksum does not match its managed receipt."
-        case .componentAlreadyInstalled(let id): "The managed component is already installed: \(id)"
+        case .unsafeVersion(let version): String(localized: "The component version is unsafe: \(version)", table: "Errors")
+        case .unsafePath(let path): String(localized: "The component contains an unsafe path: \(path)", table: "Errors")
+        case .sourceUnavailable(let url): String(localized: "The component source is unavailable: \(url.path)", table: "Errors")
+        case .invalidComponent(let detail): String(localized: "The component is invalid: \(detail)", table: "Errors")
+        case .checksumMismatch: String(localized: "The component checksum does not match its managed receipt.", table: "Errors")
+        case .componentAlreadyInstalled(let id): String(localized: "The managed component is already installed: \(id)", table: "Errors")
         }
     }
 }
@@ -1491,7 +1491,7 @@ nonisolated enum TemporalComponentSecurity {
             at: root,
             includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
             options: [.skipsHiddenFiles, .skipsPackageDescendants]
-        ) else { throw TemporalComponentError.invalidComponent("The component directory cannot be enumerated.") }
+        ) else { throw TemporalComponentError.invalidComponent(String(localized: "The component directory cannot be enumerated.", table: "Errors")) }
         var files: [(relative: String, url: URL)] = []
         for case let url as URL in enumerator {
             let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
@@ -1526,7 +1526,7 @@ nonisolated enum TemporalComponentSecurity {
             at: root,
             includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey],
             options: [.skipsHiddenFiles, .skipsPackageDescendants]
-        ) else { throw TemporalComponentError.invalidComponent("The component directory cannot be enumerated.") }
+        ) else { throw TemporalComponentError.invalidComponent(String(localized: "The component directory cannot be enumerated.", table: "Errors")) }
         var total: Int64 = 0
         for case let url as URL in enumerator {
             let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
@@ -1644,10 +1644,10 @@ nonisolated struct ManagedTemporalComponentStore: @unchecked Sendable {
         let destination = componentURL(id, version: version)
         if let existing = reference(for: id, version: version) {
             if contains(existing) { throw TemporalComponentError.componentAlreadyInstalled(existing.id) }
-            throw TemporalComponentError.invalidComponent("An incomplete managed component exists at \(destination.path).")
+            throw TemporalComponentError.invalidComponent(String(localized: "An incomplete managed component exists at \(destination.path).", table: "Errors"))
         }
         if fileManager.fileExists(atPath: destination.path) {
-            throw TemporalComponentError.invalidComponent("An incomplete managed component exists at \(destination.path).")
+            throw TemporalComponentError.invalidComponent(String(localized: "An incomplete managed component exists at \(destination.path).", table: "Errors"))
         }
 
         let staging = rootURL.appending(path: ".installing/\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -1655,7 +1655,7 @@ nonisolated struct ManagedTemporalComponentStore: @unchecked Sendable {
         defer { try? fileManager.removeItem(at: staging) }
         var files: [String] = []
         guard let enumerator = fileManager.enumerator(at: source, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles, .skipsPackageDescendants]) else {
-            throw TemporalComponentError.invalidComponent("The component directory cannot be enumerated.")
+            throw TemporalComponentError.invalidComponent(String(localized: "The component directory cannot be enumerated.", table: "Errors"))
         }
         for case let item as URL in enumerator {
             let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
@@ -1673,7 +1673,7 @@ nonisolated struct ManagedTemporalComponentStore: @unchecked Sendable {
             files.append(relative)
         }
         files.sort()
-        guard !files.isEmpty else { throw TemporalComponentError.invalidComponent("The component directory is empty.") }
+        guard !files.isEmpty else { throw TemporalComponentError.invalidComponent(String(localized: "The component directory is empty.", table: "Errors")) }
         let supportedFiles = files.filter { path in
             let ext = URL(fileURLWithPath: path).pathExtension.lowercased()
             return ext == "dll" || ext == "dylib" || ext == "so" || ext == "ini"
@@ -1686,19 +1686,19 @@ nonisolated struct ManagedTemporalComponentStore: @unchecked Sendable {
         }
         if id == .optiScaler, OptiScalerComponentManifestFactory.make(from: requiredFiles) == nil {
             throw TemporalComponentError.invalidComponent(
-                "The selected OptiScaler folder does not contain a compiled OptiScaler.dll or legacy nvngx.dll. Choose a release/build artifact, not the project source folder."
+                String(localized: "The selected OptiScaler folder does not contain a compiled OptiScaler.dll or legacy nvngx.dll. Choose a release/build artifact, not the project source folder.", table: "Errors")
             )
         }
-        guard !requiredFiles.isEmpty else { throw TemporalComponentError.invalidComponent("The component contains no supported runtime/configuration files.") }
+        guard !requiredFiles.isEmpty else { throw TemporalComponentError.invalidComponent(String(localized: "The component contains no supported runtime/configuration files.", table: "Errors")) }
         let dllFiles = files.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "dll" }
         guard !dllFiles.isEmpty else {
-            throw TemporalComponentError.invalidComponent("The component contains no Windows DLL.")
+            throw TemporalComponentError.invalidComponent(String(localized: "The component contains no Windows DLL.", table: "Errors"))
         }
         var architectures = Set<WindowsExecutableArchitecture>()
         for path in dllFiles {
             let inspection = WindowsPEInspection.inspect(staging.appending(path: path))
             guard inspection.isPE, inspection.architecture != .unknown else {
-                throw TemporalComponentError.invalidComponent("The DLL is not a valid x86 or x86_64 PE image: \(path)")
+                throw TemporalComponentError.invalidComponent(String(localized: "The DLL is not a valid x86 or x86_64 PE image: \(path)", table: "Errors"))
             }
             architectures.insert(inspection.architecture)
         }
@@ -1807,7 +1807,7 @@ actor DLSSTweaksManager {
               let manifest = try? TemporalComponentSecurity.makeDecoder().decode(TemporalComponentInjectionManifest.self, from: data),
               !manifest.files.isEmpty,
               manifest.files.allSatisfy({ TemporalComponentSecurity.isSafeRelativePath($0) && reference.requiredFiles.contains($0) }) else {
-            throw TemporalInjectionError.componentUnavailable("DLSSTweaks injection.json is missing or does not declare a safe subset of required files.")
+            throw TemporalInjectionError.componentUnavailable(String(localized: "DLSSTweaks injection.json is missing or does not declare a safe subset of required files.", table: "Errors"))
         }
         return manifest
     }
@@ -1928,7 +1928,7 @@ actor OptiScalerManager {
     ) throws -> ManagedInjectionReceipt {
         guard store.contains(reference) else { throw TemporalInjectionError.componentUnavailable(reference.id) }
         guard configuration.enabled else {
-            throw TemporalInjectionError.componentUnavailable("OptiScaler is disabled in the requested configuration.")
+            throw TemporalInjectionError.componentUnavailable(String(localized: "OptiScaler is disabled in the requested configuration.", table: "Errors"))
         }
         if antiCheat.detected { throw TemporalInjectionError.antiCheatDetected }
         if !confirmUnknownInjectionPolicy { throw TemporalInjectionError.confirmationRequired }
@@ -1944,7 +1944,7 @@ actor OptiScalerManager {
             strategy: configuration.proxyStrategy
         ) else {
             throw TemporalInjectionError.componentUnavailable(
-                "No safe OptiScaler proxy DLL name is available next to the actual game executable. Existing third-party DLLs were left untouched."
+                String(localized: "No safe OptiScaler proxy DLL name is available next to the actual game executable. Existing third-party DLLs were left untouched.", table: "Errors")
             )
         }
         let componentRoot = store.componentURL(.optiScaler, version: reference.version)
@@ -2030,7 +2030,7 @@ actor OptiScalerManager {
             return manifest
         }
         throw TemporalInjectionError.componentUnavailable(
-            "The managed component does not contain a compiled OptiScaler.dll, legacy nvngx.dll, or a valid injection manifest."
+            String(localized: "The managed component does not contain a compiled OptiScaler.dll, legacy nvngx.dll, or a valid injection manifest.", table: "Errors")
         )
     }
 }
@@ -2133,7 +2133,7 @@ nonisolated enum TemporalComponentInjection {
                   TemporalComponentSecurity.isSafeRelativePath($0)
                       && reference.requiredFiles.contains($0)
               }) else {
-            throw TemporalInjectionError.componentUnavailable("The injection manifest contains an undeclared or unsafe file.")
+            throw TemporalInjectionError.componentUnavailable(String(localized: "The injection manifest contains an undeclared or unsafe file.", table: "Errors"))
         }
         if antiCheat.detected { throw TemporalInjectionError.antiCheatDetected }
         if !confirmUnknownInjectionPolicy { throw TemporalInjectionError.confirmationRequired }
@@ -2186,7 +2186,7 @@ nonisolated enum TemporalComponentInjection {
                     throw TemporalComponentError.unsafePath(destinationName)
                 }
                 guard destinationNames.insert(destinationName).inserted else {
-                    throw TemporalInjectionError.componentUnavailable("The injection manifest maps multiple files to \(destinationName).")
+                    throw TemporalInjectionError.componentUnavailable(String(localized: "The injection manifest maps multiple files to \(destinationName).", table: "Errors"))
                 }
                 let destination = root.appending(path: destinationName)
                 if entry.data == nil {
@@ -2207,7 +2207,7 @@ nonisolated enum TemporalComponentInjection {
                 case .regularFile: targetExists = true
                 case .symbolicLink: throw TemporalInjectionError.gameFileIsSymlink(destination)
                 case .directory, .other:
-                    throw TemporalInjectionError.componentUnavailable("The injection destination is not a regular file: \(destinationName)")
+                    throw TemporalInjectionError.componentUnavailable(String(localized: "The injection destination is not a regular file: \(destinationName)", table: "Errors"))
                 }
                 if targetExists, targetArchitecture != .unknown {
                     let architecture = WindowsPEInspection.inspect(destination).architecture
@@ -2380,7 +2380,7 @@ nonisolated enum TemporalComponentInjection {
                 throw TemporalInjectionError.gameFileIsSymlink(current)
             case .regularFile, .other:
                 throw TemporalInjectionError.componentUnavailable(
-                    "The injection destination parent is not a directory: \(current.lastPathComponent)"
+                    String(localized: "The injection destination parent is not a directory: \(current.lastPathComponent)", table: "Errors")
                 )
             case .missing:
                 try fileManager.createDirectory(at: current, withIntermediateDirectories: false)
@@ -2421,15 +2421,15 @@ nonisolated enum TemporalInjectionError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .componentUnavailable(let value): "The managed temporal component is unavailable: \(value)"
-        case .antiCheatDetected: "External DLL injection is disabled because anti-cheat or integrity protection may be active."
-        case .confirmationRequired: "External DLL injection requires explicit confirmation for this game."
-        case .gameRootUnavailable(let url): "The game directory is unavailable or is a symbolic link: \(url.path)"
-        case .gameFileIsSymlink(let url): "Boreal will not replace a symbolic-link game file: \(url.path)"
-        case .wrongArchitecture(let url): "The existing game DLL has an incompatible PE architecture: \(url.path)"
-        case .receiptRootMismatch: "The managed injection receipt belongs to another game directory."
-        case .modifiedManagedFile(let url): "The managed file was changed outside Boreal and was not overwritten: \(url.path)"
-        case .backupUnavailable(let url): "The original backup is unavailable: \(url.path)"
+        case .componentUnavailable(let value): String(localized: "The managed temporal component is unavailable: \(value)", table: "Errors")
+        case .antiCheatDetected: String(localized: "External DLL injection is disabled because anti-cheat or integrity protection may be active.", table: "Errors")
+        case .confirmationRequired: String(localized: "External DLL injection requires explicit confirmation for this game.", table: "Errors")
+        case .gameRootUnavailable(let url): String(localized: "The game directory is unavailable or is a symbolic link: \(url.path)", table: "Errors")
+        case .gameFileIsSymlink(let url): String(localized: "Boreal will not replace a symbolic-link game file: \(url.path)", table: "Errors")
+        case .wrongArchitecture(let url): String(localized: "The existing game DLL has an incompatible PE architecture: \(url.path)", table: "Errors")
+        case .receiptRootMismatch: String(localized: "The managed injection receipt belongs to another game directory.", table: "Errors")
+        case .modifiedManagedFile(let url): String(localized: "The managed file was changed outside Boreal and was not overwritten: \(url.path)", table: "Errors")
+        case .backupUnavailable(let url): String(localized: "The original backup is unavailable: \(url.path)", table: "Errors")
         }
     }
 }
@@ -2473,13 +2473,13 @@ nonisolated enum DLSSRuntimeError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .originalNotFound(let root): "No nvngx_dlss.dll or nvngx.dll was found in \(root.path)."
-        case .invalidOriginal(let url): "The original DLSS file is missing, not regular, or is a symbolic link: \(url.path)"
-        case .wrongArchitecture(let url): "The managed DLSS file has an incompatible PE architecture: \(url.path)"
-        case .managedComponentUnavailable(let value): "The managed DLSS runtime is unavailable: \(value)"
-        case .backupMissing(let url): "The original DLSS backup is missing: \(url.path)"
-        case .modifiedActiveFile(let url): "The active DLSS file was changed outside Boreal and was not overwritten: \(url.path)"
-        case .unsafeGameRoot(let url): "The game directory is unavailable or is a symbolic link: \(url.path)"
+        case .originalNotFound(let root): String(localized: "No nvngx_dlss.dll or nvngx.dll was found in \(root.path).", table: "Errors")
+        case .invalidOriginal(let url): String(localized: "The original DLSS file is missing, not regular, or is a symbolic link: \(url.path)", table: "Errors")
+        case .wrongArchitecture(let url): String(localized: "The managed DLSS file has an incompatible PE architecture: \(url.path)", table: "Errors")
+        case .managedComponentUnavailable(let value): String(localized: "The managed DLSS runtime is unavailable: \(value)", table: "Errors")
+        case .backupMissing(let url): String(localized: "The original DLSS backup is missing: \(url.path)", table: "Errors")
+        case .modifiedActiveFile(let url): String(localized: "The active DLSS file was changed outside Boreal and was not overwritten: \(url.path)", table: "Errors")
+        case .unsafeGameRoot(let url): String(localized: "The game directory is unavailable or is a symbolic link: \(url.path)", table: "Errors")
         }
     }
 }
@@ -2512,7 +2512,7 @@ actor DLSSRuntimeManager {
             )
             guard expectedSize >= 0, actualSize == expectedSize else {
                 throw TemporalComponentError.invalidComponent(
-                    "The component size does not match the provider metadata."
+                    String(localized: "The component size does not match the provider metadata.", table: "Errors")
                 )
             }
         }
@@ -2647,15 +2647,15 @@ actor DLSSRuntimeManager {
             .map { componentRoot.appending(path: $0) }
             .first { $0.lastPathComponent.lowercased() == "nvngx_dlss.dll" || $0.lastPathComponent.lowercased() == "nvngx.dll" }
         guard let source, fileManager.isReadableFile(atPath: source.path) else {
-            throw DLSSRuntimeError.managedComponentUnavailable("The component does not contain nvngx_dlss.dll or nvngx.dll.")
+            throw DLSSRuntimeError.managedComponentUnavailable(String(localized: "The component does not contain nvngx_dlss.dll or nvngx.dll.", table: "Errors"))
         }
         let sourceValues = try source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
         guard sourceValues.isRegularFile == true, sourceValues.isSymbolicLink != true else {
-            throw DLSSRuntimeError.managedComponentUnavailable("The managed DLSS file is not a regular file.")
+            throw DLSSRuntimeError.managedComponentUnavailable(String(localized: "The managed DLSS file is not a regular file.", table: "Errors"))
         }
         let sourceInspection = WindowsPEInspection.inspect(source)
         guard sourceInspection.isPE, sourceInspection.architecture != .unknown else {
-            throw DLSSRuntimeError.managedComponentUnavailable("The managed DLSS file is not a valid x86 or x86_64 PE image.")
+            throw DLSSRuntimeError.managedComponentUnavailable(String(localized: "The managed DLSS file is not a valid x86 or x86_64 PE image.", table: "Errors"))
         }
         if targetArchitecture != .unknown, sourceInspection.architecture != targetArchitecture {
             throw DLSSRuntimeError.wrongArchitecture(source)

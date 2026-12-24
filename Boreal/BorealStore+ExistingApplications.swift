@@ -8,9 +8,9 @@ extension BorealStore {
               FileManager.default.fileExists(atPath: selected.path),
               ExecutableDiscovery.isEligibleExecutablePath(selected.lastPathComponent) else {
             presentedIssue = BorealIssue(
-                title: "This game couldn’t be added",
-                stage: "Validating the selected Windows executable.",
-                recovery: "Choose the game’s main .exe file, not an installer, updater, helper, or uninstaller.",
+                title: String(localized: "This game couldn’t be added", table: "Errors"),
+                stage: String(localized: "Validating the selected Windows executable.", table: "Errors"),
+                recovery: String(localized: "Choose the game’s main .exe file, not an installer, updater, helper, or uninstaller.", table: "Errors"),
                 technicalDetails: selected.path
             )
             return
@@ -162,11 +162,11 @@ extension BorealStore {
             guard preferredStoreInstallationPlatform(for: game) == .nativeMacOS,
                   FileManager.default.fileExists(atPath: selected.path) else {
                 presentedIssue = BorealIssue(
-                    title: "This installation couldn’t be added",
-                    stage: "Validating the selected native macOS game.",
+                    title: String(localized: "This installation couldn’t be added", table: "Errors"),
+                    stage: String(localized: "Validating the selected native macOS game.", table: "Errors"),
                     recovery: game.provider == .epic
-                        ? "Epic games are prepared through Boreal’s managed Windows environment. Choose the game’s main Windows .exe file."
-                        : "Choose the installed game’s .app bundle.",
+                        ? String(localized: "Epic games are prepared through Boreal’s managed Windows environment. Choose the game’s main Windows .exe file.", table: "Errors")
+                        : String(localized: "Choose the installed game’s .app bundle.", table: "Errors"),
                     technicalDetails: selected.path
                 )
                 return
@@ -186,9 +186,9 @@ extension BorealStore {
               FileManager.default.fileExists(atPath: selected.path),
               ExecutableDiscovery.isEligibleExecutablePath(selected.lastPathComponent) else {
             presentedIssue = BorealIssue(
-                title: "This installation couldn’t be added",
-                stage: "Validating the selected Windows game executable.",
-                recovery: "Choose the game’s main .exe file, not an installer, updater, helper, or uninstaller.",
+                title: String(localized: "This installation couldn’t be added", table: "Errors"),
+                stage: String(localized: "Validating the selected Windows game executable.", table: "Errors"),
+                recovery: String(localized: "Choose the game’s main .exe file, not an installer, updater, helper, or uninstaller.", table: "Errors"),
                 technicalDetails: selected.path
             )
             return
@@ -313,8 +313,8 @@ extension BorealStore {
                 storeOperationTokens[key] = nil
                 present(
                     error,
-                    title: "\(game.name) couldn’t be added",
-                    stage: "Preparing the existing Windows installation",
+                    title: String(localized: "\(game.name) couldn’t be added", table: "Errors"),
+                    stage: String(localized: "Preparing the existing Windows installation", table: "Errors"),
                     diagnostics: diagnostics
                 )
             }

@@ -64,7 +64,7 @@ nonisolated struct SignedRuntimeCatalogLoader: RuntimeCatalogLoading {
         let (signature, signatureResponse) = try await session.data(from: signatureURL)
         guard (manifestResponse as? HTTPURLResponse)?.statusCode == 200,
               (signatureResponse as? HTTPURLResponse)?.statusCode == 200 else {
-            throw RuntimeManagerError.downloadFailed("The signed catalog is unavailable.")
+            throw RuntimeManagerError.downloadFailed(String(localized: "The signed catalog is unavailable.", table: "Errors"))
         }
         guard publicKey.isValidSignature(signature, for: manifest) else { throw RuntimeManagerError.manifestSignatureInvalid }
         do { return try JSONDecoder().decode([BorealRuntime].self, from: manifest) }

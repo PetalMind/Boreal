@@ -31,8 +31,8 @@ extension BorealStore {
                 runtimeOperationDetail = nil
                 present(
                     error,
-                    title: "\(wrapper.displayName) couldn’t be installed",
-                    stage: "Validating and adding the legacy graphics wrapper component"
+                    title: String(localized: "\(wrapper.displayName) couldn’t be installed", table: "Errors"),
+                    stage: String(localized: "Validating and adding the legacy graphics wrapper component", table: "Errors")
                 )
             }
         }
@@ -54,8 +54,8 @@ extension BorealStore {
                 runtimeOperationDetail = nil
                 present(
                     error,
-                    title: "\(wrapper.displayName) couldn’t be installed",
-                    stage: "Finding and installing the official legacy graphics wrapper"
+                    title: String(localized: "\(wrapper.displayName) couldn’t be installed", table: "Errors"),
+                    stage: String(localized: "Finding and installing the official legacy graphics wrapper", table: "Errors")
                 )
             }
         }
@@ -249,7 +249,7 @@ extension BorealStore {
             }
         } catch {
             runtimeOperationDetail = nil
-            present(error, title: "\(component.displayName) couldn’t be imported", stage: "Validating and storing the immutable temporal component")
+            present(error, title: String(localized: "\(component.displayName) couldn’t be imported", table: "Errors"), stage: String(localized: "Validating and storing the immutable temporal component", table: "Errors"))
         }
     }
 
@@ -274,7 +274,7 @@ extension BorealStore {
                 save()
             }
         } catch {
-            present(error, title: "DLSS runtime couldn’t be installed", stage: "Backing up the original DLL and applying the validated managed runtime")
+            present(error, title: String(localized: "DLSS runtime couldn’t be installed", table: "Errors"), stage: String(localized: "Backing up the original DLL and applying the validated managed runtime", table: "Errors"))
         }
     }
 
@@ -290,7 +290,7 @@ extension BorealStore {
                 save()
             }
         } catch {
-            present(error, title: "Original DLSS runtime couldn’t be restored", stage: "Validating the managed file and restoring the protected backup")
+            present(error, title: String(localized: "Original DLSS runtime couldn’t be restored", table: "Errors"), stage: String(localized: "Validating the managed file and restoring the protected backup", table: "Errors"))
         }
     }
 
@@ -384,7 +384,7 @@ extension BorealStore {
                 save()
             }
         } catch {
-            present(error, title: "OptiScaler couldn’t be injected", stage: "Backing up game files and applying the managed DLL transaction")
+            present(error, title: String(localized: "OptiScaler couldn’t be injected", table: "Errors"), stage: String(localized: "Backing up game files and applying the managed DLL transaction", table: "Errors"))
         }
     }
 
@@ -418,7 +418,7 @@ extension BorealStore {
                 save()
             }
         } catch {
-            present(error, title: "OptiScaler couldn’t be removed", stage: "Restoring the protected original game files")
+            present(error, title: String(localized: "OptiScaler couldn’t be removed", table: "Errors"), stage: String(localized: "Restoring the protected original game files", table: "Errors"))
         }
     }
 
@@ -434,8 +434,8 @@ extension BorealStore {
         guard game.dlss?.detected == true else {
             present(
                 CocoaError(.featureUnsupported),
-                title: "DLSSTweaks couldn’t be injected",
-                stage: "A native DLSS interface was not detected in the game files"
+                title: String(localized: "DLSSTweaks couldn’t be injected", table: "Errors"),
+                stage: String(localized: "A native DLSS interface was not detected in the game files", table: "Errors")
             )
             return
         }
@@ -456,7 +456,7 @@ extension BorealStore {
                 save()
             }
         } catch {
-            present(error, title: "DLSSTweaks couldn’t be injected", stage: "Backing up game files and applying the declared DLL transaction")
+            present(error, title: String(localized: "DLSSTweaks couldn’t be injected", table: "Errors"), stage: String(localized: "Backing up game files and applying the declared DLL transaction", table: "Errors"))
         }
     }
 
@@ -470,7 +470,7 @@ extension BorealStore {
             let receiptURL = managed.rootURL.appending(path: "ngx-indicator-receipt.json")
             try TemporalComponentSecurity.makeEncoder().encode(receipt).write(to: receiptURL, options: .atomic)
         } catch {
-            present(error, title: "NGX debug indicator couldn’t be changed", stage: "Updating the selected Wine prefix registry")
+            present(error, title: String(localized: "NGX debug indicator couldn’t be changed", table: "Errors"), stage: String(localized: "Updating the selected Wine prefix registry", table: "Errors"))
         }
     }
 
@@ -486,7 +486,7 @@ extension BorealStore {
             try await services.environmentManager.restoreNGXDebugIndicator(receipt, in: managed, runtime: runtime)
             try? FileManager.default.removeItem(at: receiptURL)
         } catch {
-            present(error, title: "NGX debug indicator couldn’t be restored", stage: "Restoring the previous Wine prefix registry value")
+            present(error, title: String(localized: "NGX debug indicator couldn’t be restored", table: "Errors"), stage: String(localized: "Restoring the previous Wine prefix registry value", table: "Errors"))
         }
     }
 

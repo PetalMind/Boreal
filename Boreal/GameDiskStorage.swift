@@ -5,11 +5,11 @@ nonisolated enum GameDiskStorageCategory: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .gameFiles: "Game files"
-        case .prefix: "Prefix"
-        case .shaders: "Shaders"
-        case .downloads: "Downloads"
-        case .snapshots: "Snapshots"
+        case .gameFiles: String(localized: "Game files", table: "Errors")
+        case .prefix: String(localized: "Prefix", table: "Errors")
+        case .shaders: String(localized: "Shaders", table: "Errors")
+        case .downloads: String(localized: "Downloads", table: "Errors")
+        case .snapshots: String(localized: "Snapshots", table: "Errors")
         }
     }
 }

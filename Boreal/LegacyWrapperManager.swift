@@ -25,21 +25,21 @@ nonisolated enum GraphicsCompatibilityError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .componentPackageMissing(let wrapper):
-            "The selected runtime does not contain the \(wrapper.displayName) component."
+            String(localized: "The selected runtime does not contain the \(wrapper.displayName) component.", table: "Errors")
         case .invalidComponentManifest(let reason):
-            "The legacy graphics component manifest is invalid: \(reason)"
+            String(localized: "The legacy graphics component manifest is invalid: \(reason)", table: "Errors")
         case .unsupportedArchitecture(let architecture):
-            "The selected legacy graphics component does not support the game’s \(architecture) architecture."
+            String(localized: "The selected legacy graphics component does not support the game’s \(architecture) architecture.", table: "Errors")
         case .unsupportedAPI(let api):
-            "The selected legacy graphics component does not support \(api.displayName)."
+            String(localized: "The selected legacy graphics component does not support \(api.displayName).", table: "Errors")
         case .wrapperLibraryMissing(let name):
-            "The selected legacy graphics component is missing \(name)."
+            String(localized: "The selected legacy graphics component is missing \(name).", table: "Errors")
         case .foreignWrapperDetected(let url):
-            "The game already contains a custom wrapper at \(url.path). Boreal will not overwrite it."
+            String(localized: "The game already contains a custom wrapper at \(url.path). Boreal will not overwrite it.", table: "Errors")
         case .managedFileModified(let url):
-            "A Boreal-managed wrapper file was modified outside Boreal at \(url.path). It was left untouched."
+            String(localized: "A Boreal-managed wrapper file was modified outside Boreal at \(url.path). It was left untouched.", table: "Errors")
         case .unsafeManifestPath(let url):
-            "The wrapper manifest refers to a file outside the game directory: \(url.path)"
+            String(localized: "The wrapper manifest refers to a file outside the game directory: \(url.path)", table: "Errors")
         }
     }
 }
@@ -360,11 +360,11 @@ nonisolated struct LegacyWrapperManager: Sendable {
     private func loadComponentManifest(at root: URL, expectedWrapper: LegacyGraphicsWrapper) throws -> LegacyWrapperComponentManifest {
         let url = root.appending(path: "manifest.json")
         guard fileManager.fileExists(atPath: url.path) else {
-            throw GraphicsCompatibilityError.invalidComponentManifest("manifest.json is missing")
+            throw GraphicsCompatibilityError.invalidComponentManifest(String(localized: "manifest.json is missing", table: "Errors"))
         }
         let manifest = try JSONDecoder().decode(LegacyWrapperComponentManifest.self, from: Data(contentsOf: url))
         guard manifest.id.lowercased() == expectedWrapper.rawValue.lowercased() else {
-            throw GraphicsCompatibilityError.invalidComponentManifest("component id does not match \(expectedWrapper.rawValue)")
+            throw GraphicsCompatibilityError.invalidComponentManifest(String(localized: "component id does not match \(expectedWrapper.rawValue)", table: "Errors"))
         }
         return manifest
     }
@@ -384,7 +384,7 @@ nonisolated struct LegacyWrapperManager: Sendable {
                       && !value.contains("..")
                       && !value.contains("\\")
               }) else {
-            throw GraphicsCompatibilityError.invalidComponentManifest("files contains an unsafe path")
+            throw GraphicsCompatibilityError.invalidComponentManifest(String(localized: "files contains an unsafe path", table: "Errors"))
         }
         return values
     }
@@ -401,7 +401,7 @@ nonisolated struct LegacyWrapperManager: Sendable {
 
     private func configureDd7to9(in url: URL, settings: [String: String]) throws {
         guard var contents = try? String(contentsOf: url, encoding: .utf8) else {
-            throw GraphicsCompatibilityError.invalidComponentManifest("dxwrapper.ini is not a UTF-8 text file")
+            throw GraphicsCompatibilityError.invalidComponentManifest(String(localized: "dxwrapper.ini is not a UTF-8 text file", table: "Errors"))
         }
         var foundDd7to9 = false
         var remainingSettings = Set(settings.keys.map { $0.lowercased() })
@@ -422,12 +422,12 @@ nonisolated struct LegacyWrapperManager: Sendable {
             remainingSettings.remove(key.lowercased())
         }
         guard foundDd7to9 else {
-            throw GraphicsCompatibilityError.invalidComponentManifest("dxwrapper.ini does not expose the Dd7to9 option")
+            throw GraphicsCompatibilityError.invalidComponentManifest(String(localized: "dxwrapper.ini does not expose the Dd7to9 option", table: "Errors"))
         }
         guard remainingSettings.isEmpty else {
             let missing = remainingSettings.sorted().joined(separator: ", ")
             throw GraphicsCompatibilityError.invalidComponentManifest(
-                "dxwrapper.ini does not expose the requested options: \(missing)"
+                String(localized: "dxwrapper.ini does not expose the requested options: \(missing)", table: "Errors")
             )
         }
         contents = lines.joined(separator: "\n")
@@ -452,7 +452,7 @@ nonisolated struct LegacyWrapperManager: Sendable {
             ?? "bestavailable"
         guard allowedOutputAPIs.contains(outputAPI.lowercased()) else {
             throw GraphicsCompatibilityError.invalidComponentManifest(
-                "dgVoodoo2 requested an unsupported OutputAPI: \(outputAPI)"
+                String(localized: "dgVoodoo2 requested an unsupported OutputAPI: \(outputAPI)", table: "Errors")
             )
         }
         let unknownKeys = settings.keys.filter {
@@ -460,7 +460,7 @@ nonisolated struct LegacyWrapperManager: Sendable {
         }
         guard unknownKeys.isEmpty else {
             throw GraphicsCompatibilityError.invalidComponentManifest(
-                "dgVoodoo2 does not support the requested settings: \(unknownKeys.sorted().joined(separator: ", "))"
+                String(localized: "dgVoodoo2 does not support the requested settings: \(unknownKeys.sorted().joined(separator: ", "))", table: "Errors")
             )
         }
         return Data("""

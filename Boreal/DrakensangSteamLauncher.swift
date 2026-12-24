@@ -26,17 +26,17 @@ actor DrakensangSteamLauncher {
             line.hasSuffix("\"")
         else {
             throw DrakensangLaunchError.unavailable(
-                "Reinstall the Steam on M1 Wine app so Boreal can identify Steam's Wine runtime.")
+                String(localized: "Reinstall the Steam on M1 Wine app so Boreal can identify Steam's Wine runtime.", table: "Errors"))
         }
         let path = String(line.dropFirst(prefix.count).dropLast())
         guard path.hasPrefix("/"), !path.contains("$"), !path.contains("`"), !path.contains("\0"), !path.contains("\"")
         else {
-            throw DrakensangLaunchError.unavailable("Steam's Wine runtime path could not be identified safely.")
+            throw DrakensangLaunchError.unavailable(String(localized: "Steam's Wine runtime path could not be identified safely.", table: "Errors"))
         }
         let wine = URL(fileURLWithPath: path).appending(path: "Contents/Resources/wine/bin/wine")
         guard FileManager.default.isExecutableFile(atPath: wine.path) else {
             throw DrakensangLaunchError.unavailable(
-                "Steam's Wine runtime is unavailable. Reconnect its volume and try again.")
+                String(localized: "Steam's Wine runtime is unavailable. Reconnect its volume and try again.", table: "Errors"))
         }
         return wine
     }
@@ -53,7 +53,7 @@ actor DrakensangSteamLauncher {
             let cursor = Bundle.main.url(forResource: "BorealDrakensangCursor", withExtension: "dll")
         else {
             throw DrakensangLaunchError.unavailable(
-                "Drakensang's compatibility components are missing from Boreal. Reinstall Boreal and try again.")
+                String(localized: "Drakensang's compatibility components are missing from Boreal. Reinstall Boreal and try again.", table: "Errors"))
         }
         let wine = try Self.steamWine(installation: installation)
         var wineApp = wine
@@ -89,7 +89,7 @@ actor DrakensangSteamLauncher {
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                     .replacingOccurrences(of: "ERROR: ", with: "")
                 throw DrakensangLaunchError.unavailable(
-                    message?.isEmpty == false ? message! : "Drakensang's game controller could not start.")
+                    message?.isEmpty == false ? message! : String(localized: "Drakensang's game controller could not start.", table: "Errors"))
             }
         }.value
     }

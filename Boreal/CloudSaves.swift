@@ -247,25 +247,25 @@ nonisolated enum CloudSaveError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .providerUnavailable:
-            "Native cloud save support is unavailable for this installation."
+            String(localized: "Native cloud save support is unavailable for this installation.", table: "Errors")
         case .notAuthenticated:
-            "Boreal could not authorize GOG Cloud Saves. Reconnect the GOG account in Boreal."
+            String(localized: "Boreal could not authorize GOG Cloud Saves. Reconnect the GOG account in Boreal.", table: "Errors")
         case .invalidConfiguration:
-            "Choose a valid Windows save location before synchronizing cloud saves."
+            String(localized: "Choose a valid Windows save location before synchronizing cloud saves.", table: "Errors")
         case .invalidResponse:
-            "GOG returned cloud save data in an unsupported format."
+            String(localized: "GOG returned cloud save data in an unsupported format.", table: "Errors")
         case .unsafePath(let path):
-            "The cloud save path is unsafe: \(path)"
+            String(localized: "The cloud save path is unsafe: \(path)", table: "Errors")
         case .httpStatus(let status, let detail):
             detail.isEmpty
-                ? "GOG cloud storage returned HTTP \(status)."
-                : "GOG cloud storage returned HTTP \(status): \(detail)"
+                ? String(localized: "GOG cloud storage returned HTTP \(String(status)).", table: "Errors")
+                : String(localized: "GOG cloud storage returned HTTP \(String(status)): \(detail)", table: "Errors")
         case .transferFailed(let detail):
-            "Cloud save transfer failed: \(detail)"
+            String(localized: "Cloud save transfer failed: \(detail)", table: "Errors")
         case .integrityMismatch(let path):
-            "The downloaded cloud save failed integrity verification: \(path)"
+            String(localized: "The downloaded cloud save failed integrity verification: \(path)", table: "Errors")
         case .conflict:
-            "Boreal could not reconcile the local and GOG cloud saves automatically. Choose which copy to use."
+            String(localized: "Boreal could not reconcile the local and GOG cloud saves automatically. Choose which copy to use.", table: "Errors")
         }
     }
 
@@ -858,15 +858,15 @@ actor CloudSaveCoordinator {
         let finalRemote = try await remoteManifest(from: provider, for: request)
         let finalLocal = try localManifest(at: localDirectory, spelledLike: [finalRemote]).manifest
         guard Set(expectedLocalHashes.keys) == Set(finalLocal.files.keys) else {
-            throw CloudSaveError.transferFailed("The local save files changed during synchronization.")
+            throw CloudSaveError.transferFailed(String(localized: "The local save files changed during synchronization.", table: "Errors"))
         }
         for (path, expectedHash) in expectedLocalHashes {
             guard finalLocal.files[path]?.hash == expectedHash else {
-                throw CloudSaveError.transferFailed("The local save changed during synchronization: \(path)")
+                throw CloudSaveError.transferFailed(String(localized: "The local save changed during synchronization: \(path)", table: "Errors"))
             }
         }
         guard Set(finalLocal.files.keys) == Set(finalRemote.files.keys) else {
-            throw CloudSaveError.transferFailed("The local and remote file lists did not converge after synchronization.")
+            throw CloudSaveError.transferFailed(String(localized: "The local and remote file lists did not converge after synchronization.", table: "Errors"))
         }
         for (path, expectedHash) in expectedUploadedHashes {
             guard let uploadedFile = finalRemote.files[path],
@@ -876,7 +876,7 @@ actor CloudSaveCoordinator {
         }
         for (path, expectedFile) in expectedUnchangedRemoteFiles {
             guard let finalFile = finalRemote.files[path], sameRemote(finalFile, expectedFile) else {
-                throw CloudSaveError.transferFailed("The cloud save changed during synchronization: \(path)")
+                throw CloudSaveError.transferFailed(String(localized: "The cloud save changed during synchronization: \(path)", table: "Errors"))
             }
         }
         let finalFiles = finalLocal.files.mapValues { file in
@@ -1096,7 +1096,7 @@ actor CloudSaveCoordinator {
             guard isSafeRelativePath(onDisk) else { throw CloudSaveError.unsafePath(onDisk) }
             let relative = known.contains(onDisk) ? onDisk : spellings[onDisk.lowercased()] ?? onDisk
             guard files[relative] == nil else {
-                throw CloudSaveError.transferFailed("Two save files differ only in letter case: \(onDisk)")
+                throw CloudSaveError.transferFailed(String(localized: "Two save files differ only in letter case: \(onDisk)", table: "Errors"))
             }
             let data = try Data(contentsOf: item)
             files[relative] = CloudSaveFile(
@@ -1351,7 +1351,7 @@ actor GOGCloudSaveProvider: CloudSaveProvider {
         let payload: Data
         do { payload = try Data(contentsOf: file) } catch { throw CloudSaveError.transferFailed(error.localizedDescription) }
         let compressed: Data
-        do { compressed = try GOGCloudCompression.gzip(payload) } catch { throw CloudSaveError.transferFailed("The save could not be compressed.") }
+        do { compressed = try GOGCloudCompression.gzip(payload) } catch { throw CloudSaveError.transferFailed(String(localized: "The save could not be compressed.", table: "Errors")) }
         let url = try storageURL(authorization: authorization, game: game, namespace: namespace, relativePath: relativePath)
         var request = URLRequest(url: url)
         request.httpMethod = "PUT"

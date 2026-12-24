@@ -8,9 +8,9 @@ extension BorealStore {
     func installStoreGame(_ game: StoreLibraryGame, destinationRoot: URL? = nil) {
         guard game.resolvedEntitlementState.isUsable else {
             presentedIssue = BorealIssue(
-                title: "Store account is disconnected",
-                stage: "The entitlement for \(game.name) is not available.",
-                recovery: "Reconnect \(game.provider.rawValue) before installing this game. Existing local files were kept.",
+                title: String(localized: "Store account is disconnected", table: "Errors"),
+                stage: String(localized: "The entitlement for \(game.name) is not available.", table: "Errors"),
+                recovery: String(localized: "Reconnect \(game.provider.rawValue) before installing this game. Existing local files were kept.", table: "Errors"),
                 technicalDetails: "\(game.provider.rawValue):\(game.externalID)"
             )
             return
@@ -45,9 +45,9 @@ extension BorealStore {
         guard [.epic, .gog].contains(game.provider), storeGameOperations[key] == nil else { return }
         guard Self.gameInstallationDestinationIsAvailable(destinationRoot) else {
             presentedIssue = BorealIssue(
-                title: "The game location is unavailable",
-                stage: "Preparing the installation destination.",
-                recovery: "Connect the selected disk or choose another game installation location in Settings → Storage.",
+                title: String(localized: "The game location is unavailable", table: "Errors"),
+                stage: String(localized: "Preparing the installation destination.", table: "Errors"),
+                recovery: String(localized: "Connect the selected disk or choose another game installation location in Settings → Storage.", table: "Errors"),
                 technicalDetails: destinationRoot.path
             )
             return
@@ -133,8 +133,9 @@ extension BorealStore {
                     storeDownloadRecords[key] = record
                     save()
                 }
-                let platformName = platform == .nativeMacOS ? "native macOS" : "Windows"
-                present(error, title: "\(game.name) couldn’t be installed", stage: "Downloading the \(platformName) build from \(game.provider.rawValue)")
+                present(error, title: String(localized: "\(game.name) couldn’t be installed", table: "Errors"), stage: platform == .nativeMacOS
+                    ? String(localized: "Downloading the native macOS build from \(game.provider.rawValue)", table: "Errors")
+                    : String(localized: "Downloading the Windows build from \(game.provider.rawValue)", table: "Errors"))
             }
         }
         storeOperationTasks[key] = task
@@ -287,8 +288,16 @@ extension BorealStore {
         case verify
 
         var capability: GameStoreProviderCapabilities { self == .update ? .update : .verify }
-        var initialMessage: String { self == .update ? "Checking for updates…" : "Preparing file verification…" }
-        var title: String { self == .update ? "updated" : "verified" }
+        var initialMessage: String {
+            self == .update
+                ? String(localized: "Checking for updates…", table: "Errors")
+                : String(localized: "Preparing file verification…", table: "Errors")
+        }
+        func failureTitle(for name: String) -> String {
+            self == .update
+                ? String(localized: "\(name) couldn’t be updated", table: "Errors")
+                : String(localized: "\(name) couldn’t be verified", table: "Errors")
+        }
         var phase: StoreGameOperationPhase { self == .update ? .preparing : .verifying }
     }
 
@@ -348,7 +357,7 @@ extension BorealStore {
                 storeGameOperations[key] = .failed(SecretRedactor.redact(error.localizedDescription))
                 storeOperationTasks[key] = nil
                 storeOperationTokens[key] = nil
-                present(error, title: "\(game.name) couldn’t be \(action.title)", stage: action.initialMessage)
+                present(error, title: action.failureTitle(for: game.name), stage: action.initialMessage)
             }
         }
         storeOperationTasks[key] = task
@@ -405,7 +414,7 @@ extension BorealStore {
                 storeGameOperations[key] = .failed(SecretRedactor.redact(error.localizedDescription))
                 storeOperationTasks[key] = nil
                 storeOperationTokens[key] = nil
-                present(error, title: "\(game.name) couldn’t be uninstalled", stage: "Removing the installed game and its Boreal environment")
+                present(error, title: String(localized: "\(game.name) couldn’t be uninstalled", table: "Errors"), stage: String(localized: "Removing the installed game and its Boreal environment", table: "Errors"))
             }
         }
         storeOperationTasks[key] = task

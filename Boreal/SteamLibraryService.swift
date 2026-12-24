@@ -19,11 +19,11 @@ enum SteamLibraryError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .steamNotInstalled:
-            "Steam is not installed in this macOS account."
+            String(localized: "Steam is not installed in this macOS account.", table: "Errors")
         case .noSignedInAccount:
-            "Open Steam and sign in first, then import the Library again."
+            String(localized: "Open Steam and sign in first, then import the Library again.", table: "Errors")
         case .libraryUnavailable:
-            "Steam’s local Library data could not be read."
+            String(localized: "Steam’s local Library data could not be read.", table: "Errors")
         }
     }
 }

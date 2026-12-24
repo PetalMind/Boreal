@@ -535,7 +535,7 @@ actor WindowsProcessRunner: WindowsProcessRunning {
             let receipt = try await processExecutor.launch(request)
             let result = try await processExecutor.waitForExit(receipt.id)
             guard result.exitCode == 0 else {
-                throw ProcessRunnerError.launchFailed("wineserver -w exited with code \(result.exitCode).")
+                throw ProcessRunnerError.launchFailed(String(localized: "wineserver -w exited with code \(String(result.exitCode)).", table: "Errors"))
             }
             await PrefixUsageCoordinator.shared.finishIdleProbe(
                 for: environment.prefixURL,
@@ -618,7 +618,7 @@ actor WindowsProcessRunner: WindowsProcessRunning {
             session: session,
             environment: environment,
             signal: "-TERM",
-            failureMessage: "The Steam game process could not be stopped."
+            failureMessage: String(localized: "The Steam game process could not be stopped.", table: "Errors")
         )
     }
 
@@ -627,7 +627,7 @@ actor WindowsProcessRunner: WindowsProcessRunning {
             session: session,
             environment: environment,
             signal: "-KILL",
-            failureMessage: "The Steam game process could not be force quit."
+            failureMessage: String(localized: "The Steam game process could not be force quit.", table: "Errors")
         )
     }
 
@@ -638,7 +638,7 @@ actor WindowsProcessRunner: WindowsProcessRunning {
         failureMessage: String
     ) async throws {
         guard let processIDs = await runningGameProcessIDs(session: session, environment: environment) else {
-            throw ProcessRunnerError.launchFailed("\(failureMessage) The process list is unavailable.")
+            throw ProcessRunnerError.launchFailed(String(localized: "\(failureMessage) The process list is unavailable.", table: "Errors"))
         }
         if processIDs.isEmpty {
             // The Steam launch request can still be the only observable
@@ -677,7 +677,7 @@ actor WindowsProcessRunner: WindowsProcessRunning {
         let receipt = try await processExecutor.launch(request)
         let result = try await processExecutor.waitForExit(receipt.id)
         guard result.exitCode == 0 else {
-            throw ProcessRunnerError.launchFailed("wineserver -k exited with code \(result.exitCode).")
+            throw ProcessRunnerError.launchFailed(String(localized: "wineserver -k exited with code \(String(result.exitCode)).", table: "Errors"))
         }
     }
 

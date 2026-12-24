@@ -84,7 +84,7 @@ struct LibraryPersistenceTests {
         let url = layout.rootURL.appending(path: "library.json")
         try Data("not json".utf8).write(to: url)
         let store = BorealStore(storageURL: url, services: services(layout))
-        #expect(store.presentedIssue?.title == "Part of your Library couldn’t be read")
+        #expect(store.presentedIssue?.title == String(localized: "Part of your Library couldn’t be read", table: "Errors"))
         #expect(try FileManager.default.contentsOfDirectory(atPath: layout.rootURL.path).contains { $0.hasPrefix("library.unreadable-") })
     }
 

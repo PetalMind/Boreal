@@ -66,7 +66,7 @@ extension BorealStore {
                 && !fallbackWasAlreadyPrepared
                 && prepareAutomaticRendererFallback(appID: appID, logURL: session.stderrLog)
             if shouldRetryWithGraphicsFallback {
-                applications[index].lastResult = "Renderer initialization failed; preparing the next compatible backend"
+                applications[index].lastResult = String(localized: "Renderer initialization failed; preparing the next compatible backend", table: "Errors")
                 applications[index].lastExitCode = result?.exitCode
             } else if !wasRequested, !fallbackWasAlreadyPrepared,
                       let backend = applications[index].lastGraphicsResolution?.selected.stack.backend,
@@ -79,10 +79,10 @@ extension BorealStore {
             } else if let result, result.exitCode != 0, !wasRequested, !fallbackWasAlreadyPrepared {
                 SoundService.shared.play(.error)
                 unexpectedLauncherFailures.insert(appID)
-                applications[index].lastResult = "Exited unexpectedly"
+                applications[index].lastResult = String(localized: "Exited unexpectedly", table: "Errors")
                 applications[index].lastExitCode = result.exitCode
                 applications[index].lastFailureStage = applications[index].isInstallerOnly ? "Running installer" : "Running application"
-                applications[index].lastErrorDetail = "The application process exited with code \(result.exitCode)."
+                applications[index].lastErrorDetail = String(localized: "The application process exited with code \(String(result.exitCode)).", table: "Errors")
                 if !applications[index].isInstallerOnly,
                    let diagnosis = await diagnoseLaunchFailure(for: appID),
                    ![.runtimeFailure, .unknown].contains(diagnosis.category),
@@ -174,7 +174,7 @@ extension BorealStore {
                     }
                     return
                 case .unknown:
-                    markEnvironmentUnknown(appID: appID, detail: "Boreal couldn’t determine whether the Windows environment is active.")
+                    markEnvironmentUnknown(appID: appID, detail: String(localized: "Boreal couldn’t determine whether the Windows environment is active.", table: "Errors"))
                     return
                 case .inactive:
                     if await launcherIsRunning(appID: appID) {
@@ -187,12 +187,12 @@ extension BorealStore {
                     case .active:
                         continue
                     case .unknown:
-                        markEnvironmentUnknown(appID: appID, detail: "Boreal couldn’t confirm that the Windows environment is idle.")
+                        markEnvironmentUnknown(appID: appID, detail: String(localized: "Boreal couldn’t confirm that the Windows environment is idle.", table: "Errors"))
                     }
                     return
                 }
             }
-            markEnvironmentUnknown(appID: appID, detail: "The Windows environment did not reach a stable session state.")
+            markEnvironmentUnknown(appID: appID, detail: String(localized: "The Windows environment did not reach a stable session state.", table: "Errors"))
         }
     }
 
@@ -251,7 +251,7 @@ extension BorealStore {
                   let environmentRecord = environment(id: app.environmentID),
                   let managed = managedEnvironment(from: environmentRecord),
                   let installedRuntime = try? await runtime(for: environmentRecord) else {
-                markEnvironmentUnknown(appID: appID, detail: "Boreal couldn’t reconstruct the environment runtime after restart.")
+                markEnvironmentUnknown(appID: appID, detail: String(localized: "Boreal couldn’t reconstruct the environment runtime after restart.", table: "Errors"))
                 continue
             }
             activeEnvironments[appID] = managed
@@ -328,7 +328,7 @@ extension BorealStore {
             case .inactive:
                 markEnvironmentEnded(appID: appID)
             case .unknown:
-                markEnvironmentUnknown(appID: appID, detail: "Boreal couldn’t recover the Windows environment session after restart.")
+                markEnvironmentUnknown(appID: appID, detail: String(localized: "Boreal couldn’t recover the Windows environment session after restart.", table: "Errors"))
             }
         }
     }
@@ -363,8 +363,8 @@ extension BorealStore {
             applications[index].status = .needsAttention
         } else if let expectedProcessName, !gameProcessWasObserved, !wasRequested {
             applications[index].status = .needsAttention
-            applications[index].lastResult = "\(expectedProcessName) did not start"
-            applications[index].lastErrorDetail = "The store launcher ended, but Boreal did not observe the expected game process in the Windows environment."
+            applications[index].lastResult = String(localized: "\(expectedProcessName) did not start", table: "Errors")
+            applications[index].lastErrorDetail = String(localized: "The store launcher ended, but Boreal did not observe the expected game process in the Windows environment.", table: "Errors")
         } else {
             applications[index].status = .ready
             if wasRequested { applications[index].lastResult = "Stopped" }
@@ -475,8 +475,8 @@ extension BorealStore {
             !(graphicsAttempts[appID] ?? []).contains($0.stack.backend)
         }) else {
             unexpectedLauncherFailures.insert(appID)
-            applications[index].lastResult = "No compatible graphics fallback remains"
-            applications[index].lastErrorDetail = "Every available graphics backend in the resolver's fallback plan failed initialization."
+            applications[index].lastResult = String(localized: "No compatible graphics fallback remains", table: "Errors")
+            applications[index].lastErrorDetail = String(localized: "Every available graphics backend in the resolver's fallback plan failed initialization.", table: "Errors")
             save()
             return false
         }
@@ -488,7 +488,7 @@ extension BorealStore {
             environmentID: applications[index].environmentID, resolverRevision: 2
         ))
         applications[index].compatibilityFallbackEvents = Array(events.suffix(100))
-        applications[index].lastResult = "Renderer initialization failed; retrying with \(next.stack.backend.displayName)"
+        applications[index].lastResult = String(localized: "Renderer initialization failed; retrying with \(next.stack.backend.displayName)", table: "Errors")
         save()
         return true
     }

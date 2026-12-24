@@ -258,27 +258,27 @@ nonisolated enum GameLaunchCompatibilityError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .steamAppIDFileUnavailable(let url, let underlying):
-            "Boreal couldn’t prepare Torchlight II for direct launch. The file \(url.path) could not be written: \(underlying)"
+            String(localized: "Boreal couldn’t prepare Torchlight II for direct launch. The file \(url.path) could not be written: \(underlying)", table: "Errors")
         case .unityWinRTShimUnavailable(let url, let underlying):
-            "Boreal couldn’t prepare Tainted Grail’s Unity runtime compatibility file at \(url.path): \(underlying)"
+            String(localized: "Boreal couldn’t prepare Tainted Grail’s Unity runtime compatibility file at \(url.path): \(underlying)", table: "Errors")
         case .grimDawnSettingsUnavailable(let url, let underlying):
-            "Boreal couldn’t prepare Grim Dawn’s display settings at \(url.path): \(underlying)"
+            String(localized: "Boreal couldn’t prepare Grim Dawn’s display settings at \(url.path): \(underlying)", table: "Errors")
         case .sacredGoldSettingsUnavailable(let url, let underlying):
-            "Boreal couldn’t prepare Sacred Gold’s display settings at \(url.path): \(underlying)"
+            String(localized: "Boreal couldn’t prepare Sacred Gold’s display settings at \(url.path): \(underlying)", table: "Errors")
         case .dlssUnlockerArchiveUnsupported(let url):
-            "The GTA San Andreas DLSS Unlocker must be supplied as a ZIP archive: \(url.lastPathComponent)."
+            String(localized: "The GTA San Andreas DLSS Unlocker must be supplied as a ZIP archive: \(url.lastPathComponent).", table: "Errors")
         case .dlssUnlockerArchiveUnsafe(let path):
-            "The DLSS Unlocker archive contains an unsafe path: \(path)"
+            String(localized: "The DLSS Unlocker archive contains an unsafe path: \(path)", table: "Errors")
         case .dlssUnlockerMissingFiles(let files):
-            "The DLSS Unlocker archive is incomplete. Missing: \(files.joined(separator: ", "))."
+            String(localized: "The DLSS Unlocker archive is incomplete. Missing: \(files.joined(separator: ", ")).", table: "Errors")
         case .dlssUnlockerTargetUnavailable(let url):
-            "Boreal couldn’t find a writable San Andreas executable next to \(url.path)."
+            String(localized: "Boreal couldn’t find a writable San Andreas executable next to \(url.path).", table: "Errors")
         case .dlssUnlockerAlreadyInstalled(let url):
-            "The GTA San Andreas DLSS Unlocker is already installed next to \(url.path). Remove it before installing another version."
+            String(localized: "The GTA San Andreas DLSS Unlocker is already installed next to \(url.path). Remove it before installing another version.", table: "Errors")
         case .dlssUnlockerIncompleteInstallation(let url):
-            "An incomplete Boreal DLSS Unlocker backup was found at \(url.path). The installation was left untouched for safety."
+            String(localized: "An incomplete Boreal DLSS Unlocker backup was found at \(url.path). The installation was left untouched for safety.", table: "Errors")
         case .dlssUnlockerOperationFailed(let detail):
-            "Boreal couldn’t complete the GTA San Andreas DLSS Unlocker operation: \(detail)"
+            String(localized: "Boreal couldn’t complete the GTA San Andreas DLSS Unlocker operation: \(detail)", table: "Errors")
         }
     }
 }
@@ -421,7 +421,7 @@ nonisolated enum GameLaunchCompatibility {
             arguments: ["-Z1", archive.path]
         )
         guard listing.exitCode == 0 else {
-            throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed("The ZIP archive could not be read.")
+            throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed(String(localized: "The ZIP archive could not be read.", table: "Errors"))
         }
         for entry in listing.output.split(whereSeparator: \.isNewline).map(String.init) {
             let normalized = entry.hasPrefix("./") ? String(entry.dropFirst(2)) : entry
@@ -437,7 +437,7 @@ nonisolated enum GameLaunchCompatibility {
             arguments: ["-x", "-k", archive.path, extractionRoot.path]
         )
         guard extraction.exitCode == 0 else {
-            throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed("The ZIP archive could not be extracted.")
+            throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed(String(localized: "The ZIP archive could not be extracted.", table: "Errors"))
         }
 
         var sourceFiles: [String: URL] = [:]
@@ -446,7 +446,7 @@ nonisolated enum GameLaunchCompatibility {
             includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
             options: [.skipsHiddenFiles, .skipsPackageDescendants]
         ) else {
-            throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed("The extracted archive is empty.")
+            throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed(String(localized: "The extracted archive is empty.", table: "Errors"))
         }
         for case let item as URL in enumerator {
             let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
@@ -456,7 +456,7 @@ nonisolated enum GameLaunchCompatibility {
                 $0.caseInsensitiveCompare(name) == .orderedSame
             }) else { continue }
             guard sourceFiles[expected] == nil else {
-                throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed("The archive contains more than one \(expected) file.")
+                throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed(String(localized: "The archive contains more than one \(expected) file.", table: "Errors"))
             }
             sourceFiles[expected] = item
         }
@@ -480,9 +480,9 @@ nonisolated enum GameLaunchCompatibility {
                     try fileManager.copyItem(at: destination, to: originalRoot.appending(path: name))
                     originalFiles.append(name)
                 case .symbolicLink:
-                    throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed("The target file \(name) is a symbolic link.")
+                    throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed(String(localized: "The target file \(name) is a symbolic link.", table: "Errors"))
                 case .directory, .other:
-                    throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed("The target \(name) is not a regular file.")
+                    throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed(String(localized: "The target \(name) is not a regular file.", table: "Errors"))
                 }
             }
             let backup = DLSSUnlockerManifest(
@@ -556,7 +556,7 @@ nonisolated enum GameLaunchCompatibility {
             let destination = target.appending(path: name)
             if originalFiles.contains(name) {
                 guard fileManager.isReadableFile(atPath: originalRoot.appending(path: name).path) else {
-                    throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed("The backup of the original \(name) is unavailable.")
+                    throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed(String(localized: "The backup of the original \(name) is unavailable.", table: "Errors"))
                 }
                 let data = try Data(contentsOf: originalRoot.appending(path: name))
                 try data.write(to: destination, options: .atomic)
@@ -570,7 +570,7 @@ nonisolated enum GameLaunchCompatibility {
 
     private static func runTool(executable: URL, arguments: [String]) async throws -> ToolResult {
         guard FileManager.default.isExecutableFile(atPath: executable.path) else {
-            throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed("Required system tool is missing: \(executable.path)")
+            throw GameLaunchCompatibilityError.dlssUnlockerOperationFailed(String(localized: "Required system tool is missing: \(executable.path)", table: "Errors"))
         }
         do {
             let output = try await ToolProcess.runDetached(executable, arguments: arguments)
@@ -744,7 +744,7 @@ nonisolated enum GameLaunchCompatibility {
         }) else {
             throw GameLaunchCompatibilityError.grimDawnSettingsUnavailable(
                 usersRoot,
-                underlying: "the Wine user directory could not be found"
+                underlying: String(localized: "the Wine user directory could not be found", table: "Errors")
             )
         }
 
@@ -756,7 +756,7 @@ nonisolated enum GameLaunchCompatibility {
         }) else {
             throw GameLaunchCompatibilityError.grimDawnSettingsUnavailable(
                 userDirectory,
-                underlying: "the Wine Documents directory could not be found"
+                underlying: String(localized: "the Wine Documents directory could not be found", table: "Errors")
             )
         }
         let settingsDirectory = documents
@@ -851,9 +851,9 @@ nonisolated enum ProcessRunnerError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .executableMissing(let url): "Executable not found at \(url.path)."
-        case .launchFailed(let reason): "The process couldn’t start: \(reason)"
-        case .sessionNotFound: "The process session no longer exists."
+        case .executableMissing(let url): String(localized: "Executable not found at \(url.path).", table: "Errors")
+        case .launchFailed(let reason): String(localized: "The process couldn’t start: \(reason)", table: "Errors")
+        case .sessionNotFound: String(localized: "The process session no longer exists.", table: "Errors")
         }
     }
 }

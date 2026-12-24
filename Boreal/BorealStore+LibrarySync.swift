@@ -84,7 +84,7 @@ extension BorealStore {
             } catch {
                 librarySyncStates[.steam] = .failed(.steam, message: SecretRedactor.redact(error.localizedDescription))
                 if !isAutomatic {
-                    present(error, title: "Steam Library couldn’t be imported", stage: "Reading the signed-in Steam library")
+                    present(error, title: String(localized: "Steam Library couldn’t be imported", table: "Errors"), stage: String(localized: "Reading the signed-in Steam library", table: "Errors"))
                 }
             }
             finishLibrarySync(.steam)
@@ -108,7 +108,7 @@ extension BorealStore {
                 epicConnectionState = await services.epicLibrary.connectionState()
             } catch {
                 epicConnectionState = .failed(SecretRedactor.redact(error.localizedDescription))
-                present(error, title: "Epic support couldn’t be installed", stage: "Downloading and verifying Legendary")
+                present(error, title: String(localized: "Epic support couldn’t be installed", table: "Errors"), stage: String(localized: "Downloading and verifying Legendary", table: "Errors"))
             }
         }
     }
@@ -124,7 +124,7 @@ extension BorealStore {
                 syncEpicLibrary()
             } catch {
                 epicConnectionState = .failed(SecretRedactor.redact(error.localizedDescription))
-                present(error, title: "Epic account couldn’t be connected", stage: "Exchanging the one-time authorization code")
+                present(error, title: String(localized: "Epic account couldn’t be connected", table: "Errors"), stage: String(localized: "Exchanging the one-time authorization code", table: "Errors"))
             }
         }
     }
@@ -139,7 +139,7 @@ extension BorealStore {
                 save()
             } catch {
                 epicConnectionState = .failed(SecretRedactor.redact(error.localizedDescription))
-                present(error, title: "Epic account couldn’t be disconnected", stage: "Deleting Legendary account credentials")
+                present(error, title: String(localized: "Epic account couldn’t be disconnected", table: "Errors"), stage: String(localized: "Deleting Legendary account credentials", table: "Errors"))
             }
         }
     }
@@ -159,7 +159,7 @@ extension BorealStore {
                 librarySyncStates[.epic] = .failed(.epic, message: SecretRedactor.redact(error.localizedDescription))
                 epicConnectionState = await services.epicLibrary.connectionState()
                 if !isAutomatic {
-                    present(error, title: "Epic Library couldn’t be imported", stage: "Reading the connected Epic account")
+                    present(error, title: String(localized: "Epic Library couldn’t be imported", table: "Errors"), stage: String(localized: "Reading the connected Epic account", table: "Errors"))
                 }
             }
             finishLibrarySync(.epic)
@@ -179,7 +179,7 @@ extension BorealStore {
                 gogConnectionState = await services.gogLibrary.connectionState()
             } catch {
                 gogConnectionState = .failed(SecretRedactor.redact(error.localizedDescription))
-                present(error, title: "GOG support couldn’t be installed", stage: "Downloading and verifying heroic-gogdl")
+                present(error, title: String(localized: "GOG support couldn’t be installed", table: "Errors"), stage: String(localized: "Downloading and verifying heroic-gogdl", table: "Errors"))
             }
         }
     }
@@ -195,7 +195,7 @@ extension BorealStore {
                 syncGOGLibrary()
             } catch {
                 gogConnectionState = .failed(SecretRedactor.redact(error.localizedDescription))
-                present(error, title: "GOG account couldn’t be connected", stage: "Exchanging the one-time authorization code")
+                present(error, title: String(localized: "GOG account couldn’t be connected", table: "Errors"), stage: String(localized: "Exchanging the one-time authorization code", table: "Errors"))
             }
         }
     }
@@ -210,7 +210,7 @@ extension BorealStore {
                 save()
             } catch {
                 gogConnectionState = .failed(SecretRedactor.redact(error.localizedDescription))
-                present(error, title: "GOG account couldn’t be disconnected", stage: "Deleting local GOG credentials")
+                present(error, title: String(localized: "GOG account couldn’t be disconnected", table: "Errors"), stage: String(localized: "Deleting local GOG credentials", table: "Errors"))
             }
         }
     }
@@ -230,7 +230,7 @@ extension BorealStore {
                 librarySyncStates[.gog] = .failed(.gog, message: SecretRedactor.redact(error.localizedDescription))
                 gogConnectionState = await services.gogLibrary.connectionState()
                 if !isAutomatic {
-                    present(error, title: "GOG Library couldn’t be imported", stage: "Reading the connected GOG account")
+                    present(error, title: String(localized: "GOG Library couldn’t be imported", table: "Errors"), stage: String(localized: "Reading the connected GOG account", table: "Errors"))
                 }
             }
             finishLibrarySync(.gog)

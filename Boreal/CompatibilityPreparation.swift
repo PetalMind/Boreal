@@ -23,7 +23,7 @@ nonisolated enum CompatibilityPreparationState: String, Codable, Sendable, Hasha
         case .configuringGraphics: "Configuring graphics…"
         case .validating: "Validating compatibility…"
         case .ready: "Compatibility ready"
-        case .failed: "Compatibility preparation failed"
+        case .failed: String(localized: "Compatibility preparation failed", table: "Errors")
         }
     }
 }
@@ -349,9 +349,9 @@ nonisolated enum CompatibilityPreparationError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .noGameExecutable(let root): "Boreal could not identify a game executable under \(root.path)."
-        case .noCompatibleRuntime(let detail): "No compatible runtime is available. \(detail)"
-        case .incompatibleGraphics(let detail): "The graphics configuration is unavailable. \(detail)"
+        case .noGameExecutable(let root): String(localized: "Boreal could not identify a game executable under \(root.path).", table: "Errors")
+        case .noCompatibleRuntime(let detail): String(localized: "No compatible runtime is available. \(detail)", table: "Errors")
+        case .incompatibleGraphics(let detail): String(localized: "The graphics configuration is unavailable. \(detail)", table: "Errors")
         }
     }
 }
@@ -599,7 +599,7 @@ nonisolated extension RuntimeManaging {
         }
 
         guard request.runtimeIDOverride == nil else {
-            throw RuntimeManagerError.noCompatibleRuntime("The selected runtime does not satisfy the executable, prefix, or graphics constraints.")
+            throw RuntimeManagerError.noCompatibleRuntime(String(localized: "The selected runtime does not satisfy the executable, prefix, or graphics constraints.", table: "Errors"))
         }
 
         let localCandidates = await localRuntimeCandidates()
@@ -625,7 +625,7 @@ nonisolated extension RuntimeManaging {
             }
         }
 
-        throw RuntimeManagerError.noCompatibleRuntime("No verified runtime supports all required executable architectures and graphics capabilities.")
+        throw RuntimeManagerError.noCompatibleRuntime(String(localized: "No verified runtime supports all required executable architectures and graphics capabilities.", table: "Errors"))
     }
 }
 

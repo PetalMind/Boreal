@@ -22,10 +22,10 @@ nonisolated enum InstallerServiceError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .noRuntimeAvailable: "No compatible Boreal Runtime is available. Install a verified runtime first."
-        case .invalidInstaller(let url): "The selected installer is not a readable .exe or .msi file: \(url.path)."
-        case .executableNotDiscovered: "The installer finished, but Boreal couldn’t find an application executable."
-        case .firstLaunchFailed(let code): "The application exited unexpectedly during its first launch (exit code \(code))."
+        case .noRuntimeAvailable: String(localized: "No compatible Boreal Runtime is available. Install a verified runtime first.", table: "Errors")
+        case .invalidInstaller(let url): String(localized: "The selected installer is not a readable .exe or .msi file: \(url.path).", table: "Errors")
+        case .executableNotDiscovered: String(localized: "The installer finished, but Boreal couldn’t find an application executable.", table: "Errors")
+        case .firstLaunchFailed(let code): String(localized: "The application exited unexpectedly during its first launch (exit code \(String(code))).", table: "Errors")
         }
     }
 }
@@ -152,7 +152,7 @@ actor InstallerService: Installing {
             case .unknown:
                 Task { await self.waitForInstallerPrefixToBecomeIdle(environment, runtime: runtime) }
                 throw ProcessRunnerError.launchFailed(
-                    "Boreal could not verify that the installer stopped using its Windows environment."
+                    String(localized: "Boreal could not verify that the installer stopped using its Windows environment.", table: "Errors")
                 )
             }
             try Task.checkCancellation()
@@ -185,7 +185,7 @@ actor InstallerService: Installing {
                 runtimeSupportsWoW64: runtime.features?.supportsWoW64 == true
             ) else {
                 throw CompatibilityPreparationError.noCompatibleRuntime(
-                    "The installed game requires a different prefix architecture than the installer environment."
+                    String(localized: "The installed game requires a different prefix architecture than the installer environment.", table: "Errors")
                 )
             }
             let componentReferences = preparedEnvironment.configuration.graphicsComponentReferences
