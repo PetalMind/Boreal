@@ -3564,60 +3564,6 @@
         }
       }
     },
-    "priceAPIKeyForOffers" : {
-      "comment" : "Configuration guidance for loading product offers.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add an IsThereAnyDeal API key in Settings → General to load offers."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dodaj klucz API IsThereAnyDeal w Ustawienia → Ogólne, aby wczytać oferty."
-          }
-        }
-      }
-    },
-    "priceAPIKeyForPrices" : {
-      "comment" : "Configuration guidance for loading product prices.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add an IsThereAnyDeal API key in Settings → General to load prices."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dodaj klucz API IsThereAnyDeal w Ustawienia → Ogólne, aby wczytać ceny."
-          }
-        }
-      }
-    },
-    "priceDataUnavailable" : {
-      "comment" : "Shown when product price data cannot be loaded.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Price data is currently unavailable."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dane cenowe są obecnie niedostępne."
-          }
-        }
-      }
-    },
     "priceHistoryTitle" : {
       "comment" : "Product price history card title.",
       "extractionState" : "manual",
@@ -5337,6 +5283,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Te gry nie uruchomią się, dopóki problem nie zostanie rozwiązany."
+          }
+        }
+      }
+    },
+    "sortRating" : {
+      "comment" : "Sort option that orders games by their review rating.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rating"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocena"
           }
         }
       }

@@ -48,7 +48,7 @@ struct StoreGameDetailView: View {
     @Environment(BorealStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var itadCredentials = ITADCredentials.shared
-    @AppStorage(ITADPriceService.countryCodeDefaultsKey) private var itadCountryCode = "PL"
+    @AppStorage(ITADPriceService.countryCodeDefaultsKey) private var itadCountryCode = ""
     let game: StoreLibraryGame
     var discoveryGame: AppleGamingWikiGame? = nil
     var onSelectProducer: (String) -> Void = { _ in }
@@ -78,8 +78,10 @@ struct StoreGameDetailView: View {
     @State private var customApplicationID: UUID?
     @State private var coverEditorState: StoreGameCoverEditorState?
     @State private var priceHistoryRange: DiscoveryPriceHistoryRange = .threeMonths
-    @State private var priceHistory: [ITADPriceHistoryPoint] = []
+    @State private var priceHistory: [PriceHistoryStep] = []
+    @State private var inspectedApplication: WindowsApplication?
     @State private var priceHistoryLoading = false
+    @State private var selectedPriceDate: Date?
     @State private var showsAllDependencies = false
     @State private var gogAudioLanguages: [String] = []
     @State private var selectedGOGAudioLanguage = "pl-PL"
@@ -374,13 +376,16 @@ struct StoreGameDetailView: View {
             .task(id: "\(game.id)-itad-\(itadCredentials.apiKey)-\(itadCountryCode)") {
                 if let discoveryGame {
                     await store.ensureDiscoveryPrice(for: discoveryGame)
+                    await store.ensureDiscoveryReviews(for: discoveryGame)
                 }
             }
+            .sheet(item: $inspectedApplication) { EnvironmentInspectorView(application: $0) }
             .task(id: "\(game.id)-offers-\(selectedTab.rawValue)-\(priceHistoryRange.rawValue)-\(itadCredentials.apiKey)-\(itadCountryCode)") {
                 guard selectedTab == .offers, let discoveryGame else { return }
                 await store.ensureDiscoveryOffers(for: discoveryGame)
                 priceHistoryLoading = true
-                priceHistory = await store.loadDiscoveryPriceHistory(for: discoveryGame, since: priceHistoryRange.since) ?? []
+                let points = await store.loadDiscoveryPriceHistory(for: discoveryGame, since: priceHistoryRange.since) ?? []
+                priceHistory = PriceHistoryStep.lowestPrices(in: points)
                 priceHistoryLoading = false
             }
     }
@@ -403,6 +408,32 @@ struct StoreGameDetailView: View {
             )
         }
         if storeOperation != nil { operationStatus }
+        if discoveryGame == nil, let linkedApplication {
+            LaunchFailureCard(application: linkedApplication) { inspectedApplication = linkedApplication }
+        }
+        if discoveryGame == nil, selectedTab != .mods, store.modState(for: currentGame)?.pendingChanges == true {
+            pendingModsNotice
+        }
+    }
+
+    /// Switching a mod only changes the profile; without this the game would
+    /// start with the old set and nothing would say so.
+    private var pendingModsNotice: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "shippingbox").foregroundStyle(.orange).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Mod changes are not in the game yet").font(.body.weight(.semibold))
+                Text("Deploy them before you play.").foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            Button("Deploy Changes") { store.deployMods(for: currentGame) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(store.isModOperationActive(for: currentGame) || linkedApplication?.status == .running)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .borealSurface()
     }
 
     private func notice(_ title: LocalizedStringKey, message: LocalizedStringKey, symbol: String) -> some View {
@@ -1421,9 +1452,55 @@ struct StoreGameDetailView: View {
         VStack(alignment: .leading, spacing: BorealSpacing.section) {
             if discoveryGame != nil { discoveryPriceCard }
             mediaSection(width: width)
+            ratingsSection
             aboutGameSection
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var gameScores: [GameScore] {
+        GameScore.make(
+            rating: currentGame.storeRating,
+            provider: currentGame.provider,
+            steamAppID: discoveryGame?.steamAppID ?? (currentGame.provider == .steam ? currentGame.externalID : nil),
+            reviews: discoveryGame.flatMap { store.discoveryReviews[$0.id] } ?? []
+        )
+    }
+
+    @ViewBuilder private var ratingsSection: some View {
+        let scores = gameScores
+        if !scores.isEmpty {
+            detailCard("Ratings") {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 24, alignment: .topLeading)], alignment: .leading, spacing: 18) {
+                    ForEach(scores) { score in
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let url = score.url {
+                                Link(score.source, destination: url).font(.callout)
+                            } else {
+                                Text(score.source).font(.callout).foregroundStyle(.secondary)
+                            }
+                            Text(score.value).font(.title2.weight(.semibold)).monospacedDigit()
+                            if let detail = score.detail, !detail.isEmpty {
+                                Text(detail).font(.callout).foregroundStyle(.secondary)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Says why there is no price, and offers to ask again when that can help.
+    private func priceIssue(for game: AppleGamingWikiGame) -> some View {
+        let issue = store.discoveryPriceIssues[game.id] ?? (ITADPriceService.isConfigured ? .unavailable : .missingKey)
+        return HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(issue.message).foregroundStyle(.secondary)
+            if !issue.isLasting {
+                Button("Try again") { Task { await store.retryDiscoveryPrice(for: game) } }
+                    .buttonStyle(.bordered)
+            }
+        }
     }
 
     @ViewBuilder private var discoveryPriceCard: some View {
@@ -1456,7 +1533,9 @@ struct StoreGameDetailView: View {
                                 Image(systemName: "chart.line.downtrend.xyaxis")
                             }
                         }
-                        if let quality = summary.dealQuality {
+                        if summary.isAtHistoricalLow {
+                            Label("Lowest price ever", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        } else if let quality = summary.dealQuality {
                             Label(quality.title, systemImage: quality.symbol).foregroundStyle(quality == .poor ? .orange : .green)
                         }
                     }
@@ -1469,8 +1548,7 @@ struct StoreGameDetailView: View {
                     }
                     .foregroundStyle(.secondary)
                 } else {
-                    Text(ITADPriceService.isConfigured ? .Library.priceDataUnavailable : .Library.priceAPIKeyForPrices)
-                        .foregroundStyle(.secondary)
+                    priceIssue(for: discoveryGame)
                 }
                 Text(.Library.pricesByItad)
                     .font(.caption2)
@@ -1523,8 +1601,7 @@ struct StoreGameDetailView: View {
                     } else if store.isDiscoveryPriceLoading(for: discoveryGame) {
                         ProgressView(.Library.loadingOffers)
                     } else {
-                        Text(ITADPriceService.isConfigured ? .Library.priceDataUnavailable : .Library.priceAPIKeyForOffers)
-                            .foregroundStyle(.secondary)
+                        priceIssue(for: discoveryGame)
                     }
                     Text(.Library.offerLinksByItad)
                         .font(.caption2).foregroundStyle(.tertiary)
@@ -1543,6 +1620,14 @@ struct StoreGameDetailView: View {
                 if !platformNames.isEmpty || !drmNames.isEmpty {
                     Text([platformNames, drmNames].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                if let voucher = offer.voucher, !voucher.isEmpty {
+                    Label("Price with code \(voucher)", systemImage: "ticket")
+                        .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                }
+                if let expiry = offer.expiry, expiry > .now {
+                    Text("Ends \(expiry.formatted(date: .abbreviated, time: .omitted))")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 8)
@@ -1566,7 +1651,7 @@ struct StoreGameDetailView: View {
         detailCard(.Library.priceHistoryTitle) {
             Picker(.Library.period, selection: $priceHistoryRange) {
                 ForEach(DiscoveryPriceHistoryRange.allCases, id: \.self) { range in
-                    Text(range.rawValue).tag(range)
+                    Text(range.title).tag(range)
                 }
             }
             .pickerStyle(.segmented)
@@ -1578,24 +1663,55 @@ struct StoreGameDetailView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 180, alignment: .center)
             } else {
-                Chart(priceHistory.sorted { $0.timestamp < $1.timestamp }) { point in
-                    LineMark(
-                        x: .value(.Library.date, point.timestamp),
-                        y: .value(.Library.price, point.deal.price.amount)
-                    )
-                    .foregroundStyle(by: .value(.Library.store, point.shop.name))
-                    PointMark(
-                        x: .value(.Library.date, point.timestamp),
-                        y: .value(.Library.price, point.deal.price.amount)
-                    )
-                    .foregroundStyle(by: .value(.Library.store, point.shop.name))
+                // One line for the lowest price anywhere. A line per shop
+                // crossed dozens of others and hid the answer.
+                Chart {
+                    ForEach(priceHistory) { step in
+                        LineMark(
+                            x: .value(.Library.date, step.date),
+                            y: .value(.Library.price, step.price.amount)
+                        )
+                        // A price holds until the shop changes it.
+                        .interpolationMethod(.stepEnd)
+                        .lineStyle(StrokeStyle(lineWidth: 2))
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityLabel(step.date.formatted(date: .abbreviated, time: .omitted))
+                        .accessibilityValue("\(step.price.formatted), \(step.shopName)")
+                    }
+                    if let selected = selectedPriceStep {
+                        RuleMark(x: .value(.Library.date, selected.date))
+                            .foregroundStyle(.secondary.opacity(0.5))
+                            .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(selected.price.formatted).font(.callout.weight(.semibold))
+                                    Text(selected.shopName).font(.caption).foregroundStyle(.secondary)
+                                    Text(selected.date.formatted(date: .abbreviated, time: .omitted)).font(.caption).foregroundStyle(.secondary)
+                                }
+                                .padding(8)
+                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            }
+                    }
                 }
-                .chartLegend(position: .bottom, alignment: .leading)
+                .chartXSelection(value: $selectedPriceDate)
+                .chartYAxis {
+                    AxisMarks { value in
+                        AxisGridLine()
+                        AxisValueLabel {
+                            if let amount = value.as(Double.self), let currency = priceHistory.first?.price.currency {
+                                Text(ITADPrice(amount: amount, amountInt: nil, currency: currency).formatted)
+                            }
+                        }
+                    }
+                }
                 .frame(height: 220)
             }
             Text(.Library.historyByItad)
                 .font(.caption2).foregroundStyle(.tertiary)
         }
+    }
+
+    private var selectedPriceStep: PriceHistoryStep? {
+        selectedPriceDate.flatMap { date in priceHistory.last { $0.date <= date } }
     }
 
     private var dependenciesSection: some View {
@@ -2989,8 +3105,8 @@ struct StoreGameDetailView: View {
             Divider().opacity(0.45)
             HStack(spacing: 18) {
                 Label(communityReportSummary, systemImage: "person.2.fill")
-                if let profile = currentGame.compatibility, let score = profile.score {
-                    Label("\(Int(score))/5", systemImage: "star.fill")
+                if let score = currentGame.compatibility?.scoreText {
+                    Label("ProtonDB \(score)", systemImage: "star.fill")
                 }
             }
             .font(.caption.weight(.medium))
@@ -3260,9 +3376,8 @@ struct StoreGameDetailView: View {
 
     private func compatibilitySummary(_ profile: CommunityCompatibility) -> String {
         var parts = [String(localized: profile.tier.localizedTitle)]
-        if let score = profile.score { parts.append("\(Int(score))/5 \(String(localized: .Compatibility.stars))") }
         if profile.reportCount > 0 { parts.append("\(profile.reportCount.formatted()) \(String(localized: .Compatibility.reports))") }
-        if let confidence = profile.confidence, profile.score == nil {
+        if let confidence = profile.confidence {
             parts.append("\(localizedConfidence(confidence)) \(String(localized: .Compatibility.confidence))")
         }
         if let trending = profile.trendingTier, trending != profile.tier { parts.append("\(String(localized: .Compatibility.trending)): \(String(localized: trending.localizedTitle))") }
@@ -3274,9 +3389,9 @@ struct StoreGameDetailView: View {
 
     private func localizedConfidence(_ confidence: String) -> String {
         switch confidence.lowercased() {
-        case "high": String(localized: .Compatibility.highConfidence)
+        case "high", "strong", "good": String(localized: .Compatibility.highConfidence)
         case "medium", "moderate": String(localized: .Compatibility.mediumConfidence)
-        case "low": String(localized: .Compatibility.lowConfidence)
+        case "low", "weak", "inadequate": String(localized: .Compatibility.lowConfidence)
         default: confidence.capitalized
         }
     }

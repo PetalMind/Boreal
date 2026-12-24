@@ -211,14 +211,6 @@
       },
       "extractionState": "manual"
     },
-    "stars": {
-      "comment": "Unit used for a community compatibility score.",
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "stars" } },
-        "pl": { "stringUnit": { "state": "translated", "value": "gwiazdek" } }
-      },
-      "extractionState": "manual"
-    },
     "reports": {
       "comment": "Label for the number of community compatibility reports.",
       "localizations": {

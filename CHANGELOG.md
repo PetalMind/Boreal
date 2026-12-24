@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Show on the game page why the last launch failed, and offer the one repair that fits: turn on AVX, install the missing component, change the renderer or rebuild the environment. The game starts again afterwards.
+- Fix the price history, which never loaded, and its "All" range, which only asked for three months. The chart now shows the lowest price across all shops as one line.
+- Fix offers with a date-only end being able to discard every price. Show discount codes, the end of an offer and the lowest price ever.
+- Say why a price is missing (no key, rejected key, request limit, no connection, unknown game) and offer to try again.
+- Load the prices of all saved games with one request, sort them by deal, and choose the price region from a list that follows the Mac by default.
+- Add a ratings section to the game page with Steam, Metacritic and other critics, show the number of reviews, sort the library by rating, and show Steam ratings for the same game from Epic and GOG.
+- Fix ProtonDB scores being shown as "0/5", and failed ProtonDB lookups being remembered until restart.
+- Recognise a newer Nexus Mods archive as an update instead of installing a second copy, and read the mod's version and page from the file name.
+- Import several mod archives at once or drop them on the list, switch all listed mods on or off, open a mod's Nexus page, and warn on the game page when mod changes are not deployed yet.
+- Download one fixed, verified version of winetricks instead of whatever is current.
+- Translate the Mods tab into Polish.
 - Start games faster: an environment whose settings have not changed no longer runs any Wine command before the game, and a changed one is updated with one registry import instead of about twenty separate commands.
 - Recognise a crash, a missing Windows function and an unavailable processor instruction as the reason a game stopped. The diagnosis reads the end of long logs and only accepts lines that describe the failure, so it no longer blames anti-cheat, a missing component or a damaged environment by accident.
 - No longer list .NET Framework or XNA as required because of the libraries inside a Unity, FNA or MonoGame game.

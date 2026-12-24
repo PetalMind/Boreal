@@ -74,6 +74,8 @@ final class BorealStore {
     var discoveryPaginationState: AppleGamingWikiDiscoveryState = .idle
     var discoveryMetadata: [String: DiscoveryGameMetadata] = [:]
     var discoveryPriceSummaries: [String: DiscoveryPriceSummary] = [:]
+    var discoveryPriceIssues: [String: DiscoveryPriceIssue] = [:]
+    var discoveryReviews: [String: [ITADReview]] = [:]
     var discoveryGOGRevivedAvailability: [String: GOGRevivedAvailability] = [:]
     var environmentDependencyStatuses: [UUID: [RuntimeDependencyStatus]] = [:]
     var gameDiskReports: [UUID: GameDiskStorageReport] = [:]
@@ -142,6 +144,8 @@ final class BorealStore {
     var operationStates: [OperationTraceID: BorealOperationState] = [:]
     var lastCompatibilityResolutions: [UUID: CompatibilityResolution] = [:]
     var lastLaunchDiagnoses: [UUID: LaunchFailureDiagnosis] = [:]
+    /// Games with a repair in progress.
+    var launchRepairs: Set<UUID> = []
     var playSessionCheckpointTasks: [UUID: Task<Void, Never>] = [:]
     var storeOperationTasks: [String: Task<Void, Never>] = [:]
     @ObservationIgnored var gogAdditionalContentDownloadTasks: [String: Task<Void, Never>] = [:]

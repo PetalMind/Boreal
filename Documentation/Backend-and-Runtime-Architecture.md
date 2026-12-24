@@ -143,7 +143,7 @@ Boreal/
 ├── Accounts/GOG/
 ├── Tools/GOGDL/1.3.0/
 ├── Tools/Legendary/0.21.0/
-├── Tools/Winetricks/2026-09-04/
+├── Tools/Winetricks/<wersja>/
 ├── Installers/Steam/SteamSetup.exe
 ├── Logs/EnvironmentFailures/
 └── Discovery/saved-games.json
@@ -594,7 +594,7 @@ msxml                     → msxml6
 physX                     → physx
 ~~~
 
-Najpierw używany jest Support/winetricks. Fallback pobiera skrypt do Tools/Winetricks/2026-09-04/winetricks. Receipt trafia do prefix/.boreal-dependencies/<dependency> dopiero po zakończeniu całego planu verbów; po częściowym sukcesie zapisuje się marker `<dependency>.partial`. Status łączy receipt Boreal, plik `prefix/winetricks.log` (ten sam, który wypisuje `winetricks list-installed`) oraz rzeczywiste pliki w system32/syswow64, dlatego rozróżnia instalację pełną, częściową, uszkodzoną, wykrytą i zewnętrznie zainstalowaną.
+Najpierw używany jest Support/winetricks. Fallback pobiera wydanie podane w `WinetricksRelease.swift` do Tools/Winetricks/<wersja>/winetricks i sprawdza jego SHA-256, także przy każdym kolejnym użyciu kopii. Zmiana wersji wymaga zmiany sumy w tym samym pliku. Receipt trafia do prefix/.boreal-dependencies/<dependency> dopiero po zakończeniu całego planu verbów; po częściowym sukcesie zapisuje się marker `<dependency>.partial`. Status łączy receipt Boreal, plik `prefix/winetricks.log` (ten sam, który wypisuje `winetricks list-installed`) oraz rzeczywiste pliki w system32/syswow64, dlatego rozróżnia instalację pełną, częściową, uszkodzoną, wykrytą i zewnętrznie zainstalowaną.
 
 .NET Framework i XNA są wymagane automatycznie tylko wtedy, gdy sama gra lub jej launcher jest programem .NET (nagłówek CLR w pliku PE) albo używa XNA bez własnej biblioteki FNA/MonoGame. Biblioteki obok gry, na przykład `*_Data/Managed` w Unity, nie są takim dowodem.
 

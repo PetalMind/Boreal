@@ -356,6 +356,8 @@ nonisolated struct InstalledMod: Codable, Hashable, Sendable, Identifiable {
     var warnings: [String]
     var installationSource: ModInstallationSource
     var detectionKey: String?
+    /// The mod's number on Nexus Mods, read from the archive name.
+    var nexusModID: Int?
 
     init(
         id: UUID = UUID(),
@@ -373,7 +375,8 @@ nonisolated struct InstalledMod: Codable, Hashable, Sendable, Identifiable {
         requirements: [String] = [],
         warnings: [String] = [],
         installationSource: ModInstallationSource = .boreal,
-        detectionKey: String? = nil
+        detectionKey: String? = nil,
+        nexusModID: Int? = nil
     ) {
         self.id = id
         self.name = name
@@ -391,12 +394,13 @@ nonisolated struct InstalledMod: Codable, Hashable, Sendable, Identifiable {
         self.warnings = warnings
         self.installationSource = installationSource
         self.detectionKey = detectionKey
+        self.nexusModID = nexusModID
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, name, version, enabled, priority, archiveRelativePath, stagingRelativePath
         case installedAt, files, plugins, contentType, deployStrategy, requirements, warnings
-        case installationSource, detectionKey
+        case installationSource, detectionKey, nexusModID
     }
 
     init(from decoder: Decoder) throws {
@@ -417,6 +421,7 @@ nonisolated struct InstalledMod: Codable, Hashable, Sendable, Identifiable {
         warnings = try container.decodeIfPresent([String].self, forKey: .warnings) ?? []
         installationSource = try container.decodeIfPresent(ModInstallationSource.self, forKey: .installationSource) ?? .boreal
         detectionKey = try container.decodeIfPresent(String.self, forKey: .detectionKey)
+        nexusModID = try container.decodeIfPresent(Int.self, forKey: .nexusModID)
     }
 
     var isExternallyDetected: Bool { installationSource == .external }
@@ -744,6 +749,7 @@ nonisolated struct ModInstallPreview: Identifiable, Sendable {
     let fomodSelection: FomodSelectionState
 
     var isUpdate: Bool { existingModID != nil }
+    var archiveDetails: ModArchiveName { ModArchiveName(archiveName) }
 
     init(
         id: UUID = UUID(),

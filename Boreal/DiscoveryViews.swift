@@ -574,7 +574,7 @@ struct DiscoveryGameTile: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(BorealStore.self) private var store
     @State private var itadCredentials = ITADCredentials.shared
-    @AppStorage(ITADPriceService.countryCodeDefaultsKey) private var itadCountryCode = "PL"
+    @AppStorage(ITADPriceService.countryCodeDefaultsKey) private var itadCountryCode = ""
     let game: AppleGamingWikiGame
     var horizontal = false
     var scope: DiscoveryScope = .all
@@ -782,13 +782,20 @@ struct DiscoveryGameTile: View {
 
     @ViewBuilder private var discoveryPrice: some View {
         if let offer = store.discoveryPriceSummary(for: game)?.bestOffer {
-            HStack(spacing: 6) {
-                Text(offer.price.formatted)
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(.primary)
-                if let discount = offer.discountLabel {
-                    Text(discount)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(offer.price.formatted)
                         .font(.callout.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    if let discount = offer.discountLabel {
+                        Text(discount)
+                            .font(.callout.weight(.semibold))
+                            .foregroundStyle(.green)
+                    }
+                }
+                if store.discoveryPriceSummary(for: game)?.isAtHistoricalLow == true {
+                    Text("Lowest price ever")
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(.green)
                 }
             }
@@ -800,10 +807,14 @@ struct DiscoveryGameTile: View {
             Text("Price unavailable")
                 .font(.callout)
                 .foregroundStyle(.secondary)
-                .help(
-                    itadCredentials.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        ? "Add an IsThereAnyDeal API key in Settings to load prices." : "No current offer was found.")
+                .help(priceUnavailableReason)
         }
+    }
+
+    private var priceUnavailableReason: String {
+        if store.discoveryPriceSummary(for: game) != nil { return String(localized: "No current offer was found.") }
+        let issue = store.discoveryPriceIssues[game.id] ?? (ITADPriceService.isConfigured ? .unavailable : .missingKey)
+        return issue.message
     }
 
     @ViewBuilder private var storeReference: some View {
@@ -842,19 +853,56 @@ struct DiscoveryGameTile: View {
 struct SavedDiscoveryGamesView: View {
     @Environment(BorealStore.self) private var store
     var searchText: String
+    @AppStorage("savedDiscoveryGamesByDeal") private var sortsByDeal = false
+    @AppStorage(ITADPriceService.countryCodeDefaultsKey) private var itadCountryCode = ""
+    @State private var itadCredentials = ITADCredentials.shared
     @State private var selectedGame: AppleGamingWikiGame?
+
+    private var games: [AppleGamingWikiGame] {
+        let matching = store.savedDiscoveryGames.filter { searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText) }
+        guard sortsByDeal else { return matching }
+        // Equal discounts keep the order in which the games were saved.
+        return matching.enumerated().sorted { lhs, rhs in
+            let (left, right) = (dealRank(lhs.element), dealRank(rhs.element))
+            return left == right ? lhs.offset < rhs.offset : left > right
+        }.map(\.element)
+    }
+
+    private var historicalLowCount: Int {
+        store.savedDiscoveryGames.filter { store.discoveryPriceSummary(for: $0)?.isAtHistoricalLow == true }.count
+    }
+
+    private func dealRank(_ game: AppleGamingWikiGame) -> Int {
+        guard let summary = store.discoveryPriceSummary(for: game) else { return -1 }
+        return (summary.isAtHistoricalLow ? 1_000 : 0) + (summary.bestOffer?.cut ?? 0)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            BorealSectionHeader("Saved from Discovery")
+            BorealSectionHeader("Saved from Discovery") {
+                HStack(spacing: 14) {
+                    if historicalLowCount > 0 {
+                        Label("At their lowest price: \(historicalLowCount)", systemImage: "tag.fill")
+                            .font(.callout.weight(.medium))
+                            .foregroundStyle(.green)
+                    }
+                    if ITADPriceService.isConfigured {
+                        Toggle("Best deals first", isOn: $sortsByDeal).toggleStyle(.checkbox)
+                    }
+                }
+            }
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 12) {
-                    ForEach(store.savedDiscoveryGames.filter { searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText) }) { game in
+                    ForEach(games) { game in
                         DiscoveryGameTile(game: game, horizontal: true) { selectedGame = game }.frame(width: 320)
                     }
                 }
             }
         }
         .sheet(item: $selectedGame) { DiscoveryGameDetailView(game: $0) }
+        .task(id: "\(store.savedDiscoveryGames.count)-\(itadCredentials.apiKey)-\(itadCountryCode)") {
+            await store.refreshSavedDiscoveryPrices()
+        }
     }
 }
 

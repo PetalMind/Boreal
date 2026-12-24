@@ -978,9 +978,78 @@ nonisolated struct StoreRating: Codable, Hashable, Sendable {
     var label: String?
 
     var displayScore: String? {
-        if let positivePercent { return "\(positivePercent)% positive" }
+        if let positivePercent { return String(localized: "\(positivePercent)% positive") }
         if let criticScore { return "\(criticScore)/100" }
-        return label
+        return localizedLabel
+    }
+
+    /// Steam's verdict in the language of the app. Games with a handful of
+    /// reviews only carry their number there, which is shown separately.
+    var localizedLabel: String? {
+        switch label {
+        case "Overwhelmingly Positive": String(localized: "Overwhelmingly positive")
+        case "Very Positive": String(localized: "Very positive")
+        case "Positive": String(localized: "Positive")
+        case "Mostly Positive": String(localized: "Mostly positive")
+        case "Mixed": String(localized: "Mixed reviews")
+        case "Mostly Negative": String(localized: "Mostly negative")
+        case "Negative": String(localized: "Negative")
+        case "Very Negative": String(localized: "Very negative")
+        case "Overwhelmingly Negative": String(localized: "Overwhelmingly negative")
+        default: nil
+        }
+    }
+
+    /// Orders games by rating. Uses the lower end of the confidence interval
+    /// (Wilson, 95 %), so three good reviews do not outrank three thousand.
+    var sortScore: Double? {
+        if let positivePercent, let reviewCount, reviewCount > 0 {
+            let share = Double(positivePercent) / 100, count = Double(reviewCount), z = 1.96
+            let centre = share + z * z / (2 * count)
+            let margin = z * (share * (1 - share) / count + z * z / (4 * count * count)).squareRoot()
+            return (centre - margin) / (1 + z * z / count)
+        }
+        return criticScore.map { Double($0) / 100 }
+    }
+}
+
+/// One line of the ratings on a game's page.
+nonisolated struct GameScore: Hashable, Sendable, Identifiable {
+    let source: String
+    let value: String
+    let detail: String?
+    let url: URL?
+
+    var id: String { source }
+
+    static func make(rating: StoreRating?, provider: GameLibraryProvider, steamAppID: String?, reviews: [ITADReview]) -> [GameScore] {
+        var scores: [GameScore] = []
+        // Percentages only ever come from Steam reviews.
+        if let percent = rating?.positivePercent {
+            let count = rating?.reviewCount.map { String(localized: "\($0) reviews") }
+            scores.append(GameScore(
+                source: "Steam", value: "\(percent)%",
+                detail: [rating?.localizedLabel, count].compactMap { $0 }.joined(separator: " · "),
+                url: steamAppID.flatMap { URL(string: "https://store.steampowered.com/app/\($0)/#app_reviews_hash") }
+            ))
+        }
+        if let critics = rating?.criticScore {
+            scores.append(GameScore(
+                source: provider == .gog ? String(localized: "Critics") : "Metacritic",
+                value: "\(critics)/100", detail: nil, url: nil
+            ))
+        }
+        for review in reviews {
+            guard let score = review.score else { continue }
+            let known = review.source == "Steam" ? "Steam" : (review.source == "Metascore" ? "Metacritic" : review.source)
+            guard !scores.contains(where: { $0.source == known }) else { continue }
+            scores.append(GameScore(
+                source: known, value: known == "Steam" ? "\(score)%" : "\(score)/100",
+                detail: review.count.map { String(localized: "\($0) reviews") },
+                url: URL(string: review.url)
+            ))
+        }
+        return scores
     }
 }
 
@@ -1290,6 +1359,9 @@ nonisolated struct CommunityCompatibility: Codable, Hashable, Sendable {
     var sourceURL: String? = nil
     var platform: String? = nil
     var sourceUpdatedAt: Date? = nil
+
+    /// ProtonDB reports its score as a share between 0 and 1.
+    var scoreText: String? { score.map { "\(Int((min(max($0, 0), 1) * 100).rounded()))/100" } }
 }
 
 nonisolated enum LibrarySyncState: Equatable, Sendable {

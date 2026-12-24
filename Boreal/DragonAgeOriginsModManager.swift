@@ -445,8 +445,8 @@ nonisolated struct DragonAgeOriginsModManager: GameModManaging, Sendable {
 
             let mod = InstalledMod(
                 id: replacement?.id ?? stagingID,
-                name: URL(fileURLWithPath: preview.archiveName).deletingPathExtension().lastPathComponent,
-                version: replacement?.version,
+                name: preview.archiveDetails.name,
+                version: preview.archiveDetails.version ?? replacement?.version,
                 enabled: replacement?.enabled ?? true,
                 priority: replacement?.priority ?? current.mods.count,
                 archiveRelativePath: "Archives/\(archiveName)",
@@ -457,7 +457,8 @@ nonisolated struct DragonAgeOriginsModManager: GameModManaging, Sendable {
                 contentType: analysis.contentType,
                 deployStrategy: analysis.deployStrategy,
                 requirements: analysis.requirements,
-                warnings: analysis.warnings
+                warnings: analysis.warnings,
+                nexusModID: preview.archiveDetails.nexusModID ?? replacement?.nexusModID
             )
             var mods = current.mods
             if let index = replacement.flatMap({ replacement in mods.firstIndex { $0.id == replacement.id } }) {

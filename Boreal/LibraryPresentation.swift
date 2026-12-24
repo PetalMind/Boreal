@@ -1,7 +1,7 @@
 import Foundation
 
 nonisolated enum LibrarySort: String, CaseIterable, Sendable {
-    case nameAscending, nameDescending, lastUsed, playtime, compatibility, installedFirst
+    case nameAscending, nameDescending, lastUsed, playtime, rating, compatibility, installedFirst
 
     var title: LocalizedStringResource {
         switch self {
@@ -9,6 +9,7 @@ nonisolated enum LibrarySort: String, CaseIterable, Sendable {
         case .nameDescending: .Library.sortNameDescending
         case .lastUsed: .Library.sortLastUsed
         case .playtime: .Library.playtime
+        case .rating: .Library.sortRating
         case .compatibility: .Library.compatibilityTitle
         case .installedFirst: .Library.sortInstalledFirst
         }
@@ -20,6 +21,7 @@ nonisolated enum LibrarySort: String, CaseIterable, Sendable {
         case .nameDescending: "textformat.abc.dottedunderline"
         case .lastUsed: "clock"
         case .playtime: "hourglass"
+        case .rating: "star"
         case .compatibility: "checkmark.seal"
         case .installedFirst: "arrow.down.circle"
         }
@@ -200,6 +202,7 @@ nonisolated struct LibraryItem: Identifiable, Hashable, Sendable {
     let supportsNativeMacOS: Bool
     let compatibility: CompatibilityRating
     let status: LibraryStatus
+    var ratingScore: Double? = nil
 
     var statusText: String { status.searchTitle }
     var localizedStatusText: LocalizedStringResource { status.title }
@@ -356,7 +359,8 @@ nonisolated enum LibraryProjector {
                 storageIsEstimate: usableLinkedApp == nil && game.storageBytes == nil && game.sizeEstimate?.installedBytes != nil,
                 supportsNativeMacOS: game.supportsNativeMacOS == true,
                 compatibility: compatibility,
-                status: status
+                status: status,
+                ratingScore: game.storeRating?.sortScore
             )
         }
         return apps + games
@@ -456,6 +460,8 @@ nonisolated enum LibraryProjector {
             if lhs.lastUsed != rhs.lastUsed { return (lhs.lastUsed ?? .distantPast) > (rhs.lastUsed ?? .distantPast) }
         case .playtime:
             if lhs.playtimeMinutes != rhs.playtimeMinutes { return (lhs.playtimeMinutes ?? -1) > (rhs.playtimeMinutes ?? -1) }
+        case .rating:
+            if lhs.ratingScore != rhs.ratingScore { return (lhs.ratingScore ?? -1) > (rhs.ratingScore ?? -1) }
         case .compatibility:
             if rank(lhs.compatibility) != rank(rhs.compatibility) { return rank(lhs.compatibility) > rank(rhs.compatibility) }
         case .installedFirst:

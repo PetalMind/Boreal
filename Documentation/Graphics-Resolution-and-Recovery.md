@@ -35,5 +35,12 @@ are rejected while the prefix is in use. Prefix mutations remain blocked even
 when a Steam client outlives its game: the client must close before a different
 graphics configuration can be applied.
 
+After a failed launch the game page shows the diagnosed cause and at most one
+repair (`LaunchRepair.suggestion`): turn on AVX, install the component named in
+the log, change the renderer, or rebuild the environment. The player starts
+every repair; a rebuild also asks for confirmation. Games in the shared Steam
+environment are never offered a renderer change or a rebuild, because both would
+affect other games. Causes outside Boreal, such as anti-cheat, get advice only.
+
 Legacy test profiles A–E remain available in Developer Mode. Normal mode keeps
 individual wrapper and legacy API controls.

@@ -124,6 +124,91 @@ extension BorealStore {
         return diagnosis
     }
 
+    /// The one change most likely to help after a failed launch.
+    func suggestedLaunchRepair(for applicationID: UUID) async -> LaunchRepair? {
+        guard let application = application(id: applicationID),
+              let diagnosis = lastLaunchDiagnoses[applicationID] else { return nil }
+        let report = application.lastGraphicsResolution
+        let environmentID = application.environmentID
+        var failed = Set((application.compatibilityFallbackEvents ?? [])
+            .filter { $0.environmentID == environmentID }
+            .map(\.failedBackend))
+        if let backend = lastLaunchPlans[applicationID]?.graphicsStack?.backend ?? report?.selected.stack.backend { failed.insert(backend) }
+        return LaunchRepair.suggestion(for: LaunchRepair.Context(
+            diagnosis: diagnosis,
+            profile: compatibilityProfile(for: application),
+            usesSharedSteamEnvironment: application.usesSharedSteamGameSession,
+            hasFixedBackend: GameGraphicsProfiles.profile(for: application)?.enforcedBackend != nil,
+            availableBackends: report?.rankedCandidates.filter(\.isAvailable).map(\.stack.backend) ?? [],
+            failedBackends: failed,
+            missingDependencies: diagnosis.category == .missingDependency
+                ? await missingDependencies(for: application, diagnosis: diagnosis) : []
+        ))
+    }
+
+    /// Applies a repair the player confirmed, then starts the game again.
+    func performLaunchRepair(_ repair: LaunchRepair, for applicationID: UUID) async throws {
+        guard let application = application(id: applicationID), launchRepairs.insert(applicationID).inserted else { return }
+        defer { launchRepairs.remove(applicationID) }
+        switch repair {
+        case .installDependencies:
+            try await repairLastLaunchFailure(for: applicationID)
+        case .enableAVX, .changeGraphicsBackend:
+            var profile = compatibilityProfile(for: application)
+            if case .changeGraphicsBackend(let backend) = repair { profile.graphicsBackend = backend } else { profile.advertisesAVX = true }
+            updateCompatibilityProfile(for: applicationID, profile: profile)
+            try await waitUntilIdle(applicationID)
+            // A renderer that cannot be prepared puts the old profile back and
+            // explains itself in an alert; starting the game would only repeat the crash.
+            guard let updated = self.application(id: applicationID).map(compatibilityProfile(for:)),
+                  updated.graphicsBackend == profile.graphicsBackend,
+                  updated.advertisesAVX == profile.advertisesAVX else { return }
+        case .rebuildEnvironment:
+            guard let record = environment(id: application.environmentID),
+                  let managed = managedEnvironment(from: record),
+                  let runtime = try await awaitRuntime(id: managed.runtimeID) else {
+                throw InstallerServiceError.noRuntimeAvailable
+            }
+            lastLaunchDiagnoses[applicationID] = nil
+            let engine = runtime.engine ?? .wine
+            if let provider = application.storeProvider, [.epic, .gog].contains(provider) {
+                recreateEnvironment(applicationID, with: engine, launchWhenReady: true)
+            } else {
+                recreateStandaloneEnvironment(
+                    applicationID,
+                    profile: compatibilityProfile(for: application),
+                    previousProfile: application.compatibilityProfile,
+                    engine: engine,
+                    launchWhenReady: true
+                )
+            }
+            return
+        }
+        // The player may have started the game while a component was installing.
+        guard let current = self.application(id: applicationID)?.status, current != .running, !current.isBusy else { return }
+        retry(applicationID)
+    }
+
+    private func waitUntilIdle(_ applicationID: UUID) async throws {
+        while application(id: applicationID)?.status.isBusy == true {
+            try await Task.sleep(for: .milliseconds(200))
+        }
+    }
+
+    private func missingDependencies(for application: WindowsApplication, diagnosis: LaunchFailureDiagnosis) async -> [RuntimeDependency] {
+        let analyzed = await analyzeDependencies(for: application.id)
+        let analyzedMissing = analyzed.filter { !$0.isInstalled && $0.confidence == .high }.map(\.dependency)
+        let statuses = dependencyStatuses(for: application.environmentID, application: application)
+        let statusRequired = statuses
+            .filter { !$0.state.satisfiesDependency && $0.state != .installing && $0.recommendation == .required }
+            .map(\.dependency)
+        let installed = Set(statuses.filter { $0.state.satisfiesDependency }.map(\.dependency))
+        let profileRequired = compatibilityProfile(for: application).dependencyOverrides.filter { !installed.contains($0) }
+        // Wine's own copy counts as present, yet the log shows that it was not enough.
+        let named = diagnosis.dependency.map { [$0] } ?? []
+        return Set(named + analyzedMissing + statusRequired + profileRequired).sorted { $0.rawValue < $1.rawValue }
+    }
+
     /// Runs only the confirmed, prefix-mutating repair currently supported by
     /// the diagnostic model. The caller owns the confirmation step; this
     /// method always snapshots the environment before installing anything.
@@ -145,15 +230,7 @@ extension BorealStore {
             throw InstallerServiceError.noRuntimeAvailable
         }
 
-        let analyzed = await analyzeDependencies(for: applicationID)
-        let analyzedMissing = analyzed.filter { !$0.isInstalled && $0.confidence == .high }.map(\.dependency)
-        let statuses = dependencyStatuses(for: application.environmentID, application: application)
-        let statusRequired = statuses
-            .filter { !$0.state.satisfiesDependency && $0.state != .installing && $0.recommendation == .required }
-            .map(\.dependency)
-        let installed = Set(statuses.filter { $0.state.satisfiesDependency }.map(\.dependency))
-        let profileRequired = compatibilityProfile(for: application).dependencyOverrides.filter { !installed.contains($0) }
-        let dependencies = Set(analyzedMissing + statusRequired + profileRequired).sorted { $0.rawValue < $1.rawValue }
+        let dependencies = await missingDependencies(for: application, diagnosis: diagnosis)
         guard !dependencies.isEmpty else { throw LaunchRepairError.noActionableDependency }
 
         let trace = OperationTraceID()

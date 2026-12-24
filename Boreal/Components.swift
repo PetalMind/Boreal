@@ -452,9 +452,17 @@ struct StoreRatingBadge: View {
 
     var body: some View {
         if let rating, let score = rating.displayScore {
-            Label(score, systemImage: "star.fill")
-                .font(.callout.weight(.medium))
-                .help(rating.label ?? "Store rating")
+            HStack(spacing: 5) {
+                Image(systemName: "star.fill")
+                Text(score)
+                // A percentage means little without the number of votes behind it.
+                if rating.positivePercent != nil, let count = rating.reviewCount {
+                    Text("(\(count.formatted(.number.notation(.compactName))))").opacity(0.75)
+                }
+            }
+            .font(.callout.weight(.medium))
+            .accessibilityElement(children: .combine)
+            .help(rating.localizedLabel ?? String(localized: "Store rating"))
         }
     }
 }

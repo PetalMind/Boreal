@@ -337,8 +337,8 @@ nonisolated struct ModManager: Sendable {
             }
             let mod = InstalledMod(
                 id: modID,
-                name: URL(fileURLWithPath: preview.archiveName).deletingPathExtension().lastPathComponent,
-                version: replacement?.version,
+                name: preview.archiveDetails.name,
+                version: preview.archiveDetails.version ?? replacement?.version,
                 enabled: replacement?.enabled ?? true,
                 priority: replacement?.priority ?? current.mods.count,
                 archiveRelativePath: "Archives/\(archiveName)",
@@ -347,7 +347,8 @@ nonisolated struct ModManager: Sendable {
                 files: files,
                 plugins: pluginRecords,
                 contentType: preview.contentType,
-                deployStrategy: preview.deployStrategy
+                deployStrategy: preview.deployStrategy,
+                nexusModID: preview.archiveDetails.nexusModID ?? replacement?.nexusModID
             )
             var mods = current.mods
             if let index = replacement.flatMap({ replacement in mods.firstIndex { $0.id == replacement.id } }) {

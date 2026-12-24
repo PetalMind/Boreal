@@ -376,8 +376,8 @@ nonisolated struct WitcherModManager: GameModManaging, Sendable {
             try fileManager.copyItem(at: preview.archiveURL, to: archiveDirectory.appending(path: archiveName))
             let mod = InstalledMod(
                 id: replacement?.id ?? stagingID,
-                name: URL(fileURLWithPath: preview.archiveName).deletingPathExtension().lastPathComponent,
-                version: replacement?.version,
+                name: preview.archiveDetails.name,
+                version: preview.archiveDetails.version ?? replacement?.version,
                 enabled: replacement?.enabled ?? true,
                 priority: replacement?.priority ?? current.mods.count,
                 archiveRelativePath: "Archives/\(archiveName)",
@@ -388,7 +388,8 @@ nonisolated struct WitcherModManager: GameModManaging, Sendable {
                 contentType: analysis.contentType,
                 deployStrategy: analysis.deployStrategy,
                 requirements: analysis.requirements,
-                warnings: analysis.warnings
+                warnings: analysis.warnings,
+                nexusModID: preview.archiveDetails.nexusModID ?? replacement?.nexusModID
             )
             var mods = current.mods
             if let replacement,
@@ -1391,7 +1392,8 @@ private extension WitcherModManager {
               components.allSatisfy({ $0.caseInsensitiveCompare(first) == .orderedSame }),
               URL(fileURLWithPath: first).pathExtension.isEmpty,
               !["CookedPC", "UserContent"].contains(where: { $0.caseInsensitiveCompare(first) == .orderedSame }) else {
-            return sanitizedPackageName(mod.name)
+            // Two mods from different pages can share a name.
+            return sanitizedPackageName([mod.name, mod.nexusModID.map(String.init)].compactMap { $0 }.joined(separator: "-"))
         }
         return first
     }

@@ -27,7 +27,10 @@ actor ProtonStoreCompatibilityService: CommunityCompatibilityLoading {
     private let session: URLSession
     private let proton: any ProtonCompatibilityLoading
     private var cachedProfiles: [String: CommunityCompatibility] = [:]
-    private var missingProfiles: Set<String> = []
+    /// When the last attempt found nothing. A failed connection looks the same
+    /// as a game without reports, so the answer is only kept for a while.
+    private var missingProfiles: [String: Date] = [:]
+    private static let missingProfileLifetime: TimeInterval = 15 * 60
 
     init(session: URLSession = .shared) {
         self.session = session
@@ -37,7 +40,7 @@ actor ProtonStoreCompatibilityService: CommunityCompatibilityLoading {
     func profile(for game: StoreLibraryGame) async -> CommunityCompatibility? {
         let key = "\(game.provider.rawValue)|\(game.externalID)|\(Self.normalized(game.name))"
         if let cached = cachedProfiles[key] { return cached }
-        if missingProfiles.contains(key) { return nil }
+        if let missedAt = missingProfiles[key], Date.now.timeIntervalSince(missedAt) < Self.missingProfileLifetime { return nil }
 
         let appID: String?
         if game.provider == .steam, game.externalID.allSatisfy(\.isNumber) {
@@ -46,7 +49,7 @@ actor ProtonStoreCompatibilityService: CommunityCompatibilityLoading {
             appID = await resolveSteamAppID(for: game)
         }
         guard let appID, var profile = await proton.profile(appID: appID) else {
-            missingProfiles.insert(key)
+            missingProfiles[key] = .now
             return nil
         }
         profile.sourceURL = "https://www.protondb.com/app/\(appID)"

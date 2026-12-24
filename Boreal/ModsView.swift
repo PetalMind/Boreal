@@ -17,10 +17,10 @@ struct ModsView: View {
 
         var title: String {
             switch self {
-            case .all: "All Mods"
-            case .enabled: "Enabled"
-            case .disabled: "Disabled"
-            case .conflicts: "Conflicts"
+            case .all: String(localized: "All Mods")
+            case .enabled: String(localized: "Enabled")
+            case .disabled: String(localized: "Disabled")
+            case .conflicts: String(localized: "Conflicts")
             case .content(let type): type.displayName
             }
         }
@@ -65,9 +65,9 @@ struct ModsView: View {
 
         var title: String {
             switch self {
-            case .priority: "Priority"
-            case .name: "Name"
-            case .recentlyInstalled: "Recently installed"
+            case .priority: String(localized: "Priority")
+            case .name: String(localized: "Name")
+            case .recentlyInstalled: String(localized: "Recently installed")
             }
         }
     }
@@ -78,6 +78,10 @@ struct ModsView: View {
     @State private var tab: Tab = .mods
     @State private var showsImporter = false
     @State private var installPreview: ModInstallPreview?
+    /// Archives waiting for their turn: each one is checked and confirmed separately.
+    @State private var importQueue: [URL] = []
+    @State private var isInspectingImport = false
+    @State private var isDropTarget = false
     @State private var showsNewProfile = false
     @State private var newProfileName = ""
     @State private var modToRemove: InstalledMod?
@@ -182,6 +186,7 @@ struct ModsView: View {
             searchText = ""
             sort = .priority
             versionDraft = ""
+            importQueue = []
             if isGTAIVGame {
                 store.refreshGTAIVXLiveLess(for: game)
             } else {
@@ -210,13 +215,30 @@ struct ModsView: View {
         .fileImporter(
             isPresented: $showsImporter,
             allowedContentTypes: Self.archiveTypes,
-            allowsMultipleSelection: false
+            allowsMultipleSelection: true
         ) { result in
-            guard case .success(let urls) = result, let url = urls.first else { return }
-            Task { @MainActor in
-                installPreview = await store.inspectModArchive(url, for: game)
+            guard case .success(let urls) = result else { return }
+            enqueueImports(urls)
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            guard acceptsArchives else { return false }
+            let archives = urls.filter { url in
+                Self.archiveTypes.contains { UTType(filenameExtension: url.pathExtension)?.conforms(to: $0) == true }
+            }
+            enqueueImports(archives)
+            return !archives.isEmpty
+        } isTargeted: { isDropTarget = $0 && acceptsArchives }
+        .overlay {
+            if isDropTarget {
+                RoundedRectangle(cornerRadius: BorealRadius.surface, style: .continuous)
+                    .strokeBorder(Color.accentColor, lineWidth: 2)
+                    .allowsHitTesting(false)
             }
         }
+        .onChange(of: store.isModOperationActive(for: game)) { _, isActive in
+            if !isActive { inspectNextImport() }
+        }
+        .onChange(of: installPreview?.id) { _, _ in inspectNextImport() }
         .sheet(item: $installPreview) { preview in
             ModInstallPreviewSheet(
                 preview: preview,
@@ -299,12 +321,12 @@ struct ModsView: View {
                         || store.isModOperationActive(for: game)
                 )
             }
-            if state?.adapter == .witcher3 {
+            if let nexusURL = state?.adapter.nexusURL {
                 Button("Nexus Mods", systemImage: "safari") {
-                    NSWorkspace.shared.open(Witcher3Adapter.nexusURL)
+                    NSWorkspace.shared.open(nexusURL)
                 }
                 .buttonStyle(.bordered)
-                .help("Browse Witcher 3 mods on Nexus Mods. Download an archive, then import it into Boreal.")
+                .help("Browse mods for this game on Nexus Mods. Download archives, then drop them here.")
             }
         }
     }
@@ -570,12 +592,12 @@ struct ModsView: View {
                                     ? "Witcher 2 roots synchronized"
                                 : state.adapter == .witcher3
                                     ? "Witcher 3 load order synchronized"
-                                : "Plugins \(health.pluginsSynchronized ? "synchronized" : "out of sync")",
+                                : health.pluginsSynchronized ? "Plugins synchronized" : "Plugins out of sync",
                             symbol: state.adapter == .gtaSanAndreas || state.adapter == .gtaSanAndreasDefinitiveEdition
                                 ? "shippingbox"
                                 : state.adapter == .witcher2 || state.adapter == .witcher3 ? "folder" : "list.number"
                         )
-                        healthItem("Vanilla \(health.vanillaFilesProtected ? "protected" : "at risk")", symbol: "lock.shield")
+                        healthItem(health.vanillaFilesProtected ? "Original files protected" : "Original files at risk", symbol: "lock.shield")
                     }
                     if !health.externalChanges.isEmpty {
                         Text("\(health.externalChanges.count) managed files changed externally")
@@ -613,7 +635,7 @@ struct ModsView: View {
         }
     }
 
-    private func healthItem(_ title: String, symbol: String) -> some View {
+    private func healthItem(_ title: LocalizedStringKey, symbol: String) -> some View {
         Label(title, systemImage: symbol)
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -661,6 +683,22 @@ struct ModsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
+                    Menu {
+                        Button("Enable all", systemImage: "checkmark.circle") {
+                            store.setModsEnabled(true, modIDs: Set(visibleMods.map(\.id)), for: game)
+                        }
+                        .disabled(!visibleMods.contains { !$0.enabled })
+                        Button("Disable all", systemImage: "circle") {
+                            store.setModsEnabled(false, modIDs: Set(visibleMods.map(\.id)), for: game)
+                        }
+                        .disabled(!visibleMods.contains(where: \.enabled))
+                    } label: {
+                        Label("Listed mods", systemImage: "checklist")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .help("Applies to the mods that match the current filter and search.")
+                    .disabled(visibleMods.isEmpty || store.isModOperationActive(for: game))
                     Menu {
                         ForEach(ModSort.allCases) { value in
                             Button {
@@ -808,6 +846,9 @@ struct ModsView: View {
                     }
                     .disabled(mod.isExternallyDetected && state.adapter != .witcher3)
                     Divider()
+                    if let page = state.adapter.nexusPage(for: mod) {
+                        Button("Open mod page", systemImage: "safari") { NSWorkspace.shared.open(page) }
+                    }
                     Button("Open Files", systemImage: "folder") {
                         store.openModFiles(mod.id, for: game)
                     }
@@ -854,7 +895,7 @@ struct ModsView: View {
             TableColumn("Status", content: { (mod: InstalledMod) in
                 let conflicts = state.conflicts.filter { $0.modIDs.contains(mod.id) }.count
                 Label(
-                    conflicts == 0 ? "Ready" : "\(conflicts) conflict\(conflicts == 1 ? "" : "s")",
+                    conflicts == 0 ? "Ready" : "\(conflicts) conflicts",
                     systemImage: conflicts == 0 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
                 )
                 .font(.caption.weight(.medium))
@@ -929,6 +970,9 @@ struct ModsView: View {
 
                 DetailRow(title: "Source", value: mod.installationSource.displayName, symbol: "externaldrive")
                 modVersionEditor(for: mod)
+                if let page = state.adapter.nexusPage(for: mod) {
+                    Link("Check for a newer version on Nexus Mods", destination: page).font(.callout)
+                }
                 DetailRow(title: "Content", value: mod.contentType.displayName, symbol: "square.stack.3d.up")
                 DetailRow(title: "Deployment", value: mod.deployStrategy.displayName, symbol: "arrow.down.app")
                 DetailRow(title: "Files", value: "\(mod.files.count)", symbol: "doc.on.doc")
@@ -1099,9 +1143,36 @@ struct ModsView: View {
                     .font(.caption)
                     .foregroundStyle(.orange)
             } else {
-                Text("Enter the release version manually, for example 1.2.0 or SA:DE 1.0.6.")
+                Text("Filled in from Nexus Mods file names. You can also enter it yourself.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var acceptsArchives: Bool {
+        !isGTAIVGame && !isUnsupportedDefinitiveEdition && state != nil
+    }
+
+    private func enqueueImports(_ urls: [URL]) {
+        importQueue.append(contentsOf: urls)
+        inspectNextImport()
+    }
+
+    private func inspectNextImport() {
+        guard installPreview == nil, !isInspectingImport, !importQueue.isEmpty,
+              !store.isModOperationActive(for: game) else { return }
+        let url = importQueue.removeFirst()
+        let gameID = game.id
+        isInspectingImport = true
+        Task { @MainActor in
+            let preview = await store.inspectModArchive(url, for: game)
+            isInspectingImport = false
+            if let preview, preview.gameID == gameID {
+                installPreview = preview
+            } else {
+                // The store has already reported the unreadable archive.
+                inspectNextImport()
             }
         }
     }
@@ -1457,6 +1528,10 @@ private struct ModInstallPreviewSheet: View {
                         Label(warning, systemImage: "exclamationmark.triangle.fill")
                             .font(.callout)
                             .foregroundStyle(.orange)
+                    }
+
+                    if let version = preview.archiveDetails.version {
+                        previewRow("Version", value: version)
                     }
 
                     if preview.isUpdate {

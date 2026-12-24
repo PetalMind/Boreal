@@ -266,6 +266,17 @@ extension BorealStore {
         persistModState(state, for: game)
     }
 
+    func setModsEnabled(_ enabled: Bool, modIDs: Set<UUID>, for game: StoreLibraryGame) {
+        guard var state = modStates[game.id] else { return }
+        var changed = false
+        for index in state.mods.indices where modIDs.contains(state.mods[index].id) && state.mods[index].enabled != enabled {
+            guard !state.mods[index].isExternallyDetected || state.adapter == .witcher3 else { continue }
+            state.mods[index].enabled = enabled
+            changed = true
+        }
+        if changed { persistModState(state, for: game) }
+    }
+
     func setModVersion(_ version: String?, modID: UUID, for game: StoreLibraryGame) {
         guard var state = modStates[game.id], let index = state.mods.firstIndex(where: { $0.id == modID }) else { return }
         guard !state.mods[index].isExternallyDetected else { return }

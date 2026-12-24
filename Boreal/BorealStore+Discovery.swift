@@ -289,6 +289,7 @@ extension BorealStore {
 
     func invalidateDiscoveryPrices() {
         discoveryPriceSummaries.removeAll()
+        discoveryPriceIssues.removeAll()
         discoveryPriceAccessOrder.removeAll()
         discoveryPriceLoads.removeAll()
         discoveryOffersLoads.removeAll()
@@ -296,29 +297,59 @@ extension BorealStore {
     }
 
     func ensureDiscoveryPrice(for game: AppleGamingWikiGame) async {
-        guard discoveryPriceSummaries[game.id] == nil else { return }
+        guard needsDiscoveryPrice(game.id) else { return }
         guard discoveryPriceLoads.insert(game.id).inserted else {
             await waitForDiscoveryPriceLoadToFinish(for: game.id)
-            guard !Task.isCancelled else { return }
-            await ensureDiscoveryPrice(for: game)
             return
         }
         await discoveryPriceGate.acquire()
-        guard !Task.isCancelled else {
-            discoveryPriceLoads.remove(game.id)
-            await discoveryPriceGate.release()
-            return
-        }
-        var resolvedGame = game
-        if let metadata = discoveryMetadata[game.id] {
-            resolvedGame.steamAppID = metadata.steamAppID ?? game.steamAppID
-        }
-        let summary = await services.discoveryPricing.loadOverview(for: resolvedGame)
+        if !Task.isCancelled { await loadDiscoveryPrices(for: [game]) }
         discoveryPriceLoads.remove(game.id)
-        if !Task.isCancelled, let summary {
-            cacheDiscoveryPriceSummary(summary, for: game.id)
-        }
         await discoveryPriceGate.release()
+    }
+
+    func retryDiscoveryPrice(for game: AppleGamingWikiGame) async {
+        discoveryPriceIssues[game.id] = nil
+        await ensureDiscoveryPrice(for: game)
+    }
+
+    /// One request covers the whole saved list, instead of three per game.
+    func refreshSavedDiscoveryPrices() async {
+        let games = savedDiscoveryGames.filter { needsDiscoveryPrice($0.id) && !discoveryPriceLoads.contains($0.id) }
+        guard ITADPriceService.isConfigured, !games.isEmpty else { return }
+        let ids = Set(games.map(\.id))
+        discoveryPriceLoads.formUnion(ids)
+        await loadDiscoveryPrices(for: games)
+        discoveryPriceLoads.subtract(ids)
+    }
+
+    private func needsDiscoveryPrice(_ id: String) -> Bool {
+        if let summary = discoveryPriceSummaries[id] { return !summary.isFresh() }
+        return discoveryPriceIssues[id]?.isLasting != true
+    }
+
+    private func loadDiscoveryPrices(for games: [AppleGamingWikiGame]) async {
+        let resolved = games.map { game in
+            var game = game
+            game.steamAppID = game.steamAppID ?? discoveryMetadata[game.id]?.steamAppID
+            return game
+        }
+        do {
+            let summaries = try await services.discoveryPricing.loadOverviews(for: resolved)
+            for game in games {
+                if let summary = summaries[game.id] {
+                    discoveryPriceIssues[game.id] = nil
+                    loadedDiscoveryOffers.remove(game.id)
+                    cacheDiscoveryPriceSummary(summary, for: game.id)
+                } else {
+                    discoveryPriceIssues[game.id] = .notListed
+                }
+            }
+        } catch {
+            // Leaving the screen cancels the request; that says nothing about the service.
+            guard !Task.isCancelled else { return }
+            for game in games { discoveryPriceIssues[game.id] = error as? DiscoveryPriceIssue ?? .unavailable }
+        }
     }
 
     func ensureDiscoveryOffers(for game: AppleGamingWikiGame) async {
@@ -327,11 +358,7 @@ extension BorealStore {
         guard var summary = discoveryPriceSummaries[game.id],
               !loadedDiscoveryOffers.contains(game.id),
               discoveryOffersLoads.insert(game.id).inserted else { return }
-        guard !Task.isCancelled else {
-            discoveryOffersLoads.remove(game.id)
-            return
-        }
-        let offers = await services.discoveryPricing.loadOffers(for: summary.itadGameID)
+        let offers = try? await services.discoveryPricing.loadOffers(for: summary.itadGameID)
         discoveryOffersLoads.remove(game.id)
         guard !Task.isCancelled, let offers else { return }
         summary.offers = offers
@@ -343,7 +370,17 @@ extension BorealStore {
         await ensureDiscoveryPrice(for: game)
         guard !Task.isCancelled,
               let itadGameID = discoveryPriceSummaries[game.id]?.itadGameID else { return nil }
-        return await services.discoveryPricing.loadHistory(for: itadGameID, since: since)
+        return try? await services.discoveryPricing.loadHistory(for: itadGameID, since: since)
+    }
+
+    /// Critic and player scores from other sites, for the game's page.
+    func ensureDiscoveryReviews(for game: AppleGamingWikiGame) async {
+        guard discoveryReviews[game.id] == nil else { return }
+        await ensureDiscoveryPrice(for: game)
+        guard !Task.isCancelled,
+              let itadGameID = discoveryPriceSummaries[game.id]?.itadGameID,
+              let reviews = try? await services.discoveryPricing.loadReviews(for: itadGameID) else { return }
+        discoveryReviews[game.id] = reviews
     }
 
     func discoveryStoreDetails(for game: AppleGamingWikiGame) async -> StoreLibraryGame? {

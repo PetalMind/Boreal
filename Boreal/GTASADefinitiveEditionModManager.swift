@@ -339,8 +339,8 @@ nonisolated struct GTASADefinitiveEditionModManager: GameModManaging, Sendable {
             try fileManager.copyItem(at: preview.archiveURL, to: archiveDirectory.appending(path: archiveName))
             let mod = InstalledMod(
                 id: replacement?.id ?? stagingID,
-                name: URL(fileURLWithPath: preview.archiveName).deletingPathExtension().lastPathComponent,
-                version: replacement?.version,
+                name: preview.archiveDetails.name,
+                version: preview.archiveDetails.version ?? replacement?.version,
                 enabled: replacement?.enabled ?? true,
                 priority: replacement?.priority ?? current.mods.count,
                 archiveRelativePath: "Archives/\(archiveName)",
@@ -350,7 +350,8 @@ nonisolated struct GTASADefinitiveEditionModManager: GameModManaging, Sendable {
                 contentType: preview.contentType,
                 deployStrategy: preview.deployStrategy,
                 requirements: preview.requirements,
-                warnings: preview.warnings
+                warnings: preview.warnings,
+                nexusModID: preview.archiveDetails.nexusModID ?? replacement?.nexusModID
             )
             var mods = current.mods
             if let index = replacement.flatMap({ replacement in mods.firstIndex { $0.id == replacement.id } }) {

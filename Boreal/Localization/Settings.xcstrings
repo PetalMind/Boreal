@@ -991,24 +991,6 @@
       },
       "extractionState": "manual"
     },
-    "isoCodePlaceholder": {
-      "comment": "Placeholder for the two-letter store country code.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ISO code"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kod ISO"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
     "itadAppPageLabel": {
       "comment": "Settings row linking to the IsThereAnyDeal app page.",
       "localizations": {

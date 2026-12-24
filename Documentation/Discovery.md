@@ -304,6 +304,17 @@ Jeśli po zastosowaniu wyszukiwania i filtrów nie zostanie żaden rekord, widok
 
 Brak pojedynczego opisu, obrazu, ceny albo oferty pozostaje jawnie pokazany jako placeholder, „Price unavailable” lub komunikat o braku danych. Brak danych opcjonalnych nie usuwa całego kafelka ani nie tworzy wartości zastępczych udających dane źródłowe.
 
+Gdy ceny nie ma, `DiscoveryPriceIssue` mówi dlaczego: brak klucza, odrzucony klucz, limit zapytań, brak połączenia albo gra nieśledzona przez IsThereAnyDeal. Ponowna próba jest oferowana tylko tam, gdzie może coś zmienić.
+
+### Zasady cen i ocen
+
+- Ceny listy zapisanych gier pochodzą z jednego zapytania zbiorczego (do 200 gier) i są ważne trzy godziny.
+- Wykres pokazuje najniższą cenę ze wszystkich sklepów w danym czasie, a nie osobną linię dla każdego sklepu.
+- „Najniższa cena w historii” wymaga trwającej obniżki w tej samej walucie, nie wyższej niż zapisane minimum.
+- Bez wybranego kraju używany jest region systemu.
+- Oceny na stronie gry pokazują źródło i liczbę recenzji. Boreal nie łączy ich w jedną własną ocenę.
+- Sortowanie biblioteki po ocenie używa dolnej granicy przedziału Wilsona, więc kilka recenzji nie wygrywa z tysiącami.
+
 ## Snapshot w repozytorium
 
 [`Boreal/DiscoveryCatalog.json`](../Boreal/DiscoveryCatalog.json) i [`Boreal/DiscoveryTags.json`](../Boreal/DiscoveryTags.json) są zasobami bundle używanymi jako lokalny punkt startowy/fallback. Snapshot katalogu jest oznaczony jako potencjalnie nieaktualny i nie powinien być traktowany jako stała liczba dostępnych gier. Przy działającej sieci aplikacja próbuje pobrać nowsze dane AppleGamingWiki i Steam, a aktualny stan sygnalizuje datą lub komunikatem o użyciu cache.

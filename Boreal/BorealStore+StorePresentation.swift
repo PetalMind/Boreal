@@ -151,6 +151,7 @@ extension BorealStore {
             || isMissingPresentationURL(game.backgroundImageURL)
             || !hasUsableMedia(game.screenshotURLs)
             || !hasUsableVideos(game.videos)
+            || game.storeRating?.positivePercent == nil
     }
 
     private static func mergeSteamPresentationFallback(
@@ -158,6 +159,13 @@ extension BorealStore {
         into game: inout StoreLibraryGame
     ) -> Bool {
         let original = game
+        // Another edition's text or artwork still fits; its reviews do not.
+        if game.storeRating?.positivePercent == nil, let rating = fallback.storeRating,
+           SteamLibraryService.isSameStoreTitle(game.name, fallback.name) {
+            var merged = rating
+            merged.criticScore = game.storeRating?.criticScore ?? rating.criticScore
+            game.storeRating = merged
+        }
         if isMissingPresentationText(game.developer) { game.developer = fallback.developer }
         if isMissingPresentationText(game.summary) { game.summary = fallback.summary }
         if isMissingPresentationText(game.artworkPath) { game.artworkPath = fallback.artworkPath }

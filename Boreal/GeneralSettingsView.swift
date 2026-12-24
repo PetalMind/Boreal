@@ -13,7 +13,7 @@ struct GeneralSettingsView: View {
     @AppStorage(BorealSoundSettings.installations) private var soundsForInstallations = true
     @AppStorage(BorealSoundSettings.errorsAndWarnings) private var soundsForErrorsAndWarnings = true
     @State private var itadCredentials = ITADCredentials.shared
-    @AppStorage(ITADPriceService.countryCodeDefaultsKey) private var itadCountryCode = "PL"
+    @AppStorage(ITADPriceService.countryCodeDefaultsKey) private var itadCountryCode = ""
 
     var body: some View {
         ScrollView {
@@ -62,8 +62,15 @@ struct GeneralSettingsView: View {
                     }
                     Divider()
                     SettingsRow(.Settings.storeCountryLabel) {
-                        TextField(.Settings.isoCodePlaceholder, text: $itadCountryCode, prompt: Text(.Settings.isoCodePlaceholder))
-                            .frame(width: 260)
+                        Picker(selection: $itadCountryCode) {
+                            Text("Same as this Mac").tag("")
+                            Divider()
+                            ForEach(StoreCountry.all) { Text($0.name).tag($0.id) }
+                        } label: {
+                            EmptyView()
+                        }
+                        .labelsHidden()
+                        .frame(width: 260)
                     }
                     Divider()
                     SettingsRow(.Settings.authenticationLabel) { Text(.Settings.authenticationValue).foregroundStyle(.secondary) }
@@ -84,4 +91,18 @@ struct GeneralSettingsView: View {
         .onChange(of: itadCredentials.apiKey) { _, _ in store.invalidateDiscoveryPrices() }
         .onChange(of: itadCountryCode) { _, _ in store.invalidateDiscoveryPrices() }
     }
+}
+
+/// A country whose shop prices can be shown.
+private struct StoreCountry: Identifiable {
+    let id: String
+    let name: String
+
+    static let all: [StoreCountry] = Locale.Region.isoRegions
+        // Continents and groups have numeric codes and no shops.
+        .filter { $0.identifier.count == 2 && $0.subRegions.isEmpty }
+        .compactMap { region in
+            Locale.current.localizedString(forRegionCode: region.identifier).map { StoreCountry(id: region.identifier, name: $0) }
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 }

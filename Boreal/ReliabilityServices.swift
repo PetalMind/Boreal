@@ -935,6 +935,7 @@ nonisolated enum DiagnosticActionKind: String, Codable, Hashable, Sendable {
     case verifyInstallation
     case rebuildEnvironment
     case revealExecutable
+    case enableAVX
     case retry
 }
 
@@ -947,6 +948,7 @@ nonisolated extension DiagnosticActionKind {
         case .verifyInstallation: "checkmark.seal"
         case .rebuildEnvironment: "arrow.triangle.2.circlepath"
         case .revealExecutable: "folder"
+        case .enableAVX: "cpu"
         case .retry: "arrow.clockwise"
         }
     }
@@ -1006,6 +1008,8 @@ nonisolated struct LaunchFailureDiagnosis: Codable, Hashable, Sendable {
     let summary: String
     let evidence: [DiagnosticEvidence]
     let suggestedActions: [DiagnosticAction]
+    /// The component the log named as missing.
+    var dependency: RuntimeDependency? = nil
 }
 
 nonisolated enum LaunchRepairError: LocalizedError, Sendable {
@@ -1108,9 +1112,11 @@ actor LaunchFailureAnalyzer {
 
         let viewLogs = DiagnosticAction(kind: .inspectLogs, title: "View logs")
         if let missing = missingDependency(in: output) {
-            return diagnosis(.missingDependency, .high, "A Windows dependency could not be loaded.", [
-                DiagnosticEvidence(source: "Wine output", detail: missing)
+            var result = diagnosis(.missingDependency, .high, "A Windows dependency could not be loaded.", [
+                DiagnosticEvidence(source: "Wine output", detail: "\(missing.line) (\(missing.dependency.displayName))")
             ], [.init(kind: .installDependency, title: "Install missing dependency", requiresConfirmation: true), viewLogs])
+            result.dependency = missing.dependency
+            return result
         }
         // "EAC" is matched as a word of its own: the letters also occur in
         // "each", "reached" and "unreachable".
@@ -1175,12 +1181,12 @@ actor LaunchFailureAnalyzer {
 
     /// Wine names the library and the failure on one line, for example
     /// "err:module:import_dll Library MSVCP140.dll (which is needed by …) not found".
-    private func missingDependency(in output: LaunchOutput) -> String? {
+    private func missingDependency(in output: LaunchOutput) -> (dependency: RuntimeDependency, line: String)? {
         let failures = ["not found", "failed to load", "could not load", "couldn't load", "cannot load"]
         for dependency in RuntimeDependency.allCases {
             let names = dependency.detectionLibraries.map { $0.lowercased() }
             if let line = output.first(containing: names, and: failures) {
-                return "\(line) (\(dependency.displayName))"
+                return (dependency, line)
             }
         }
         return nil
@@ -1202,7 +1208,7 @@ actor LaunchFailureAnalyzer {
                     .applicationCrash, .high,
                     "The game used a processor instruction that was unavailable. It may need AVX.",
                     evidence,
-                    [.init(kind: .retry, title: "Turn on AVX in this game's settings, then try again"), viewLogs]
+                    [.init(kind: .enableAVX, title: "Turn on AVX in this game's settings, then try again"), viewLogs]
                 )
         }
         if let line = output.last({ $0.contains("unimplemented function") }) {

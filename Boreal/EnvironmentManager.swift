@@ -30,7 +30,7 @@ actor EnvironmentManager: EnvironmentManaging {
         prefixInitializationInterval: Duration = .milliseconds(250)
     ) {
         self.environmentsURL = applicationSupportURL.appending(path: "Environments", directoryHint: .isDirectory)
-        self.dependencyToolsURL = applicationSupportURL.appending(path: "Tools/Winetricks/2026-09-04", directoryHint: .isDirectory)
+        self.dependencyToolsURL = applicationSupportURL.appending(path: "Tools/Winetricks/\(WinetricksRelease.version)", directoryHint: .isDirectory)
         self.processExecutor = processExecutor
         self.session = session
         self.componentStore = GraphicsComponentStore(applicationSupportURL: applicationSupportURL)
@@ -758,15 +758,14 @@ actor EnvironmentManager: EnvironmentManaging {
 
     private func ensureDependencyInstaller() async throws -> URL {
         let installer = dependencyToolsURL.appending(path: "winetricks")
-        if fileManager.isExecutableFile(atPath: installer.path) { return installer }
-        guard let url = URL(string: "https://raw.githubusercontent.com/Winetricks/winetricks/master/src/winetricks") else {
-            throw EnvironmentManagerError.dependencyInstallerMissing(installer)
-        }
-        let (data, response) = try await session.data(from: url)
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-              data.count > 10_000, data.count < 2_000_000,
-              data.starts(with: Data("#!/".utf8)) else {
+        if fileManager.isExecutableFile(atPath: installer.path),
+           (try? RuntimeSecurity.sha256(of: installer)) == WinetricksRelease.sha256 { return installer }
+        let (data, response) = try await session.data(from: WinetricksRelease.url)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
             throw EnvironmentManagerError.dependencyInstallerDownloadFailed
+        }
+        guard RuntimeSecurity.sha256(data: data) == WinetricksRelease.sha256 else {
+            throw EnvironmentManagerError.dependencyInstallerChecksumMismatch
         }
         try fileManager.createDirectory(at: dependencyToolsURL, withIntermediateDirectories: true)
         try data.write(to: installer, options: .atomic)

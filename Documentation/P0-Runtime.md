@@ -56,7 +56,7 @@ BorealRuntime/
 
 Mono and Gecko are pinned components. When `features.wineMono` or `features.wineGecko` is true, the corresponding component version and support directory are mandatory. P0 deliberately leaves D3DMetal and DXMT disabled.
 
-When present, `Support/winetricks` is used from the runtime package. Older and locally imported runtimes are supported too: Boreal downloads the official Winetricks script once into `Application Support/Boreal/Tools/Winetricks`, caches it, and invokes it with the selected environment's `WINEPREFIX`. The global PATH and any user-managed Wine prefix are never used. The environment records a small receipt under `.boreal-dependencies` and the UI also verifies the resulting DLLs in `drive_c/windows`.
+When present, `Support/winetricks` is used from the runtime package. Older and locally imported runtimes are supported too: Boreal downloads one released version of the official Winetricks script, checked against a fixed SHA-256, once into `Application Support/Boreal/Tools/Winetricks`, caches it, and invokes it with the selected environment's `WINEPREFIX`. The global PATH and any user-managed Wine prefix are never used. The environment records a small receipt under `.boreal-dependencies` and the UI also verifies the resulting DLLs in `drive_c/windows`.
 
 The package manifest does not contain the artifact URL, size, or SHA-256 because embedding the artifact hash inside the artifact would be self-referential. Those fields live only in the signed catalog entry. All other fields must match exactly.
 

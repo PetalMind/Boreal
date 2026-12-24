@@ -263,6 +263,7 @@ nonisolated enum EnvironmentManagerError: LocalizedError, Sendable {
     case runtimeMismatch
     case dependencyInstallerMissing(URL)
     case dependencyInstallerDownloadFailed
+    case dependencyInstallerChecksumMismatch
     case dependencyInstallationFailed(dependency: RuntimeDependency, exitCode: Int32, stderrLog: URL)
 
     var errorDescription: String? {
@@ -279,6 +280,7 @@ nonisolated enum EnvironmentManagerError: LocalizedError, Sendable {
         case .runtimeMismatch: "The selected runtime does not match this environment."
         case .dependencyInstallerMissing: "This runtime package does not contain Boreal's dependency installer."
         case .dependencyInstallerDownloadFailed: "Boreal could not download its dependency installer from the official source."
+        case .dependencyInstallerChecksumMismatch: "The downloaded dependency installer does not match the version Boreal expects, so it was not used."
         case .dependencyInstallationFailed(let dependency, let code, _): "\(dependency.displayName) could not be installed (exit code \(code))."
         }
     }

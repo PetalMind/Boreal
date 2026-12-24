@@ -260,6 +260,8 @@ extension BorealStore {
         executionStates[id] = .preparing
         target.lastErrorDetail = nil
         target.lastFailureStage = nil
+        // The verdict belongs to the previous launch.
+        lastLaunchDiagnoses[id] = nil
         do {
             guard let environmentRecord = environment(id: target.environmentID),
                   var managed = managedEnvironment(from: environmentRecord),

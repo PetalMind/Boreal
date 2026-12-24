@@ -9,7 +9,6 @@ nonisolated enum Witcher3Adapter {
     static let adapter: ModGameAdapter = .witcher3
     static let steamAppID = "292030"
     static let gogProductID = "1640424747"
-    static let nexusURL = URL(string: "https://www.nexusmods.com/witcher3")!
     static let knownExecutables = [
         "bin/x64/witcher3.exe",
         "bin/x64_dx12/witcher3.exe",

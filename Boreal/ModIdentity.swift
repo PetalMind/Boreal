@@ -2,8 +2,11 @@ import Foundation
 
 nonisolated enum ModIdentity {
     static func key(for name: String) -> String {
-        let baseName = URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent
-        let folded = baseName.folding(
+        normalized(URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent)
+    }
+
+    private static func normalized(_ name: String) -> String {
+        let folded = name.folding(
             options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
             locale: Locale(identifier: "en_US_POSIX")
         )
@@ -22,9 +25,19 @@ nonisolated enum ModIdentity {
         relativePaths: [String] = [],
         in state: ModGameState
     ) -> UUID? {
-        let archiveKey = key(for: archiveName)
+        // Mods added by earlier versions keep the full archive name, so both
+        // sides are read the same way.
+        let archive = ModArchiveName(archiveName)
+        let archiveKey = normalized(archive.name)
         if !archiveKey.isEmpty,
-            let namedMatch = state.mods.first(where: { !$0.isExternallyDetected && key(for: $0.name) == archiveKey })
+            let namedMatch = state.mods.first(where: { mod in
+                guard !mod.isExternallyDetected else { return false }
+                let installed = ModArchiveName(mod.name)
+                guard normalized(installed.name) == archiveKey else { return false }
+                // Two mods can share a name; their pages tell them apart.
+                guard let page = archive.nexusModID, let installedPage = mod.nexusModID ?? installed.nexusModID else { return true }
+                return page == installedPage
+            })
         {
             return namedMatch.id
         }

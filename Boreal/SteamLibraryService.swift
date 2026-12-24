@@ -221,6 +221,11 @@ actor SteamLibraryService: SteamLibraryLoading {
         return best.item
     }
 
+    static func isSameStoreTitle(_ lhs: String, _ rhs: String) -> Bool {
+        let tokens = storeTitleTokens(lhs)
+        return !tokens.isEmpty && tokens == storeTitleTokens(rhs)
+    }
+
     private static func storeTitleTokens(_ value: String) -> [String] {
         var separated = ""
         var previousWasLetter: Bool?
